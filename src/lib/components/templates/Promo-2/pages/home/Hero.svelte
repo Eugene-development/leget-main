@@ -229,8 +229,8 @@
 	<section class="flex flex-col gap-3 text-on-dark" aria-label="Фоновое видео для компьютера">
 		<h4 class="text-sm">Фоновое видео для компьютера</h4>
 		<p class="text-sm leading-relaxed text-ink-300">
-			Два ролика MP4 воспроизводятся по очереди. Телефон использует короткий ролик и отдельный
-			стоп-кадр из раздела «Изображения».
+			Два ролика MP4 воспроизводятся по очереди. На телефоне используются два облегчённых ролика.
+			Стоп-кадр можно заменить в разделе «Изображения».
 		</p>
 		{#each videoSlots as { field, label, fallback }, index (field)}
 			<div class="flex flex-col gap-2">
@@ -387,21 +387,26 @@
 							class:animate-fade-up={heroVisible}
 							style="animation-delay: 0.3s"
 						>
-							<div
-								class="inline-flex items-center justify-center gap-2 border border-secondary/30 bg-white/60 px-3 py-1.5 text-[11px] leading-normal tracking-[0.14em] text-secondary uppercase backdrop-blur-sm md:px-4 md:py-2 md:tracking-[0.25em]"
+							<EditableField
+								fieldKey="HomeHero.label"
+								label="Лейбл"
+								value={label}
+								{isEditable}
+								inline
+								onSave={(v) => saveField('label', v)}
 							>
-								<EditableField
-									fieldKey="HomeHero.label"
-									label="Лейбл"
-									value={label}
-									{isEditable}
-									onSave={(v) => saveField('label', v)}
-								>
-									{#snippet children(displayValue)}
+								{#snippet children(displayValue)}
+									<svelte:element
+										this={isEditable ? 'span' : 'a'}
+										href={isEditable ? undefined : '/showrooms'}
+										class="inline-flex items-center justify-center gap-2 border border-secondary/30 bg-white/60 px-3 py-1.5 text-[11px] leading-normal tracking-[0.14em] text-secondary uppercase backdrop-blur-sm md:px-4 md:py-2 md:tracking-[0.25em] {isEditable
+											? ''
+											: 'transition-colors hover:border-secondary hover:bg-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-secondary'}"
+									>
 										<RichText value={displayValue} />
-									{/snippet}
-								</EditableField>
-							</div>
+									</svelte:element>
+								{/snippet}
+							</EditableField>
 						</div>
 					{/if}
 
@@ -440,6 +445,7 @@
 							<h1
 								bind:this={titleElement}
 								class="home-hero-title text-page-title text-primary opacity-0"
+								class:has-logo={logoUrl}
 								style="font-family: var(--font-heading); animation-delay: 0.5s"
 								class:animate-fade-up={heroVisible}
 							>
@@ -582,6 +588,11 @@
 {/if}
 
 <style>
+	/* Let the first paragraph flow beside the logo. */
+	.home-hero-title.has-logo :global(.rich-text > .rt-paragraph:first-child) {
+		display: inline;
+	}
+
 	@media (width < 768px) {
 		.home-hero {
 			min-height: calc(100svh - var(--header-h, 72px));

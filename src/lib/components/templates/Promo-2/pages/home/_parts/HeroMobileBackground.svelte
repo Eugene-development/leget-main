@@ -5,7 +5,10 @@
 	let { poster }: { poster?: string } = $props();
 	const mobileMedia = '(max-width: 767.98px)';
 	const storage = 'https://storage.yandexcloud.net/leget-main/templates/promo-2/';
-	const previewVideo = storage + 'mobile-hero-kitchen-preview.mp4';
+	const previews = [
+		storage + 'mobile-hero-kitchen-preview.mp4',
+		storage + 'mobile-hero-second-preview.mp4'
+	];
 	const defaultPoster = storage + 'mobile-hero-kitchen-poster.webp';
 	type PreviewState = 'idle' | 'loading' | 'playing' | 'finished';
 	type NetworkPreferences = EventTarget & { saveData?: boolean; effectiveType?: string };
@@ -18,6 +21,8 @@
 	let mobile = $state(false);
 	let posterReady = $state(false);
 	let preview = $state<PreviewState>('idle');
+	let loadingIndex = $state(0);
+	let shownIndex = $state(-1);
 	const previewActive = $derived(preview === 'loading' || preview === 'playing');
 
 	onMount(() => {
@@ -93,11 +98,32 @@
 		preview = 'finished';
 	}
 
-	function playPreview(video: HTMLVideoElement) {
+	function onPreviewPlaying(index: number) {
+		if (preview !== 'loading' || index !== loadingIndex) return;
+		shownIndex = index;
+		preview = 'playing';
+	}
+
+	function onPreviewEnded(index: number) {
+		if (preview !== 'playing' || index !== loadingIndex) return;
+		if (index + 1 === previews.length) {
+			finishPreview();
+			return;
+		}
+		// Leave the previous frame visible while the next source starts.
+		loadingIndex = index + 1;
+		preview = 'loading';
+	}
+
+	function onPreviewError(index: number) {
+		if (previewActive && index === loadingIndex) finishPreview();
+	}
+
+	function playPreview(video: HTMLVideoElement, index: number) {
 		let active = true;
 		video.muted = true;
 		void video.play().catch(() => {
-			if (active) finishPreview();
+			if (active) onPreviewError(index);
 		});
 		return () => {
 			active = false;
@@ -125,20 +151,31 @@
 		class="block h-full w-full object-cover"
 	/>
 	{#if previewActive}
-		<video
-			src={previewVideo}
-			muted
-			playsinline
-			preload="none"
-			aria-hidden="true"
-			class="pointer-events-none absolute inset-0 size-full object-cover"
-			class:opacity-0={preview !== 'playing'}
-			onplaying={() => {
-				if (preview === 'loading') preview = 'playing';
-			}}
-			onended={finishPreview}
-			onerror={finishPreview}
-			{@attach playPreview}
-		></video>
+		{#each previews.slice(0, loadingIndex + 1) as src, index (src)}
+			<video
+				{src}
+				muted
+				playsinline
+				preload="none"
+				aria-hidden="true"
+				class="pointer-events-none absolute inset-0 size-full object-cover"
+				class:opacity-0={shownIndex !== index}
+				onplaying={() => onPreviewPlaying(index)}
+				onended={() => onPreviewEnded(index)}
+				onerror={() => onPreviewError(index)}
+				{@attach (video: HTMLVideoElement) => playPreview(video, index)}
+			></video>
+		{/each}
+		<button
+			type="button"
+			class="absolute right-3 bottom-6 z-20 grid size-11 place-items-center rounded-full focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-white"
+			aria-label="Остановить фоновое видео"
+			data-goal-ignore="Остановка декоративного видео"
+			onclick={finishPreview}
+		>
+			<span class="grid size-8 place-items-center rounded-full bg-ink-950/85">
+				<span class="size-2.5 rounded-xs bg-white" aria-hidden="true"></span>
+			</span>
+		</button>
 	{/if}
 </div>

@@ -1219,6 +1219,25 @@ h6 {
 .rich-text .rt-paragraph + .rt-paragraph {
 	margin-block-start: 0.65em;
 }
+/* Enter separates headline lines. Paragraph spacing still applies to prose and lists. */
+:where(
+		h1,
+		h2,
+		h3,
+		h4,
+		h5,
+		h6,
+		[role='heading'],
+		.p1-title-sub,
+		.text-card-title,
+		.text-subsection-title,
+		.rich-text-heading
+	)
+	.rich-text
+	> .rt-paragraph
+	+ .rt-paragraph {
+	margin-block-start: 0;
+}
 .rich-text .rt-ul,
 .rich-text .rt-ol {
 	display: block;

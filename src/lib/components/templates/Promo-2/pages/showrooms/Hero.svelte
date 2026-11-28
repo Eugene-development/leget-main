@@ -7,6 +7,7 @@
 	import RichText from '$lib/components/RichText.svelte';
 	import EditableField from '$lib/components/EditableField.svelte';
 	import { saveComponentData, type EditContext } from '$lib/utils/page-edit';
+	import { richTextToPlainText } from '$lib/utils/rich-text';
 
 	let {
 		data = $bindable(),
@@ -17,6 +18,14 @@
 		editContext?: EditContext | null;
 		isEditable?: boolean;
 	} = $props();
+
+	const ctaText = $derived.by(() => {
+		const text = editableText(data?.ctaText, 'Адреса салонов');
+		const plainText = richTextToPlainText(text).trim();
+		return plainText === 'Выбрать салон' || plainText === 'Посмотреть карту'
+			? 'Адреса салонов'
+			: text;
+	});
 
 	async function saveField(field: string, value: string) {
 		if (!editContext) return;
@@ -125,7 +134,7 @@
 						<EditableField
 							fieldKey="Hero.ctaText"
 							label="Кнопка"
-							value={editableText(data?.ctaText, 'Посмотреть карту')}
+							value={ctaText}
 							{isEditable}
 							onSave={(v) => saveField('ctaText', v)}
 						>

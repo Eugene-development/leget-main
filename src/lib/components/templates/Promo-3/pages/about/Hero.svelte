@@ -87,10 +87,7 @@
 			{#snippet children(displayValue)}
 				<h1 class="p1-title text-5xl sm:text-6xl lg:text-7xl">
 					<RichText value={displayValue} />
-					<br /><span
-						class="text-accent-500"
-						>{String(data?.titleAccent ?? '')}</span
-					>
+					<span class="block text-accent-500">{String(data?.titleAccent ?? '')}</span>
 				</h1>
 			{/snippet}
 		</EditableField>

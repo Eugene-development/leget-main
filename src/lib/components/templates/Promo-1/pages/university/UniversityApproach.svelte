@@ -66,7 +66,9 @@
 			{#each principles as principle, i}
 				<div class="uni-principle p1-line">
 					{#each ['title', 'text'] as key}
-						<div class={key === 'title' ? 'uni-principle-title p1-title' : 'p1-body'}>
+						<div
+							class={key === 'title' ? 'uni-principle-title p1-title rich-text-heading' : 'p1-body'}
+						>
 							<EditableField
 								fieldKey="UniversityApproach.principles.{i}.{key}"
 								label={key === 'title' ? 'Принцип' : 'Описание принципа'}
