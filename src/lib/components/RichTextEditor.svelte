@@ -4,7 +4,9 @@
 	import {
 		editorContent,
 		FONT_SIZES,
+		LINE_HEIGHTS,
 		normalizeFontSize,
+		normalizeLineHeight,
 		serializeRichText
 	} from '$lib/utils/rich-text';
 
@@ -65,6 +67,46 @@
 		if (wholeField) chain.setTextSelection(selection.from);
 		chain.run();
 	}
+
+	function paragraphsInScope(editor: Editor) {
+		const { doc, selection } = editor.state;
+		const { from, to } = selection.empty ? { from: 0, to: doc.content.size } : selection;
+		const paragraphs: { pos: number; lineHeight: string | null }[] = [];
+		doc.nodesBetween(from, to, (node, pos) => {
+			if (node.type.name === 'paragraph') {
+				paragraphs.push({ pos, lineHeight: normalizeLineHeight(node.attrs.lineHeight) });
+				return false;
+			}
+		});
+		return paragraphs;
+	}
+
+	const selectedLineHeight = $derived.by(() => {
+		revision;
+		if (!editor) return '';
+		const heights = new Set(paragraphsInScope(editor).map(({ lineHeight }) => lineHeight));
+		return heights.size > 1 ? 'mixed' : ([...heights][0] ?? '');
+	});
+
+	function setLineHeight(value: string) {
+		const lineHeight = normalizeLineHeight(value);
+		if (!editor || disabled || (value !== '' && !lineHeight)) return;
+		const paragraphs = paragraphsInScope(editor);
+		editor
+			.chain()
+			.focus()
+			.command(({ tr, dispatch }) => {
+				if (dispatch) {
+					for (const paragraph of paragraphs) {
+						if (paragraph.lineHeight !== lineHeight)
+							tr.setNodeAttribute(paragraph.pos, 'lineHeight', lineHeight);
+					}
+				}
+				return true;
+			})
+			.run();
+	}
+
 	const tools = [
 		{ label: 'Жирный', type: 'bold', icon: 'M6 4h7a4 4 0 0 1 0 8H6zm0 8h8a4 4 0 0 1 0 8H6z' },
 		{ label: 'Курсив', type: 'italic', icon: 'M10 4h9M5 20h9M15 4 9 20' },
@@ -151,7 +193,7 @@
 		let disposed = false;
 		// Load only when an owner opens a text field, never in the visitor's initial bundle.
 		Promise.all([import('@tiptap/core'), import('@tiptap/starter-kit')])
-			.then(([{ Editor, Mark }, { StarterKit }]) => {
+			.then(([{ Editor, Extension, Mark }, { StarterKit }]) => {
 				if (disposed) return;
 				const FontSize = Mark.create({
 					name: 'fontSize',
@@ -177,10 +219,29 @@
 						return ['span', HTMLAttributes, 0];
 					}
 				});
+				const LineHeight = Extension.create({
+					name: 'lineHeight',
+					addGlobalAttributes() {
+						return [
+							{
+								types: ['paragraph'],
+								attributes: {
+									lineHeight: {
+										default: null,
+										parseHTML: (element) => normalizeLineHeight(element.style.lineHeight),
+										renderHTML: ({ lineHeight }) =>
+											normalizeLineHeight(lineHeight) ? { style: `line-height: ${lineHeight}` } : {}
+									}
+								}
+							}
+						];
+					}
+				});
 				editor = new Editor({
 					element,
 					extensions: [
 						FontSize,
+						LineHeight,
 						StarterKit.configure({
 							heading: false,
 							code: false,
@@ -257,6 +318,21 @@
 				<option value={`${size}px`}>{size} px</option>
 			{/each}
 		</select>
+		<select
+			aria-label="Межстрочный интервал"
+			title="Межстрочный интервал выделенных абзацев или всего поля"
+			value={selectedLineHeight}
+			disabled={!editor || disabled}
+			onchange={(event) => setLineHeight(event.currentTarget.value)}
+			class="h-10 max-w-full rounded-lg border border-ink-200 bg-surface-raised pr-9 pl-2 text-sm text-ink-700 focus-visible:ring-2 focus-visible:ring-link-500 focus-visible:outline-none disabled:cursor-not-allowed disabled:opacity-35"
+		>
+			<option value="">Интервал: по умолчанию</option>
+			{#if selectedLineHeight === 'mixed'}<option value="mixed" disabled>Разные интервалы</option
+				>{/if}
+			{#each LINE_HEIGHTS as height (height)}
+				<option value={height}>Интервал: {Number(height).toLocaleString('ru-RU')}</option>
+			{/each}
+		</select>
 		{#each states as tool}
 			<button
 				type="button"
@@ -293,7 +369,8 @@
 	></div>
 </div>
 <p class="mt-2 text-xs text-ink-500">
-	Без выделения размер применяется ко всему полю. Enter — абзац, Shift+Enter — новая строка.
+	Без выделения размер и интервал применяются ко всему полю. Enter — абзац, Shift+Enter — новая
+	строка.
 </p>
 
 <style>

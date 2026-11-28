@@ -2634,6 +2634,16 @@
 		]
 	},
 	{
+		"id": "layout_footer_manager_open",
+		"action": "open",
+		"label": "Менеджер",
+		"templates": ["Promo-2"],
+		"source": "templates/Promo-2/layout/Footer.svelte",
+		"route": null,
+		"mock": false,
+		"locations": [{ "template": "Promo-2", "page": "(layout)", "article": "2.Ф.1.1" }]
+	},
+	{
 		"id": "layout_footer_open_1",
 		"action": "open",
 		"label": "Админ",

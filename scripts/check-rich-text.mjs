@@ -13,6 +13,7 @@ new Function('require', 'module', 'exports', compiled)(require, module, module.e
 const {
 	RICH_TEXT_PREFIX: prefix,
 	normalizeFontSize,
+	normalizeLineHeight,
 	editorContent,
 	serializeRichText,
 	renderRichText,
@@ -62,7 +63,22 @@ assert.equal(
 );
 assert.match(
 	renderRichText(serializeRichText(sizedText)),
-	/<span style="font-size:24px"><strong>Крупный текст<\/strong><\/span>/
+	/<span style="font-size:min\(24px,var\(--rich-text-max-font-size,24px\)\)"><strong>Крупный текст<\/strong><\/span>/
+);
+const spacedText = '<p style="line-height:1.2">Первая<br />Вторая</p><p>Обычный интервал</p>';
+const savedSpacing = serializeRichText(spacedText);
+assert.equal(editorContent(savedSpacing), spacedText, 'line height survives reopening');
+assert.match(renderRichText(savedSpacing), /class="rt-paragraph" style="line-height:1\.2"/);
+assert.equal(normalizeLineHeight('1.2'), '1.2');
+for (const value of ['0', '3', '1.2px', '1.2!important', '1.2; color:red', null])
+	assert.equal(normalizeLineHeight(value), null);
+assert.equal(
+	editorContent(serializeRichText('<p style="line-height:1.2;color:red">Текст</p>')),
+	'<p style="line-height:1.2">Текст</p>'
+);
+assert.equal(
+	editorContent(serializeRichText('<p style="line-height:999">Текст</p>')),
+	'<p>Текст</p>'
 );
 assert.equal(richTextToPlainText(serializeRichText(sizedText)), 'Крупный текст и обычный');
 assert.equal(normalizeFontSize('24px'), '24px');

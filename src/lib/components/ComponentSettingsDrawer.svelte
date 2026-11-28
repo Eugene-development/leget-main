@@ -35,6 +35,7 @@
 		componentType = '',
 		onSaveData = null,
 		settings = null,
+		triggerLabel = '',
 		hasAnimationSettings = false,
 		imageManagerExcludePaths = []
 	}: {
@@ -64,6 +65,8 @@
 		onSaveData?: ((next: Record<string, unknown>) => void | Promise<void>) | null;
 		/** Специализированные настройки конкретного блока. */
 		settings?: Snippet | null;
+		/** Optional visible label for the settings action. */
+		triggerLabel?: string;
 		/** Specialized settings already include a working animation control. */
 		hasAnimationSettings?: boolean;
 		/** Image-пути, которыми управляет специализированная секция. */
@@ -75,10 +78,13 @@
 <!-- Компактный триггер: становится в один ряд с «Вариантами» и тумблером темы -->
 <button
 	type="button"
-	class="flex cursor-pointer items-center justify-center rounded-xl border border-on-dark/10 bg-ink-950/75 p-1.5 text-on-dark shadow-2xl backdrop-blur-xl transition-all duration-300 hover:border-on-dark/25 active:scale-95 sm:rounded-2xl sm:p-2.5"
+	class={[
+		'flex cursor-pointer items-center justify-center rounded-xl border border-on-dark/10 bg-ink-950/75 p-1.5 text-on-dark shadow-2xl backdrop-blur-xl transition-all duration-300 hover:border-on-dark/25 active:scale-95 sm:rounded-2xl sm:p-2.5',
+		triggerLabel && 'min-h-11 gap-2 px-3 text-sm'
+	]}
 	onclick={() => (open = true)}
-	title="Настройки блока"
-	aria-label="Настройки блока"
+	title={triggerLabel || 'Настройки блока'}
+	aria-label={triggerLabel || 'Настройки блока'}
 >
 	<svg
 		class="h-3 w-3 sm:h-4 sm:w-4"
@@ -92,6 +98,7 @@
 		<circle cx="15" cy="12" r="2" fill="currentColor" />
 		<circle cx="8" cy="18" r="2" fill="currentColor" />
 	</svg>
+	{#if triggerLabel}<span>{triggerLabel}</span>{/if}
 </button>
 
 <SideDrawer bind:open {title}>

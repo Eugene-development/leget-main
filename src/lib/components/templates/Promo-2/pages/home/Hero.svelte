@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { notifyError } from '$lib/utils/notify-error';
 	import ContentText from '$lib/components/templates/Promo-2/ContentText.svelte';
+	import HeroMobileBackground from './_parts/HeroMobileBackground.svelte';
 	import { editableText } from '$lib/utils/editable-text';
 	import { openPromo2Form } from '$lib/components/templates/Promo-2/forms/request';
 	// Артикул: 2.1.1.1 — см. docs/architecture/component-articles-map.md
@@ -119,13 +120,16 @@
 	const videoSlots = [
 		{
 			field: 'firstBackgroundVideo',
+			label: 'Первое видео',
 			fallback: 'https://storage.yandexcloud.net/zovtop/video/videomainkjfhwirj.mp4'
 		},
 		{
 			field: 'secondBackgroundVideo',
+			label: 'Второе видео',
 			fallback: 'https://storage.yandexcloud.net/zovtop/video/videomain-2kknh.mp4'
 		}
-	];
+	] as const;
+	type VideoField = (typeof videoSlots)[number]['field'];
 
 	const heroVideos = $derived(
 		videoSlots.map(({ field, fallback }) => {
@@ -138,13 +142,14 @@
 		videoSourceKey;
 		return 0;
 	});
-	let busyVideo = $state<string | null>(null);
+	let busyVideo = $state<VideoField | null>(null);
 	let videoStatus = $state('');
 	let videoError = $state('');
-	let pendingVideo = $state<{ field: string; url: string } | null>(null);
+	let pendingVideos = $state<Partial<Record<VideoField, string>>>({});
 
-	async function replaceVideo(field: string, input?: HTMLInputElement) {
-		if (!editContext || busyVideo) return;
+	async function replaceVideo(field: VideoField, input?: HTMLInputElement) {
+		const context = editContext;
+		if (!context || !isEditable || busyVideo) return;
 		const file = input?.files?.[0];
 		if (input) {
 			input.value = '';
@@ -156,29 +161,36 @@
 			videoError = 'Выберите непустой файл MP4.';
 			return;
 		}
+		if (!file && !pendingVideos[field]) return;
 
 		busyVideo = field;
+		let saving = false;
 		try {
 			if (file) {
-				pendingVideo = null;
 				videoStatus = 'Загрузка видео…';
-				const mp4 = new File([file], file.name, { type: 'video/mp4' });
-				const url = await uploadSiteFile(mp4, editContext.licenseId, 'video', (progress) => {
+				const mp4 =
+					file.type === 'video/mp4' ? file : new File([file], file.name, { type: 'video/mp4' });
+				pendingVideos[field] = await uploadSiteFile(mp4, context.licenseId, 'video', (progress) => {
 					videoStatus = `Загрузка видео… ${progress}%`;
 				});
-				pendingVideo = { field, url };
 			}
-			if (pendingVideo?.field !== field) return;
+			const url = pendingVideos[field];
+			if (
+				!url ||
+				editContext?.licenseId !== context.licenseId ||
+				editContext.pageId !== context.pageId
+			)
+				return;
+			saving = true;
 			videoStatus = 'Сохранение видео…';
-			await saveField(field, pendingVideo.url);
-			pendingVideo = null;
+			await saveField(field, url);
+			delete pendingVideos[field];
 			videoStatus = 'Видео заменено.';
 		} catch (error) {
 			videoStatus = '';
-			videoError =
-				pendingVideo?.field === field
-					? notifyError(error, 'Видео загружено. Повторите сохранение, чтобы применить его.')
-					: notifyError(error, 'Не удалось загрузить видео. Повторите попытку.');
+			videoError = saving
+				? notifyError(error, 'Видео загружено. Повторите сохранение, чтобы применить его.')
+				: notifyError(error, 'Не удалось загрузить видео. Повторите попытку.');
 		} finally {
 			busyVideo = null;
 		}
@@ -214,6 +226,46 @@
 </script>
 
 {#snippet heroSettings()}
+	<section class="flex flex-col gap-3 text-on-dark" aria-label="Фоновое видео для компьютера">
+		<h4 class="text-sm">Фоновое видео для компьютера</h4>
+		<p class="text-sm leading-relaxed text-ink-300">
+			Два ролика MP4 воспроизводятся по очереди. Телефон использует короткий ролик и отдельный
+			стоп-кадр из раздела «Изображения».
+		</p>
+		{#each videoSlots as { field, label, fallback }, index (field)}
+			<div class="flex flex-col gap-2">
+				<label class="flex flex-col gap-2 text-sm">
+					<span>
+						{label}
+						<span class="ml-2 text-xs text-ink-300"
+							>{heroVideos[index] === fallback ? 'Стандартное' : 'Заменено'}</span
+						>
+					</span>
+					<input
+						type="file"
+						aria-label={label}
+						accept=".mp4,video/mp4"
+						disabled={busyVideo !== null}
+						onchange={(event) => replaceVideo(field, event.currentTarget)}
+						data-goal-ignore="Загрузка фонового видео владельцем сайта"
+						class="w-full min-w-0 cursor-pointer rounded-xl border border-on-dark/20 p-2 text-sm file:mr-2 file:min-h-9 file:cursor-pointer file:rounded-lg file:border-0 file:bg-on-dark/10 file:px-2 file:text-on-dark focus-visible:outline-2 focus-visible:outline-link-400 disabled:cursor-wait disabled:opacity-50"
+					/>
+				</label>
+				{#if pendingVideos[field] && !busyVideo}
+					<button
+						type="button"
+						onclick={() => replaceVideo(field)}
+						data-goal-ignore="Повтор сохранения фонового видео владельцем сайта"
+						class="min-h-11 cursor-pointer self-start rounded-xl bg-link-600 px-4 py-2 text-sm text-on-dark hover:bg-link-500 focus-visible:outline-2 focus-visible:outline-link-400"
+					>
+						Повторить сохранение
+					</button>
+				{/if}
+			</div>
+		{/each}
+		{#if videoStatus}<p role="status" class="text-sm text-ink-300">{videoStatus}</p>{/if}
+		{#if videoError}<p role="alert" class="text-sm">{videoError}</p>{/if}
+	</section>
 	<section class="flex flex-col gap-4 text-on-dark">
 		<h4 class="text-sm">Логотип перед заголовком</h4>
 		<p class="text-sm leading-relaxed text-ink-300">
@@ -254,38 +306,6 @@
 			{savingLogoSize ? 'Сохранение…' : 'Сохранить размер'}
 		</button>
 	</section>
-	<section class="flex flex-col gap-3 text-on-dark" aria-label="Фон первого экрана">
-		<h4 class="text-sm">Фон первого экрана</h4>
-		<p class="text-sm leading-relaxed text-ink-300">
-			На десктопе два видео MP4 играют по очереди. Фон для телефона можно загрузить в разделе
-			«Изображения» ниже.
-		</p>
-		{#each videoSlots as { field }, index (field)}
-			<label class="flex flex-col gap-2 text-sm">
-				{index === 0 ? 'Первое видео' : 'Второе видео'}
-				<input
-					type="file"
-					accept=".mp4,video/mp4"
-					disabled={busyVideo !== null}
-					onchange={(event) => replaceVideo(field, event.currentTarget)}
-					data-goal-ignore="Загрузка фонового видео владельцем сайта"
-					class="w-full min-w-0 cursor-pointer rounded-xl border border-on-dark/20 p-2 text-sm file:mr-2 file:min-h-9 file:cursor-pointer file:rounded-lg file:border-0 file:bg-on-dark/10 file:px-2 file:text-on-dark focus-visible:outline-2 focus-visible:outline-link-400 disabled:cursor-wait disabled:opacity-50"
-				/>
-			</label>
-		{/each}
-		{#if videoStatus}<p role="status" class="text-sm text-ink-300">{videoStatus}</p>{/if}
-		{#if videoError}<p role="alert" class="text-sm">{videoError}</p>{/if}
-		{#if pendingVideo && !busyVideo}
-			<button
-				type="button"
-				onclick={() => pendingVideo && replaceVideo(pendingVideo.field)}
-				data-goal-ignore="Повтор сохранения фонового видео владельцем сайта"
-				class="min-h-11 cursor-pointer rounded-xl bg-link-600 px-4 py-2 text-sm text-on-dark hover:bg-link-500 focus-visible:outline-2 focus-visible:outline-link-400"
-			>
-				Повторить сохранение
-			</button>
-		{/if}
-	</section>
 {/snippet}
 
 {#snippet mobileTitleSettingsAction()}
@@ -301,7 +321,7 @@
 
 {#if selectedVersion !== 'disabled' || isEditable}
 	<section
-		class="relative min-h-[90vh] overflow-hidden bg-surface"
+		class="home-hero relative overflow-hidden md:min-h-[90vh] md:bg-surface"
 		class:opacity-40={selectedVersion === 'disabled'}
 		id="hero"
 	>
@@ -316,17 +336,16 @@
 			bind:selectedVersion
 			title="Первый экран"
 			settings={heroSettings}
+			settingsButtonLabel="Видео и фото"
+			imageManagerExcludePaths={['mobileImage', 'mobileGalleryImages']}
 			controlActions={mobileTitleSettingsAction}
 		/>
-		<!-- Background: static image on mobile, crossfade videos on desktop -->
-		<div class="absolute inset-0">
-			<!-- Mobile: static image -->
-			<ImageFallback
-				imagePath={['mobileImage']}
-				src={String(data?.mobileImage ?? '')}
-				alt="Изображение для телефона"
-				class="h-full w-full object-cover md:hidden"
-			/>
+		<HeroMobileBackground
+			poster={typeof data.mobileBackgroundPoster === 'string'
+				? data.mobileBackgroundPoster
+				: undefined}
+		/>
+		<div class="absolute inset-0 hidden md:block">
 			<!-- Desktop: crossfade videos -->
 			{#if isDesktop}
 				{#key videoSourceKey}
@@ -347,13 +366,17 @@
 					{/each}
 				{/key}
 			{/if}
-			<div class="absolute inset-0 bg-linear-to-r from-white/85 via-white/50 to-transparent"></div>
-			<div class="absolute inset-0 bg-gradient-to-t from-white/40 to-transparent"></div>
+			<div
+				class="absolute inset-0 hidden bg-linear-to-r from-white/85 via-white/50 to-transparent md:block"
+			></div>
+			<div
+				class="absolute inset-0 hidden bg-gradient-to-t from-white/40 to-transparent md:block"
+			></div>
 		</div>
 
 		<!-- Content -->
 		<div
-			class="relative z-10 flex min-h-[85vh] items-start pt-[clamp(1.25rem,calc(12svh-3rem),3.5rem)] pb-6 md:items-center md:py-0"
+			class="home-hero-content relative z-10 flex items-start py-7 md:min-h-[85vh] md:items-center md:py-0"
 		>
 			<div class="p2-container mx-auto w-full">
 				<div class="max-w-2xl">
@@ -416,7 +439,7 @@
 						{#snippet children(displayValue)}
 							<h1
 								bind:this={titleElement}
-								class="text-page-title text-primary opacity-0 max-md:[@media(max-height:700px)]:text-[length:calc(var(--ds-font-page-title-size)*0.74)]"
+								class="home-hero-title text-page-title text-primary opacity-0"
 								style="font-family: var(--font-heading); animation-delay: 0.5s"
 								class:animate-fade-up={heroVisible}
 							>
@@ -445,7 +468,7 @@
 
 					<!-- Description -->
 					<div
-						class="mt-3 max-w-2xl bg-white/10 py-2 opacity-0 backdrop-blur-sm md:mt-8 md:p-4"
+						class="mt-3 max-w-2xl py-2 opacity-0 md:mt-8 md:bg-white/10 md:p-4 md:backdrop-blur-sm"
 						class:animate-fade-up={heroVisible}
 						style="animation-delay: 0.7s"
 					>
@@ -469,7 +492,7 @@
 
 					<!-- CTA Buttons -->
 					<div
-						class="mt-3 flex flex-wrap items-center gap-2 opacity-0 md:mt-8 md:gap-4"
+						class="mt-3 grid max-w-sm grid-cols-[minmax(0,8fr)_minmax(0,7fr)] gap-2 opacity-0 md:mt-8 md:flex md:max-w-none md:flex-wrap md:items-center md:gap-4"
 						class:animate-fade-up={heroVisible}
 						style="animation-delay: 0.9s"
 					>
@@ -482,7 +505,7 @@
 						>
 							{#snippet children(displayValue)}
 								<button
-									class="group inline-flex cursor-pointer items-center justify-center gap-3 rounded-sm border border-primary bg-primary px-8 py-4 text-xs tracking-[0.15em] text-inverse uppercase transition-all duration-500 hover:border-secondary hover:bg-secondary focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-secondary"
+									class="group inline-flex min-h-11 cursor-pointer items-center justify-center gap-1 rounded-sm border border-primary bg-primary px-1.5 py-2 text-center text-[10px] tracking-[0.04em] text-inverse uppercase transition-all duration-500 hover:border-secondary hover:bg-secondary focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-secondary max-md:h-full max-md:w-full md:min-h-0 md:gap-3 md:px-8 md:py-4 md:text-xs md:tracking-[0.15em]"
 									type="button"
 									data-metrika-goal="pages_home_hero_open"
 									data-goal-action="open"
@@ -490,9 +513,9 @@
 										if (!isEditable) openPromo2Form('home-designer', '');
 									}}
 								>
-									<RichText value={displayValue} />
+									<span class="min-w-0 wrap-anywhere"><RichText value={displayValue} /></span>
 									<svg
-										class="h-4 w-4 transition-transform duration-300 group-hover:translate-x-1"
+										class="size-3 shrink-0 transition-transform duration-300 group-hover:translate-x-1 max-[360px]:hidden md:size-4"
 										fill="none"
 										viewBox="0 0 24 24"
 										stroke="currentColor"
@@ -523,9 +546,9 @@
 									onclick={() => {
 										if (!isEditable) openPromo2Form('showroom', '');
 									}}
-									class="group inline-flex cursor-pointer items-center justify-center gap-3 rounded-sm border border-border-medium bg-white/60 px-8 py-4 text-xs tracking-[0.15em] text-primary uppercase backdrop-blur-sm transition-all duration-500 hover:border-secondary hover:text-secondary focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-secondary"
+									class="group inline-flex min-h-11 cursor-pointer items-center justify-center gap-1 rounded-sm border border-border-medium bg-white/60 px-2 py-2 text-center text-[10px] tracking-[0.04em] text-primary uppercase backdrop-blur-sm transition-all duration-500 hover:border-secondary hover:text-secondary focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-secondary max-md:h-full max-md:w-full md:min-h-0 md:gap-3 md:px-8 md:py-4 md:text-xs md:tracking-[0.15em]"
 								>
-									<RichText value={displayValue} />
+									<span class="min-w-0 wrap-anywhere"><RichText value={displayValue} /></span>
 								</button>
 							{/snippet}
 						</EditableField>
@@ -557,3 +580,36 @@
 		</div>
 	</section>
 {/if}
+
+<style>
+	@media (width < 768px) {
+		.home-hero {
+			min-height: calc(100svh - var(--header-h, 72px));
+		}
+
+		.home-hero-content::before {
+			position: absolute;
+			z-index: -1;
+			inset: 0 0 -6rem;
+			pointer-events: none;
+			content: '';
+			background: linear-gradient(
+				to bottom,
+				rgb(255 255 255 / 88%),
+				rgb(255 255 255 / 69%) calc(100% - 6rem),
+				transparent
+			);
+		}
+
+		.home-hero-title {
+			--rich-text-max-font-size: max(1rem, 10.5vw);
+			font-size: min(var(--ds-font-page-title-size), var(--rich-text-max-font-size));
+		}
+	}
+
+	@media (width < 768px) and (height <= 700px) {
+		.home-hero-title {
+			font-size: min(calc(var(--ds-font-page-title-size) * 0.74), var(--rich-text-max-font-size));
+		}
+	}
+</style>

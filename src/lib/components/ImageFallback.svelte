@@ -10,9 +10,11 @@
 	let {
 		src,
 		srcAliases,
+		sourceMedia,
 		imagePath,
 		imageDefaults = {},
 		imageRole,
+		imageLabel,
 		imageVisibility,
 		onImageEdit,
 		alt = '',
@@ -22,9 +24,12 @@
 	}: HTMLImgAttributes & {
 		src?: string | null;
 		srcAliases?: ReadonlyMap<string, string>;
+		/** Load the image only if this picture source matches the viewport. */
+		sourceMedia?: string;
 		imagePath?: ImagePathPart[];
 		imageDefaults?: Record<string, unknown>;
 		imageRole?: 'preview';
+		imageLabel?: string;
 		onImageEdit?: () => void;
 		imageVisibility?: {
 			visible: boolean;
@@ -35,6 +40,8 @@
 	} = $props();
 
 	const editor = useImageEditing();
+	const emptyImage =
+		'data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7';
 	const registrationId = Symbol('image');
 	let target = $state<HTMLElement>();
 	const fieldKey = $derived(imagePath && editor ? editor.key(imagePath) : '');
@@ -45,7 +52,7 @@
 	);
 	const currentSrc = $derived(active ? editStore.activeField?.draft : savedSrc);
 	const displaySrc = $derived(publicMediaUrl(currentSrc));
-	const label = $derived(alt || 'Изображение');
+	const label = $derived(imageLabel || alt || 'Изображение');
 	$effect(() => {
 		if (!editor?.editable || !imagePath || imageRole === 'preview') return;
 		const field = { path: imagePath, value: savedSrc ?? '', label, defaults: imageDefaults };
@@ -60,12 +67,12 @@
 	});
 </script>
 
-{#if hasImage}
+{#snippet imageElement(imageSrc: string | undefined)}
 	<img
 		{...imgAttributes}
 		bind:this={target}
 		data-image-field={fieldKey || undefined}
-		src={displaySrc ?? undefined}
+		src={imageSrc}
 		{alt}
 		class={className}
 		onerror={(event) => {
@@ -73,6 +80,17 @@
 			onerror?.(event);
 		}}
 	/>
+{/snippet}
+
+{#if hasImage}
+	{#if sourceMedia}
+		<picture class="contents">
+			<source media={sourceMedia} srcset={displaySrc ?? undefined} />
+			{@render imageElement(emptyImage)}
+		</picture>
+	{:else}
+		{@render imageElement(displaySrc ?? undefined)}
+	{/if}
 {:else}
 	<!--
 		Заглушка следует теме блока, а не светится собственным цветом.

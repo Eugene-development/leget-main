@@ -1212,7 +1212,8 @@ h6 {
 .rich-text .rt-paragraph {
 	display: block;
 }
-.rich-text > .rt-paragraph:only-child {
+/* A custom line height needs its own line boxes to override the container's line height. */
+.rich-text > .rt-paragraph:only-child:not([style]) {
 	display: inline;
 }
 .rich-text .rt-paragraph + .rt-paragraph {

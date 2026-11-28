@@ -1,5 +1,9 @@
 // Exact aliases for previously saved starter images. Other tenant objects keep their original URLs.
 export const templateMediaAliases = new Map<string, string>([
+	[
+		'/leget-main/templates/promo-2/mobile-hero-emerald-kitchen.webp',
+		'/leget-main/templates/promo-2/mobile-hero-cobalt-kitchen.webp'
+	],
 	['/novostroy/bg/hero-1.jpg', '/leget-main/templates/promo-1/legacy/novostroy/bg/hero-1.jpg'],
 	['/novostroy/bg/hero-2.jpg', '/leget-main/templates/promo-1/legacy/novostroy/bg/hero-2.jpg'],
 	['/novostroy/bg/hero-3.jpg', '/leget-main/templates/promo-1/legacy/novostroy/bg/vector-kitchen.jpg'],

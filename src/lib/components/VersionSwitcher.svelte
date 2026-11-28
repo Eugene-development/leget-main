@@ -32,6 +32,7 @@
 		title = '',
 		placement = 'overlay',
 		settings = null,
+		settingsButtonLabel = '',
 		hasAnimationSettings = false,
 		controlActions = null,
 		imageManagerExcludePaths = []
@@ -57,6 +58,7 @@
 		placement?: 'overlay' | 'inline';
 		/** Специализированная секция внутри панели настроек блока. */
 		settings?: Snippet | null;
+		settingsButtonLabel?: string;
 		hasAnimationSettings?: boolean;
 		/** Дополнительные действия в меню шестерёнки. */
 		controlActions?: Snippet | null;
@@ -320,6 +322,7 @@
 				canReset={Boolean(actualResetId)}
 				{isResetting}
 				{settings}
+				triggerLabel={settingsButtonLabel}
 				{hasAnimationSettings}
 				{imageManagerExcludePaths}
 				onReset={handleReset}

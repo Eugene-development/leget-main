@@ -8,7 +8,7 @@
 	import LayoutArticleSettings from '$lib/components/LayoutArticleSettings.svelte';
 	import { blockTheme, type BlockTheme } from '$lib/utils/block-theme';
 	import { saveLayoutData, type EditContext } from '$lib/utils/page-edit';
-	import { createFooterAccount } from '$lib/stores/client-account.svelte';
+	import { createClientAccount, createFooterAccount } from '$lib/stores/client-account.svelte';
 	import LoginModal from '$lib/components/LoginModal.svelte';
 	import type { Snippet } from 'svelte';
 
@@ -26,6 +26,7 @@
 
 	let showLoginModal = $state(false);
 	const footerAccount = createFooterAccount();
+	const clientAccount = createClientAccount();
 	const authButtonClass =
 		'h-9 rounded-full border border-current/15 bg-current/5 px-4 text-xs font-semibold transition-colors hover:border-current/35 hover:bg-current/10';
 	let savingSettings = $state(false);
@@ -552,10 +553,8 @@
 					/>
 				</a>
 				<div class="flex items-center gap-2">
-					<a
-						href="/crm"
-						class="text-xs underline-offset-4 hover:underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4"
-						><ContentText
+					{#snippet managerLabel()}
+						<ContentText
 							bind:data
 							{editContext}
 							{isEditable}
@@ -565,8 +564,23 @@
 							fallback={'Менеджер'}
 							label="Менеджер"
 							richText={false}
-						/></a
-					>
+						/>
+					{/snippet}
+					{#if clientAccount.client}
+						<a
+							href="/crm"
+							class="text-xs underline-offset-4 hover:underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4"
+						>{@render managerLabel()}</a>
+					{:else}
+						<button
+							type="button"
+							class="text-xs underline-offset-4 hover:underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4"
+							data-metrika-goal="layout_footer_manager_open"
+							data-goal-label="Менеджер"
+							data-goal-action="open"
+							onclick={clientAccount.openLogin}
+						>{@render managerLabel()}</button>
+					{/if}
 					{@render pageSettings?.(
 						'rounded-full border border-current/15 bg-current/5 hover:border-current/35 hover:bg-current/10'
 					)}

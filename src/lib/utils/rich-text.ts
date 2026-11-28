@@ -3,17 +3,26 @@ import sanitizeHtml from 'sanitize-html';
 /** The marker distinguishes formatted content from literal text containing angle brackets. */
 export const RICH_TEXT_PREFIX = '<!--leget-rich-text:v1-->';
 export const FONT_SIZES = [8, 10, 12, 14, 16, 18, 20, 24, 28, 32, 40, 48, 56, 64, 72, 96];
+export const LINE_HEIGHTS = ['1', '1.1', '1.2', '1.3', '1.4', '1.5', '1.6', '1.75', '2', '2.5'];
 const fontSizePattern = /^(?:[89]|[1-8]\d|9[0-6])px$/;
+const lineHeightPattern = /^(?:1(?:\.[1-6]|\.75)?|2(?:\.5)?)$/;
 
 export function normalizeFontSize(value: unknown): string | null {
 	return typeof value === 'string' && fontSizePattern.test(value) ? value : null;
 }
 
+export function normalizeLineHeight(value: unknown): string | null {
+	return typeof value === 'string' && lineHeightPattern.test(value) ? value : null;
+}
+
 const tags = ['p', 'br', 'strong', 'em', 'u', 's', 'ul', 'ol', 'li', 'blockquote', 'span'];
 const options: sanitizeHtml.IOptions = {
 	allowedTags: tags,
-	allowedAttributes: { ol: ['start'], span: ['style'] },
-	allowedStyles: { span: { 'font-size': [fontSizePattern] } },
+	allowedAttributes: { ol: ['start'], p: ['style'], span: ['style'] },
+	allowedStyles: {
+		p: { 'line-height': [lineHeightPattern] },
+		span: { 'font-size': [fontSizePattern] }
+	},
 	transformTags: {
 		b: 'strong',
 		i: 'em',
@@ -64,7 +73,7 @@ export function serializeRichText(html: string): string {
 
 /** Safe in any existing phrasing container (headings, paragraphs, buttons and links).
  * List semantics use ARIA because native block tags would break those containers on SSR.
- * Only a bounded font size is preserved from author styles; links, handlers and media are removed.
+ * Only supported font sizes and line heights are preserved from author styles.
  */
 export function renderRichText(value: string, legacyHtml = false): string {
 	if (!isRichText(value) && !legacyHtml) return escapeText(value);
@@ -76,6 +85,7 @@ export function renderRichText(value: string, legacyHtml = false): string {
 			attribs: {
 				class: `rt-${name}`,
 				...(role ? { role } : {}),
+				...(name === 'paragraph' && attrs.style ? { style: attrs.style } : {}),
 				...(name === 'ol' && /^\d{1,6}$/.test(attrs.start ?? '')
 					? { style: `counter-reset: rt-item ${Number(attrs.start) - 1}` }
 					: {})
@@ -89,7 +99,16 @@ export function renderRichText(value: string, legacyHtml = false): string {
 			ul: block('ul', 'list'),
 			ol: block('ol', 'list'),
 			li: block('li', 'listitem'),
-			blockquote: block('quote')
+			blockquote: block('quote'),
+			span: (_tag, attrs): sanitizeHtml.Tag => {
+				const size = normalizeFontSize(attrs.style?.slice('font-size:'.length));
+				return {
+					tagName: 'span',
+					attribs: size
+						? { style: `font-size:min(${size},var(--rich-text-max-font-size,${size}))` }
+						: {}
+				};
+			}
 		}
 	})}</span>`;
 }
