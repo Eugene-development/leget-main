@@ -8,7 +8,7 @@
 	import GalleryScrollButton from '../_shared/GalleryScrollButton.svelte';
 	import type { CatalogProduct } from '../_shared/product-catalog';
 	import FavoriteButton from '../../favorites/FavoriteButton.svelte';
-	import { favoriteVariant } from '../../favorites/storage';
+	import { favoriteVariant, type FavoriteVariant } from '../../favorites/storage';
 	import ImageFallback from '$lib/components/ImageFallback.svelte';
 	import { onMount } from 'svelte';
 	import RichText from '$lib/components/RichText.svelte';
@@ -38,7 +38,7 @@
 		data = { ...data, items: next };
 	}
 
-	let selectedPhoto = $state<{ image: string; title: string } | null>(null);
+	let selectedPhoto = $state<{ item: FavoriteVariant; image: string } | null>(null);
 
 	function openPhoto(event: MouseEvent, project: CatalogProduct) {
 		const image =
@@ -46,7 +46,7 @@
 				? event.currentTarget.parentElement?.querySelector('img')
 				: null;
 		if (!image?.currentSrc) return;
-		selectedPhoto = { image: image.currentSrc, title: project.title };
+		selectedPhoto = { item: favoriteVariant('wardrobe', project), image: image.currentSrc };
 	}
 
 	let visible = $state(false);
@@ -293,9 +293,5 @@
 {/if}
 
 {#if selectedPhoto}
-	<GalleryPhotoDialog
-		photo={selectedPhoto}
-		kind="wardrobe"
-		onclose={() => (selectedPhoto = null)}
-	/>
+	<GalleryPhotoDialog {...selectedPhoto} onclose={() => (selectedPhoto = null)} />
 {/if}

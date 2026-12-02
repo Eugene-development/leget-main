@@ -381,11 +381,11 @@
 		padding: 1rem;
 		outline: none;
 		overflow-wrap: anywhere;
-		line-height: 1.6;
+		line-height: 1.25;
 		caret-color: var(--color-link-600);
 	}
 	:global(.rich-text-input p + p) {
-		margin-top: 0.65em;
+		margin-block-start: 0.375rem;
 	}
 	:global(.rich-text-input ul),
 	:global(.rich-text-input ol) {

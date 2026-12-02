@@ -2,16 +2,17 @@
 	import { onMount } from 'svelte';
 	import ImageFallback from '$lib/components/ImageFallback.svelte';
 	import { galleryImageDownloadUrl } from '$lib/utils/public-media';
-	import type { FavoriteKind } from '../../favorites/storage';
+	import FavoriteButton from '../../favorites/FavoriteButton.svelte';
+	import type { FavoriteVariant } from '../../favorites/storage';
 	import CopyPhotoLink from './CopyPhotoLink.svelte';
 
 	let {
-		photo,
-		kind,
+		item,
+		image,
 		onclose
 	}: {
-		photo: { image: string; title: string };
-		kind: FavoriteKind;
+		item: FavoriteVariant;
+		image: string;
 		onclose: () => void;
 	} = $props();
 
@@ -43,7 +44,7 @@
 		savingPhoto = true;
 		saveError = '';
 		try {
-			const response = await fetch(galleryImageDownloadUrl(photo.image, location.origin), {
+			const response = await fetch(galleryImageDownloadUrl(image, location.origin), {
 				signal: controller.signal
 			});
 			if (!response.ok) throw new Error('Download failed');
@@ -52,7 +53,8 @@
 			if (controller.signal.aborted) return;
 			const extension = blob.type.split('/')[1].split('+')[0].replace('jpeg', 'jpg');
 			const filename =
-				photo.title.replace(/[\\/:*?"<>|]/g, '-').trim() || (kind === 'kitchen' ? 'Кухня' : 'Шкаф');
+				item.title.replace(/[\\/:*?"<>|]/g, '-').trim() ||
+				(item.kind === 'kitchen' ? 'Кухня' : 'Шкаф');
 			const url = URL.createObjectURL(blob);
 			const link = document.createElement('a');
 			link.href = url;
@@ -81,35 +83,38 @@
 		if (event.target === photoDialog) closePhoto();
 	}}
 	data-goal-ignore="Закрытие просмотра фото по фону без формы"
-	aria-label={`Фото ${kind === 'kitchen' ? 'кухни' : 'шкафа'}: ${photo.title}`}
+	aria-label={`Фото ${item.kind === 'kitchen' ? 'кухни' : 'шкафа'}: ${item.title}`}
 	class="fixed inset-0 m-auto max-h-[95dvh] w-[calc(100%-2rem)] max-w-6xl overflow-y-auto rounded-2xl border-0 bg-surface-warm p-0 text-primary shadow-elevated backdrop:bg-primary/80"
 >
 	<div
-		class="flex items-center justify-between gap-4 border-b border-border-light px-4 py-3 sm:px-6"
+		class="relative flex items-center justify-between gap-4 border-b border-border-light px-4 py-3 sm:px-6"
 	>
-		<h3 class="min-w-0 text-card-title" style="font-family: var(--font-heading);">
-			{photo.title}
+		<h3 class="min-w-0 text-card-title wrap-anywhere" style="font-family: var(--font-heading);">
+			{item.title}
 		</h3>
-		<button
-			type="button"
-			onclick={closePhoto}
-			data-goal-ignore="Закрытие просмотра фото без формы"
-			aria-label="Закрыть фото"
-			class="flex h-11 w-11 shrink-0 items-center justify-center rounded-full border border-border-light transition-colors hover:bg-primary hover:text-white focus-visible:outline-2 focus-visible:outline-accent"
-		>
-			<svg
-				class="h-5 w-5"
-				viewBox="0 0 24 24"
-				fill="none"
-				stroke="currentColor"
-				stroke-width="2"
-				aria-hidden="true"><path d="m6 6 12 12M6 18 18 6" stroke-linecap="round" /></svg
+		<div class="flex shrink-0 items-center gap-2">
+			<FavoriteButton {item} />
+			<button
+				type="button"
+				onclick={closePhoto}
+				data-goal-ignore="Закрытие просмотра фото без формы"
+				aria-label="Закрыть фото"
+				class="flex h-11 w-11 shrink-0 items-center justify-center rounded-full border border-border-light transition-colors hover:bg-primary hover:text-white focus-visible:outline-2 focus-visible:outline-accent"
 			>
-		</button>
+				<svg
+					class="h-5 w-5"
+					viewBox="0 0 24 24"
+					fill="none"
+					stroke="currentColor"
+					stroke-width="2"
+					aria-hidden="true"><path d="m6 6 12 12M6 18 18 6" stroke-linecap="round" /></svg
+				>
+			</button>
+		</div>
 	</div>
 	<ImageFallback
-		src={photo.image}
-		alt={photo.title}
+		src={image}
+		alt={item.title}
 		imageRole="preview"
 		class="mx-auto max-h-[70dvh] w-full object-contain"
 	/>
@@ -117,13 +122,13 @@
 		{#if saveError}
 			<p role="status" class="w-full text-sm text-secondary">{saveError}</p>
 			<a
-				href={photo.image}
+				href={image}
 				target="_blank"
 				rel="noopener noreferrer"
 				class="text-sm text-primary underline underline-offset-4">Открыть оригинал</a
 			>
 		{/if}
-		<CopyPhotoLink url={photo.image} />
+		<CopyPhotoLink url={image} />
 		<button
 			type="button"
 			onclick={savePhoto}

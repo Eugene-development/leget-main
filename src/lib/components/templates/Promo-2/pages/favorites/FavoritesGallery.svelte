@@ -22,7 +22,7 @@
 	let items = $state<FavoriteVariant[]>([]);
 	let ready = $state(false);
 	let filter = $state<'all' | 'kitchen' | 'wardrobe'>('all');
-	let selectedPhoto = $state<FavoriteVariant | null>(null);
+	let selectedPhoto = $state<{ item: FavoriteVariant; image: string } | null>(null);
 	$effect(() => {
 		items = readFavorites();
 		ready = true;
@@ -187,7 +187,7 @@
 								type="button"
 								onclick={() => {
 									selectedPhoto = {
-										...item,
+										item,
 										image: new URL(publicMediaUrl(item.image), location.origin).href
 									};
 								}}
@@ -250,9 +250,5 @@
 </section>
 
 {#if selectedPhoto}
-	<GalleryPhotoDialog
-		photo={selectedPhoto}
-		kind={selectedPhoto.kind}
-		onclose={() => (selectedPhoto = null)}
-	/>
+	<GalleryPhotoDialog {...selectedPhoto} onclose={() => (selectedPhoto = null)} />
 {/if}

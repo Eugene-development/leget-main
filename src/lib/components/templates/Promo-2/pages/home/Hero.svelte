@@ -308,17 +308,6 @@
 	</section>
 {/snippet}
 
-{#snippet mobileTitleSettingsAction()}
-	<button
-		type="button"
-		onclick={() => openTitleEditor('mobileTitle')}
-		data-goal-ignore="Редактирование мобильного заголовка владельцем сайта"
-		class="hidden min-h-11 cursor-pointer items-center rounded-xl border border-on-dark/20 px-3 text-sm text-on-dark hover:bg-on-dark/10 focus-visible:outline-2 focus-visible:outline-link-400 md:inline-flex"
-	>
-		{mobileTitleLabel}
-	</button>
-{/snippet}
-
 {#if selectedVersion !== 'disabled' || isEditable}
 	<section
 		class="home-hero relative overflow-hidden md:min-h-[90vh] md:bg-surface"
@@ -338,7 +327,6 @@
 			settings={heroSettings}
 			settingsButtonLabel="Видео и фото"
 			imageManagerExcludePaths={['mobileImage', 'mobileGalleryImages']}
-			controlActions={mobileTitleSettingsAction}
 		/>
 		<HeroMobileBackground
 			poster={typeof data.mobileBackgroundPoster === 'string'
@@ -613,14 +601,18 @@
 		}
 
 		.home-hero-title {
-			--rich-text-max-font-size: max(1rem, 10.5vw);
-			font-size: min(var(--ds-font-page-title-size), var(--rich-text-max-font-size));
+			--home-hero-title-size-limit: max(1rem, 10.5vw);
+			font-size: min(var(--ds-font-page-title-size), var(--home-hero-title-size-limit));
+			overflow-wrap: anywhere;
 		}
 	}
 
 	@media (width < 768px) and (height <= 700px) {
 		.home-hero-title {
-			font-size: min(calc(var(--ds-font-page-title-size) * 0.74), var(--rich-text-max-font-size));
+			font-size: min(
+				calc(var(--ds-font-page-title-size) * 0.74),
+				var(--home-hero-title-size-limit)
+			);
 		}
 	}
 </style>
