@@ -13,7 +13,7 @@
 	box-sizing: border-box;
 }
 .academy ::selection {
-	background: var(--p1-accent);
+	background: var(--ds-accent-surface);
 	color: var(--ds-on-accent);
 }
 .academy a {

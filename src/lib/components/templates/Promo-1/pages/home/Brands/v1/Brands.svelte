@@ -188,7 +188,7 @@
 {#if renderedPartners.length > 0 || renderedBrands.length > 0 || isEditable}
 	<section
 		bind:clientWidth={sectionWidth}
-		class="brands-screen p1-surface py-section-xs sm:py-section"
+		class="brands-screen py-section-xs sm:py-section"
 		data-p1-theme={isLight ? 'light' : 'dark'}
 		data-has-partners={renderedPartners.length > 0}
 	>
@@ -228,16 +228,7 @@
 				</EditableField>
 			</div>
 
-			<!-- Стена: ячейки стоят на поверхности секции, зазор в пиксель играет линией.
-
-		     Класс `p1-line` снят 19.08.2026, когда роль разделителя переехала с
-		     заливки на границу. Здесь линией работает НЕ линия, а фон контейнера,
-		     проступающий в зазоре `gap-px`, — единственный приём, одинаково
-		     годный на одну, две и три колонки. Роль границей этого не выразит,
-		     поэтому значение берётся переменной напрямую (`.brand-wall`).
-		     Заодно снята стопка `p1-line p1-border` на одном элементе: рамка
-		     стены — рамка карточки (0,1), а решётка внутри — линия (0,07), и
-		     раньше эти два тона спорили за один `border-color`. -->
+			<!-- Прозрачные ячейки разделены линиями независимо от фона страницы. -->
 			{#if renderedPartners.length > 0}
 				<div
 					class="brand-wall p1-border mt-12 grid min-h-0 flex-1 gap-px overflow-hidden rounded-2xl border sm:grid-cols-2 lg:grid-cols-3"
@@ -249,7 +240,7 @@
 							{...partner.url && !isEditable
 								? { href: partner.url, target: '_blank', rel: 'noopener noreferrer' }
 								: {}}
-							class="brand-cell group p1-surface relative flex min-h-0 flex-col items-center justify-center px-6 py-10 text-center [--p1-logo-slot:108px]"
+							class="brand-cell group relative flex min-h-0 flex-col items-center justify-center px-6 py-10 text-center [--p1-logo-slot:108px]"
 							data-logo-hidden={!visibility.isVisible(`partner:${index}`)}
 						>
 							<div class="p1-logo-slot p1-body justify-center self-center">
@@ -366,12 +357,8 @@
 		container-type: inline-size;
 	}
 
-	/* Решётка стены брендов: зазор `gap-px` показывает фон контейнера, и это
-	   единственная в шаблоне линия, которую рисует заливка, а не граница.
-	   Значение — роль разделителя, только взятое переменной: класс `p1-line`
-	   с 19.08.2026 красит `border-color`. */
-	.brand-wall {
-		background-color: var(--p1-line);
+	.brand-cell {
+		outline: 1px solid var(--p1-line);
 	}
 
 	/* Посадка в экран (с 19.08.2026).
@@ -456,9 +443,7 @@
 		width: 100cqw;
 		margin-inline: calc(50% - 50cqw);
 		overflow: hidden;
-		/* Края гасятся в поверхность секции, а не обрезаются: знак не должен
-		   вылезать из-под края половиной себя. Маска, а не пара градиентов
-		   поверх, — своего фона у ленты нет, `p1-surface` приходит из системы. */
+		/* Маска плавно скрывает края ленты на любом фоне. */
 		mask-image: linear-gradient(
 			to right,
 			transparent,

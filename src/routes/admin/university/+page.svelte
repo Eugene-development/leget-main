@@ -184,6 +184,7 @@
 					{#key `${kind}/${item.updated_at ? item.slug : 'new'}`}<ContentEditor
 							bind:item
 							{kind}
+							courses={catalog.courses}
 							disabled={busy}
 						/>{/key}
 					<div class="editor-toolbar">

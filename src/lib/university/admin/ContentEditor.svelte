@@ -12,6 +12,18 @@
 		disabled = false
 	}: { item: EditorItem; kind: Kind; courses?: EditorItem[]; disabled?: boolean } = $props();
 	let activeLesson = $state(0);
+	// Подсказки берутся из уже существующих курсов: отдельной сущности дисциплины нет,
+	// группировка каталога идёт по совпадению строки, поэтому важно не разводить написания.
+	const disciplines = $derived(
+		[
+			...new Set(
+				courses.flatMap((course) => {
+					const name = course.discipline?.trim();
+					return name ? [name] : [];
+				})
+			)
+		].sort((a, b) => a.localeCompare(b, 'ru'))
+	);
 	const lesson = $derived(item.curriculum?.lessons[activeLesson]);
 	function addLesson() {
 		item.curriculum?.lessons.push({
@@ -63,6 +75,8 @@
 				required
 				list="university-disciplines"
 			/></label
+		><datalist id="university-disciplines"
+			>{#each disciplines as discipline}<option value={discipline}></option>{/each}</datalist
 		>{/if}
 	<MediaUpload
 		label="Обложка"

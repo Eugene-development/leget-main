@@ -173,7 +173,67 @@ const pageNames: Record<string, string> = {
 	'/santehnika': 'Сантехника',
 	'/stoleshnica': 'Столешницы'
 };
-function pagesForButton(button: (typeof buttons)[number], template: string): GoalPage[] {
+
+type ButtonGoal = (typeof buttons)[number];
+
+const actions: Record<string, string> = {
+	open: 'открытие формы',
+	close: 'закрытие формы',
+	submit_click: 'нажатие отправки',
+	reset: 'повторное заполнение'
+};
+
+const specificActions: Record<string, string> = {
+	request_modal_success_close: 'закрытие подтверждения заявки',
+	lead_catcher_success_close: 'закрытие подтверждения заявки',
+	serviceorderisland_close_2: 'закрытие подтверждения заявки',
+	mebel_project_model_open: 'открытие объёмной модели',
+	mebel_project_model_close: 'закрытие объёмной модели',
+	mebel_project_ar_open: 'переход к размещению мебели в комнате',
+	mebel_project_ar_activate: 'запуск размещения мебели в комнате',
+	mebel_project_ar_close: 'возврат к объёмной модели'
+};
+
+function nameParts(button: ButtonGoal, template: string) {
+	const locations = button.locations.filter((location) => location.template === template);
+	// An event can have multiple callers. Only the title needs one representative location.
+	const primary =
+		locations.find((location) => location.article && location.page === button.route) ??
+		locations.find((location) => location.article) ??
+		locations[0];
+	const path = primary?.page ?? button.route ?? '(layout)';
+	return {
+		page: path === '/' ? 'home' : path === '(layout)' ? 'весь сайт' : path.slice(1),
+		action: specificActions[button.baseId ?? button.id] ?? actions[button.action],
+		article: primary?.article || 'без артикула'
+	};
+}
+
+function buttonNames(templateButtons: ButtonGoal[], template: string): string[] {
+	const parts = templateButtons.map((button) => nameParts(button, template));
+	const format = ({ page, action, article }: (typeof parts)[number]) =>
+		`${page}-${action}-${article}`;
+	const counts = new Map<string, number>();
+	for (const part of parts) {
+		const name = format(part);
+		counts.set(name, (counts.get(name) ?? 0) + 1);
+	}
+	const used = new Set([...counts].filter(([, count]) => count === 1).map(([name]) => name));
+	return parts.map((part, index) => {
+		const baseName = format(part);
+		if (counts.get(baseName) === 1) return baseName;
+		const label = templateButtons[index].label.toLowerCase();
+		const action = /\p{Script=Latin}/u.test(label) ? part.action : `${part.action} (${label})`;
+		let name = format({ ...part, action });
+		for (let ordinal = 2; used.has(name); ordinal++) {
+			name = format({ ...part, action: `${action}, кнопка ${ordinal}` });
+		}
+		used.add(name);
+		return name;
+	});
+}
+
+function pagesForButton(button: ButtonGoal, template: string): GoalPage[] {
 	const groups = new Map<string, Set<string>>();
 	for (const location of button.locations) {
 		if (location.template !== template) continue;
@@ -190,35 +250,29 @@ function pagesForButton(button: (typeof buttons)[number], template: string): Goa
 }
 
 export function goalsForTemplate(template: string): GoalDefinition[] {
-	const actions: Record<string, string> = {
-		open: 'Открытие формы',
-		close: 'Закрытие формы',
-		submit_click: 'Нажатие отправки',
-		reset: 'Повторное заполнение'
-	};
-	const implemented: GoalDefinition[] = buttons
-		.filter((button) => button.templates.includes(template))
-		.map((button) => ({
-			id: templateGoalName(template, button.id),
-			name: `${actions[button.action]} — ${button.label}`,
-			type: 'click',
-			status: 'implemented',
-			priority: button.action === 'submit_click' ? 'high' : 'medium',
-			description: button.mock
-				? 'Демонстрационная форма. Серверная отправка не реализована.'
-				: undefined,
-			eventName: templateGoalName(template, button.id),
-			condition:
-				button.action === 'submit_click'
-					? 'Нажатие кнопки отправки. Не подтверждает валидацию или приём данных сервером.'
-					: `${actions[button.action]}: нажатие отмеченной кнопки.`,
-			pages: pagesForButton(button, template),
-			buttonLabel: button.label,
-			selector:
-				'baseId' in button
-					? `[data-metrika-goal="${button.baseId}"][data-goal-variant="${button.variant}"]`
-					: `[data-metrika-goal="${button.id}"]`
-		}));
+	const templateButtons = buttons.filter((button) => button.templates.includes(template));
+	const names = buttonNames(templateButtons, template);
+	const implemented: GoalDefinition[] = templateButtons.map((button, index) => ({
+		id: templateGoalName(template, button.id),
+		name: names[index],
+		type: 'click',
+		status: 'implemented',
+		priority: button.action === 'submit_click' ? 'high' : 'medium',
+		description: button.mock
+			? 'Демонстрационная форма. Серверная отправка не реализована.'
+			: undefined,
+		eventName: templateGoalName(template, button.id),
+		condition:
+			button.action === 'submit_click'
+				? 'Нажатие кнопки отправки. Не подтверждает валидацию или приём данных сервером.'
+				: 'Нажатие отмеченной кнопки.',
+		pages: pagesForButton(button, template),
+		buttonLabel: button.label,
+		selector:
+			'baseId' in button
+				? `[data-metrika-goal="${button.baseId}"][data-goal-variant="${button.variant}"]`
+				: `[data-metrika-goal="${button.id}"]`
+	}));
 	return [
 		...implemented,
 		...(template === 'Promo-1' ? goalDefinitions.filter((goal) => goal.type === 'compound') : [])

@@ -4,7 +4,7 @@
 	color: var(--p1-title);
 }
 .uni ::selection {
-	background: var(--p1-accent);
+	background: var(--ds-accent-surface);
 	color: var(--ds-on-accent);
 }
 .uni-wrap {

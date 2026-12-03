@@ -30,11 +30,6 @@ export interface PublishableGoal {
 }
 export type GoalRemoteState = { state: 'created' | 'missing' | 'conflict'; id?: number };
 
-export function metrikaGoalName(definition: PublishableGoal): string {
-	const suffix = ` · ${definition.eventName}`;
-	return `${definition.name.slice(0, Math.max(0, 255 - suffix.length))}${suffix}`;
-}
-
 export function counterHost(value: string): string {
 	try {
 		return new URL(value.includes('://') ? value : `https://${value}`).hostname
@@ -73,7 +68,7 @@ export function remoteGoalState(
 	if (exact) return { state: 'created', id: exact.id };
 	const conflict = active.find(
 		(goal) =>
-			goal.name === metrikaGoalName(definition) ||
+			goal.name === definition.name ||
 			goal.conditions?.some((condition) => condition.url === definition.eventName)
 	);
 	return conflict ? { state: 'conflict', id: conflict.id } : { state: 'missing' };
@@ -182,7 +177,7 @@ export class MetrikaApi {
 		try {
 			const result = await this.call(`counter/${id}/goals`, {
 				goal: {
-					name: metrikaGoalName(definition),
+					name: definition.name,
 					type: 'action',
 					conditions: [{ type: 'exact', url: definition.eventName }]
 				}

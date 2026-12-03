@@ -1,8 +1,32 @@
-import { MESSAGE_DEFAULT_PROJECTS, resolveMessageProjects, type MessageProject } from '../data';
+import {
+	MESSAGE_DEFAULT_PROJECTS,
+	messageProjectImageAliases,
+	resolveMessageProjects,
+	type MessageProject
+} from '../data';
 
 const PROJECT_COUNT = 10;
 const EXAMPLE_IMAGE_DIR =
 	'https://storage.yandexcloud.net/leget-main/templates/promo-1/message-1.1.2.1';
+
+const oakKitchen = MESSAGE_DEFAULT_PROJECTS[0];
+const classicOakImage = EXAMPLE_IMAGE_DIR + '/classic-patinated-oak-kitchen.webp';
+const classicOakAlt = 'Классическая кухня из массива дуба с патиной на фасадах';
+const classicOakAliases = new Map(
+	[
+		EXAMPLE_IMAGE_DIR + '/solid-oak-kitchen.webp',
+		...(messageProjectImageAliases(oakKitchen)?.keys() ?? [])
+	].map((url) => [url, classicOakImage])
+);
+
+export function projectCardImageAliases(
+	card: MessageProject
+): ReadonlyMap<string, string> | undefined {
+	if (card.title === oakKitchen.title && card.description === oakKitchen.description) {
+		return classicOakAliases;
+	}
+	return messageProjectImageAliases(card);
+}
 
 const additionalExamples = [
 	{
@@ -53,7 +77,11 @@ const emptyProject: MessageProject = {
 };
 
 export function resolveProjectCards(value: unknown, editable: boolean): MessageProject[] {
-	const projects = resolveMessageProjects(value);
+	const projects = resolveMessageProjects(value).map((card) => {
+		const image = card.image && projectCardImageAliases(card)?.get(card.image);
+		if (!image || image !== classicOakImage) return card;
+		return { ...card, image, alt: card.alt === oakKitchen.alt ? classicOakAlt : card.alt };
+	});
 	// API и каталог передают общие четыре примера. Расширяем их только в v1.
 	const usesStarterCards =
 		projects.length === MESSAGE_DEFAULT_PROJECTS.length &&

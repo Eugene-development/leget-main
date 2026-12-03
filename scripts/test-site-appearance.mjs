@@ -174,3 +174,35 @@ test('saving and disabling use the shared site header without changing another s
 	assert.deepEqual(other.headerData, { phone: 'other-site' });
 	assert.equal(writes.length, 3);
 });
+
+test('the dark half lifts the owner accent until small text reads on it', () => {
+	// Акцент выбирается на светлой поверхности; на тёмной тот же литерал
+	// пропадал из виду (зелёный #2b7354 давал 1,3:1 — артикул 1.32.3.2).
+	const dark = { ...colors, accentColor: '#2b7354', textColor: '#2c2c2c' };
+	const style = appearance.siteAppearanceStyle(dark);
+	const read = (token) => style.match(new RegExp(`${token}: (#[0-9a-f]{6})`))?.[1];
+
+	const lightAccent = read('--ds-light-accent');
+	const darkAccent = read('--ds-dark-accent');
+	const darkSurfaceAlt = '#2d2e2f'; // mix(textColor, surfaceColor, 92) — светлейшая тёмная.
+
+	assert.equal(lightAccent, dark.accentColor, 'светлая половина берёт выбор владельца как есть');
+	assert.notEqual(darkAccent, dark.accentColor);
+	assert.ok(
+		appearance.contrastRatio(darkAccent, darkSurfaceAlt) >= 4.5,
+		`акцент тёмной половины ${darkAccent} — ${appearance
+			.contrastRatio(darkAccent, darkSurfaceAlt)
+			.toFixed(2)}:1, нужно 4,5:1`
+	);
+	assert.ok(appearance.contrastRatio(dark.accentColor, darkSurfaceAlt) < 4.5, 'проба осмысленна');
+});
+
+test('an accent that already reads on the dark half is left untouched', () => {
+	const style = appearance.siteAppearanceStyle({
+		...colors,
+		accentColor: '#f87171',
+		textColor: '#111111'
+	});
+	assert.match(style, /--ds-dark-accent: #f87171/);
+	assert.match(style, /--ds-light-accent: #f87171/);
+});

@@ -142,6 +142,7 @@
 				class="ds-action-primary p2-submit"
 				data-metrika-goal="request_modal_success_close"
 				data-goal-action="close"
+				data-goal-label="Вернуться на сайт"
 				data-goal-variant={request.kind}
 				onclick={close}>{requestText(data, 'closeText', 'Вернуться на сайт')}</button
 			>
@@ -274,6 +275,7 @@
 					disabled={loading}
 					data-metrika-goal="request_modal_submit"
 					data-goal-action="submit_click"
+					data-goal-label="Отправить заявку"
 					data-goal-variant={request.kind}
 					>{loading
 						? requestText(data, 'sendingText', 'Отправляем…')

@@ -17,6 +17,56 @@ const { outputText } = ts.transpileModule(source, {
 const { installGoalTracking, templateGoalName } = await import(
 	`data:text/javascript;base64,${Buffer.from(outputText).toString('base64')}`
 );
+const goalDefinitionsSource = readFileSync(
+	new URL('../src/lib/yandex-direct/goals.ts', import.meta.url),
+	'utf8'
+)
+	.replace(
+		"import buttons from './button-goals.json';",
+		`const buttons = ${JSON.stringify(registry)};`
+	)
+	.replace(
+		"import { templateGoalName } from './tracking';",
+		`const templateGoalName = ${templateGoalName};`
+	);
+const goalDefinitionsJs = ts.transpileModule(goalDefinitionsSource, {
+	compilerOptions: { target: ts.ScriptTarget.ES2022, module: ts.ModuleKind.ES2022 }
+}).outputText;
+const { goalTemplates, goalsForTemplate } = await import(
+	`data:text/javascript;base64,${Buffer.from(goalDefinitionsJs).toString('base64')}`
+);
+for (const template of goalTemplates) {
+	const goals = goalsForTemplate(template).filter((goal) => goal.type === 'click');
+	assert.equal(new Set(goals.map((goal) => goal.name)).size, goals.length, template);
+	for (const goal of goals) {
+		const locations = goal.pages.flatMap((page) => {
+			const slug = page.scope === 'sitewide' ? 'весь сайт' : page.path.slice(1) || 'home';
+			return (page.articles?.length ? page.articles : ['без артикула']).map((article) => ({
+				prefix: `${slug}-`,
+				suffix: `-${article}`
+			}));
+		});
+		assert.ok(goal.name.length <= 255, goal.name);
+		assert.ok(
+			locations.some(({ prefix, suffix }) => {
+				if (!goal.name.startsWith(prefix) || !goal.name.endsWith(suffix)) return false;
+				const action = goal.name.slice(prefix.length, -suffix.length);
+				return /\p{Script=Cyrillic}/u.test(action) && !/\p{Script=Latin}/u.test(action);
+			}),
+			goal.name
+		);
+	}
+}
+const aboutGoals = new Map(goalsForTemplate('Promo-2').map((goal) => [goal.eventName, goal.name]));
+assert.equal(
+	aboutGoals.get('promo_2_request_modal_close_design_project'),
+	'about-закрытие формы-2.2.7.1'
+);
+assert.equal(
+	aboutGoals.get('promo_2_request_modal_success_close_design_project'),
+	'about-закрытие подтверждения заявки-2.2.7.1'
+);
+
 class TestElement {
 	constructor(goal, parent = null) {
 		this.dataset = goal ? { metrikaGoal: goal } : {};

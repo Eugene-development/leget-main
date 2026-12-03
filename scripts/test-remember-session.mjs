@@ -75,17 +75,24 @@ function success(role, remember) {
 	calls.length = 0;
 }
 function checkCookie(jar, remember, name = 'leget_client_jwt', path = '/', maxAge = month) {
-	assert.equal(jar.writes.length, 1);
-	const cookie = jar.writes[0];
+	const matches = jar.writes.filter((cookie) => cookie.name === name && cookie.options.path === path);
+	assert.equal(matches.length, 1);
+	const [cookie] = matches;
 	assert.equal(cookie.name, name);
 	assert.equal(cookie.value, 'server-only-jwt');
 	assert.equal(cookie.options.path, path);
 	assert.equal(cookie.options.httpOnly, true);
 	assert.equal(cookie.options.secure, true);
-	assert.equal(cookie.options.sameSite, path === '/' ? 'lax' : 'strict');
+	assert.equal(cookie.options.sameSite, path === '/' || name === 'leget_b2b_admin_jwt' ? 'lax' : 'strict');
 	assert.equal(Object.hasOwn(cookie.options, 'expires'), false);
 	assert.equal(Object.hasOwn(cookie.options, 'maxAge'), remember === true);
 	if (remember === true) assert.equal(cookie.options.maxAge, maxAge);
+}
+const b2bPaths = ['/b2b', '/api/b2b-companies', '/api/site-search'];
+function checkAdminCookies(jar, remember) {
+	assert.equal(jar.writes.length, 1 + b2bPaths.length);
+	checkCookie(jar, remember, 'leget_admin_jwt', '/admin');
+	for (const path of b2bPaths) checkCookie(jar, remember, 'leget_b2b_admin_jwt', path);
 }
 async function privateResponse(response) {
 	assert.equal(response.status, 200);
@@ -122,7 +129,7 @@ for (const remember of [false, true]) {
 	});
 	assert.equal(response.success, true);
 	assert.equal(calls[0].body.remember, remember);
-	checkCookie(jar, remember, 'leget_admin_jwt', '/admin');
+	checkAdminCookies(jar, remember);
 }
 for (const context of ['client', 'admin', 'university']) {
 	for (const remember of [undefined, false, true]) {
@@ -131,12 +138,8 @@ for (const context of ['client', 'admin', 'university']) {
 		request.params.action = 'verify';
 		await privateResponse(await sms.POST(request));
 		assert.equal(calls[0].body.remember, remember);
-		checkCookie(
-			request.cookies,
-			remember,
-			context === 'admin' ? 'leget_admin_jwt' : 'leget_client_jwt',
-			context === 'admin' ? '/admin' : '/'
-		);
+		if (context === 'admin') checkAdminCookies(request.cookies, remember);
+		else checkCookie(request.cookies, remember);
 	}
 }
 // Reissued tokens keep the confirmed decision and only the remaining lifetime.
@@ -233,6 +236,9 @@ for (const [handler, name, path] of [
 		{ name, options: { path } },
 		...(handler === cabinet.DELETE
 			? [{ name: 'leget_crm_jwt', options: { path: '/crm' } }]
+			: []),
+		...(handler === admin.actions.logout
+			? b2bPaths.map((path) => ({ name: 'leget_b2b_admin_jwt', options: { path } }))
 			: [])
 	]);
 	assert.equal(jar.get(name), undefined);

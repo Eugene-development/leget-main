@@ -19,6 +19,34 @@ import { sessionPersistence } from '$lib/server/session-persistence';
 export const CLIENT_COOKIE = 'leget_client_jwt';
 /** Separate editor-to-CRM session, scoped to /crm. */
 export const CRM_COOKIE = 'leget_crm_jwt';
+const B2B_ADMIN_COOKIE = 'leget_b2b_admin_jwt';
+// Суперадмин входит через /admin. Его JWT нужен только этим маршрутам каталога.
+const B2B_PATHS = ['/b2b', '/api/b2b-companies', '/api/site-search'];
+
+export function b2bSessionToken(cookies: Cookies): string | undefined {
+	return cookies.get(B2B_ADMIN_COOKIE) ?? cookies.get(CLIENT_COOKIE);
+}
+
+export function setB2bAdminSession(
+	cookies: Cookies,
+	token: string,
+	expiresIn: unknown,
+	remember: unknown
+): void {
+	for (const path of B2B_PATHS) {
+		cookies.set(B2B_ADMIN_COOKIE, token, {
+			path,
+			httpOnly: true,
+			secure: !dev,
+			sameSite: 'lax',
+			...sessionPersistence(expiresIn, remember)
+		});
+	}
+}
+
+export function clearB2bAdminSession(cookies: Cookies): void {
+	for (const path of B2B_PATHS) cookies.delete(B2B_ADMIN_COOKIE, { path });
+}
 
 /** Заявка, вынутая из JWT без проверки подписи — только для отрисовки шапки. */
 export interface ClientDisplay {

@@ -29,6 +29,25 @@
 	}
 	let pendingContent = $state(0);
 	let navigationBodies = $state(0);
+	let showAdminLink = $state(false);
+	const checkAdminSession = $derived(!/^\/(?:admin|_ds)(?:\/|$)/.test(page.url.pathname));
+
+	$effect(() => {
+		showAdminLink = false;
+		if (!checkAdminSession) return;
+
+		// Только запрос под /admin получает cookie входа в панель.
+		const controller = new AbortController();
+		void fetch('/admin/session', { signal: controller.signal })
+			.then(async (response) => {
+				if (!response.ok) return;
+				const session = await response.json();
+				if (!controller.signal.aborted) showAdminLink = session.authenticated === true;
+			})
+			.catch(() => {});
+		return () => controller.abort();
+	});
+
 	setContext('leget-navigation-body', {
 		active: () => loadingPage,
 		register() {
@@ -126,6 +145,11 @@
 <link rel="icon" href={favicon} /></svelte:head>
 
 <LoadingProgress active={loadingPage || pendingContent > 0} />
+{#if checkAdminSession && showAdminLink}
+	<div class="admin-link-bar">
+		<a href="/admin">Панель суперадмина</a>
+	</div>
+{/if}
 {#if page.data.backendUnavailable}
 	<aside role="status" class="offline-notice">
 		Каталог временно недоступен. Информация о компании и услуги доступны.
@@ -145,6 +169,21 @@
 {/if}
 
 <style>
+	.admin-link-bar {
+		padding: 0.375rem 1rem;
+		background: var(--ds-surface-raised, Canvas);
+		color: var(--ds-ink-900, CanvasText);
+		text-align: end;
+	}
+
+	.admin-link-bar a {
+		display: inline-flex;
+		min-height: 2rem;
+		align-items: center;
+		text-decoration: underline;
+		text-underline-offset: 0.2em;
+	}
+
 	.offline-notice {
 		position: relative;
 		z-index: 60;

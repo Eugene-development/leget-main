@@ -72,8 +72,13 @@
 				<p class="mt-2 text-gray-500">Проверьте адрес или перейдите на главную.</p>
 			{:else if page.status === 403}
 				<p class="text-6xl font-bold text-gray-300">403</p>
-				<h1 class="mt-4 text-2xl text-gray-800">Сайт приостановлен</h1>
-				<p class="mt-2 text-gray-500">За подробностями обратитесь к владельцу сайта.</p>
+				{#if page.error?.message === 'Site suspended'}
+					<h1 class="mt-4 text-2xl text-gray-800">Сайт приостановлен</h1>
+					<p class="mt-2 text-gray-500">За подробностями обратитесь к владельцу сайта.</p>
+				{:else}
+					<h1 class="mt-4 text-2xl text-gray-800">Доступ закрыт</h1>
+					<p class="mt-2 text-gray-500">{page.error?.message}</p>
+				{/if}
 			{:else if page.status === 503}
 				<p class="text-6xl font-bold text-gray-300">503</p>
 				<h1 class="mt-4 text-2xl text-gray-800">Сайт временно недоступен</h1>

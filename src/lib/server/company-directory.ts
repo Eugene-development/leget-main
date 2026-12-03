@@ -23,9 +23,12 @@ export function directorySelection(url: URL): { filter: CompanyFilter | null; pa
 	return { filter, page };
 }
 
-export async function loadCompanyDirectory(url: URL, request: Request) {
+export async function loadCompanyDirectory(url: URL, request: Request, token: string) {
 	const { filter, page } = directorySelection(url);
-	const client = createGraphQLClient({ 'X-Forwarded-Host': new URL(request.url).hostname });
+	const client = createGraphQLClient({
+		'X-Forwarded-Host': new URL(request.url).hostname,
+		Authorization: `Bearer ${token}`
+	});
 	const result = await client.request<{ partnerCompanies: CompanyDirectory }>({
 		document: DIRECTORY_QUERY,
 		variables: { type: filter?.toUpperCase() ?? null, page, perPage: 9 },

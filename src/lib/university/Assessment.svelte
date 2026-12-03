@@ -33,13 +33,11 @@
 				body: JSON.stringify({ assessment, answers, request_key: requestKey })
 			});
 			const data = await response.json();
-			if (!response.ok)
-				throw requestError(response.status);
+			if (!response.ok) throw requestError(response.status);
 			result = data;
 			await invalidateAll();
 		} catch (e) {
-			problem =
-				notifyError(e, 'Связь прервалась. Повторите отправку — результат не задвоится.');
+			problem = notifyError(e, 'Связь прервалась. Повторите отправку — результат не задвоится.');
 		} finally {
 			busy = false;
 		}

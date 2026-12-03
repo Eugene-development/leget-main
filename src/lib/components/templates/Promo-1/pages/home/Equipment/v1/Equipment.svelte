@@ -8,6 +8,15 @@
 	import { isLightBlock } from '$lib/utils/block-theme';
 	import '../../../../theme.css';
 
+	const equipmentMedia =
+		'https://storage.yandexcloud.net/leget-main/templates/promo-1/equipment-1.1.4.1/';
+	const drawerImageAliases = new Map([
+		[
+			equipmentMedia + 'drawer-systems.webp',
+			equipmentMedia + 'drawer-systems-concealed-runners.webp'
+		]
+	]);
+
 	let {
 		data = $bindable(),
 		editContext = null,
@@ -108,6 +117,7 @@
 						imagePath={['item2Image']}
 						class="h-full w-full object-cover transition-transform duration-700 group-hover:scale-105"
 						src={String(data?.item2Image ?? '')}
+						srcAliases={drawerImageAliases}
 						alt="Системы выдвижения"
 					/>
 				</div>

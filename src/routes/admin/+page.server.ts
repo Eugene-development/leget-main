@@ -1,6 +1,7 @@
 import { dev } from '$app/environment';
 import { fail } from '@sveltejs/kit';
 import { adminApi, adminAuthApi, readApiJson } from '$lib/server/admin-api';
+import { clearB2bAdminSession, setB2bAdminSession } from '$lib/server/client-session';
 import { sessionPersistence } from '$lib/server/session-persistence';
 import type { Actions, PageServerLoad } from './$types';
 
@@ -42,6 +43,7 @@ export const load: PageServerLoad = async ({ cookies, url }) => {
 
 		if (response.status === 401 || response.status === 403) {
 			cookies.delete(COOKIE_NAME, { path: '/admin' });
+			clearB2bAdminSession(cookies);
 			return { authenticated: false, conversions: null, summary: null, sessionExpired: true };
 		}
 
@@ -112,6 +114,7 @@ export const actions: Actions = {
 				sameSite: 'strict',
 				...sessionPersistence(result.expires_in, result.remember)
 			});
+			setB2bAdminSession(cookies, result.token, result.expires_in, result.remember);
 
 			return { action: 'login', success: true };
 		} catch {
@@ -125,6 +128,7 @@ export const actions: Actions = {
 
 	logout: async ({ cookies }) => {
 		cookies.delete(COOKIE_NAME, { path: '/admin' });
+		clearB2bAdminSession(cookies);
 		return { action: 'logout', success: true };
 	},
 
@@ -153,6 +157,7 @@ export const actions: Actions = {
 
 			if (response.status === 401 || response.status === 403) {
 				cookies.delete(COOKIE_NAME, { path: '/admin' });
+				clearB2bAdminSession(cookies);
 				return fail(401, { action: 'createOffline', message: 'Сессия истекла. Войдите снова.' });
 			}
 

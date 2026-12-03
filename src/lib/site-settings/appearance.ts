@@ -118,6 +118,45 @@ function mix(first: string, second: string, firstPercent: number): string {
 	return `color-mix(in srgb, ${first} ${firstPercent}%, ${second})`;
 }
 
+function mixHex(first: string, second: string, firstPercent: number): string {
+	const base = rgb(first);
+	const other = rgb(second);
+	const share = Math.min(Math.max(firstPercent, 0), 100) / 100;
+	const channel = (from: number, to: number) => Math.round(from * share + to * (1 - share));
+	const hex = (value: number) => value.toString(16).padStart(2, '0');
+	return `#${hex(channel(base.red, other.red))}${hex(channel(base.green, other.green))}${hex(
+		channel(base.blue, other.blue)
+	)}`;
+}
+
+/** Мелкий текст: акцент служит и подписью 13–14px, и номером, и ссылкой. */
+const ACCENT_TEXT_RATIO = 4.5;
+
+/**
+ * Акцент тёмной половины.
+ *
+ * Владелец сайта выбирает один акцент и видит его на светлой поверхности. На
+ * тёмной половине (`data-p1-theme="dark"`, тёмная секция блока) тот же литерал
+ * оказывается тёмным по тёмному: зелёный `#2b7354` на `--ds-dark-surface`
+ * давал 1,3:1, и номера, иконки и ссылки блока пропадали из виду.
+ *
+ * Дизайн-системы решают это разными значениями двух половин (Базовая: `#dc2626`
+ * → `#f87171`), но у настроек сайта вторая половина не спрашивается. Поэтому
+ * выводим её: подмешиваем к акценту цвет текста тёмной темы, пока он не наберёт
+ * порог мелкого текста. Тон акцента при этом сохраняется — меняется светлота.
+ */
+function accentOnDark(accent: string, surface: string, toward: string): string {
+	if (!isHexColor(accent) || !isHexColor(surface) || !isHexColor(toward)) return accent;
+	if (contrastRatio(accent, surface) >= ACCENT_TEXT_RATIO) return accent;
+
+	let lifted = accent;
+	for (let share = 96; share >= 0; share -= 4) {
+		lifted = mixHex(accent, toward, share);
+		if (contrastRatio(lifted, surface) >= ACCENT_TEXT_RATIO) return lifted;
+	}
+	return lifted;
+}
+
 function scale(
 	prefix: string,
 	color: string,
@@ -165,6 +204,13 @@ export function siteAppearanceStyle(value: unknown, designSystem = 'base'): stri
 		appearance.accentColor,
 		appearance.surfaceColor,
 		appearance.textColor
+	);
+	const darkForeground = foreground(darkSurface, appearance.surfaceColor, '#ffffff');
+	// Мерим по светлейшей из двух тёмных поверхностей: на ней порог взять труднее.
+	const darkAccent = accentOnDark(
+		appearance.accentColor,
+		mixHex(appearance.textColor, appearance.surfaceColor, 92),
+		darkForeground
 	);
 	const inkScale: Array<[string, string]> = [
 		['--ds-ink-50', appearance.surfaceColor],
@@ -248,14 +294,14 @@ export function siteAppearanceStyle(value: unknown, designSystem = 'base'): stri
 		['--ds-dark-surface-paper', darkSurfaceAlt],
 		['--ds-dark-card', mix(appearance.surfaceColor, 'transparent', 7)],
 		['--ds-dark-card-hover', mix(appearance.surfaceColor, 'transparent', 11)],
-		['--ds-dark-title', foreground(darkSurface, appearance.surfaceColor, '#ffffff')],
-		['--ds-dark-body', foreground(darkSurface, appearance.surfaceColor, '#ffffff')],
-		['--ds-dark-muted', foreground(darkSurface, appearance.surfaceColor, '#ffffff')],
+		['--ds-dark-title', darkForeground],
+		['--ds-dark-body', darkForeground],
+		['--ds-dark-muted', darkForeground],
 		['--ds-dark-border', mix(appearance.surfaceColor, 'transparent', 16)],
 		['--ds-dark-line', mix(appearance.surfaceColor, 'transparent', 9)],
 		['--ds-dark-rail', mix(appearance.surfaceColor, 'transparent', 25)],
-		['--ds-dark-accent', appearance.accentColor],
-		['--ds-on-dark', foreground(darkSurface, appearance.surfaceColor, '#ffffff')],
+		['--ds-dark-accent', darkAccent],
+		['--ds-on-dark', darkForeground],
 		['--ds-on-accent', accentForeground],
 		['--ds-on-accent-muted', accentForeground],
 		['--ds-surface-raised', appearance.surfaceColor],

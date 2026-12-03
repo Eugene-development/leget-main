@@ -1,7 +1,7 @@
 import { dev } from '$app/environment';
 import { json } from '@sveltejs/kit';
 import { authApi, readApiJson } from '$lib/server/admin-api';
-import { setClientSession } from '$lib/server/client-session';
+import { setB2bAdminSession, setClientSession } from '$lib/server/client-session';
 import { sessionPersistence } from '$lib/server/session-persistence';
 import { claimAttribution } from '$lib/server/attribution';
 import type { RequestHandler } from './$types';
@@ -57,6 +57,7 @@ export const POST: RequestHandler = async ({ request, cookies, url, params, getC
 				sameSite: 'strict',
 				...sessionPersistence(result.expires_in, result.remember)
 			});
+			setB2bAdminSession(cookies, result.token, result.expires_in, result.remember);
 		} else {
 			setClientSession(cookies, result.token, result.expires_in, result.remember);
 			await claimAttribution(result.token, cookies);

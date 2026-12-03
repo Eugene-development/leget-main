@@ -1,9 +1,10 @@
 import { json } from '@sveltejs/kit';
 import { ClientError } from 'graphql-request';
+import { b2bSessionToken } from '$lib/server/client-session';
 import { createGraphQLClient } from '$lib/utils/graphql-client';
 import type { RequestHandler } from './$types';
 
-export const GET: RequestHandler = async ({ url, request, getClientAddress }) => {
+export const GET: RequestHandler = async ({ url, request, cookies, getClientAddress }) => {
 	const query = (url.searchParams.get('q') ?? '').trim();
 	const offset = Number(url.searchParams.get('offset') ?? 0);
 	const headers = { 'Cache-Control': 'no-store' };
@@ -12,9 +13,11 @@ export const GET: RequestHandler = async ({ url, request, getClientAddress }) =>
 	}
 	if (Array.from(query).length < 3) return json({ items: [], total: 0 }, { headers });
 	try {
+		const token = b2bSessionToken(cookies);
 		const client = createGraphQLClient({
 			'X-Forwarded-Host': url.hostname,
-			'X-Forwarded-For': getClientAddress()
+			'X-Forwarded-For': getClientAddress(),
+			...(token ? { Authorization: `Bearer ${token}` } : {})
 		});
 		const result = await client.request<{
 			searchSite: { items: Array<{ title: string; url: string; snippet: string }>; total: number };

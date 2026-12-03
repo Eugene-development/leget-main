@@ -103,25 +103,26 @@ export interface RenderPageResponse {
  * Общий для catch-all маршрута и маршрутов отдельных страниц (src/routes/about
  * и т.п.), чтобы обработка кодов ошибок жила в одном месте.
  */
-export async function loadRenderPage(event: RequestEvent, slug: string) {
+export async function loadRenderPage(event: RequestEvent, slug: string, token?: string) {
 	const hostname = new URL(event.request.url).hostname;
 	const saveSnapshot = slug !== '/b2b' && !slug.startsWith('/b2b/');
 	const draftToken = event.url.searchParams.get('draft');
+	if (draftToken !== null || !saveSnapshot)
+		event.setHeaders({
+			'cache-control': 'private, no-store',
+			'x-robots-tag': 'noindex, nofollow',
+			...(draftToken !== null ? { 'referrer-policy': 'no-referrer' } : {})
+		});
 	if (draftToken !== null && !/^[a-f0-9]{64}$/.test(draftToken))
 		error(404, 'Предпросмотр не найден.');
 	const client = createGraphQLClient(
 		{
 			'X-Forwarded-Host': hostname,
+			...(token ? { Authorization: `Bearer ${token}` } : {}),
 			...(draftToken ? { 'X-Leget-Draft': draftToken } : {})
 		},
 		3500
 	);
-	if (draftToken)
-		event.setHeaders({
-			'cache-control': 'private, no-store',
-			'x-robots-tag': 'noindex, nofollow',
-			'referrer-policy': 'no-referrer'
-		});
 
 	try {
 		const data = await client.request<RenderPageResponse>(RENDER_PAGE_QUERY, { slug });
@@ -138,6 +139,10 @@ export async function loadRenderPage(event: RequestEvent, slug: string) {
 	} catch (err) {
 		if (err instanceof ClientError) {
 			const code = err.response.errors?.[0]?.extensions?.['code'] as string | undefined;
+
+			if (code === 'B2B_ACCESS_DENIED') {
+				error(403, 'У вашей роли нет доступа к каталогу B2B.');
+			}
 
 			if (code === 'PAGE_PREVIEW_NOT_FOUND') {
 				error(410, 'Предпросмотр завершён. Попросите владельца сайта создать новую ссылку.');

@@ -1,8 +1,8 @@
 import type { ComponentMap } from '../../types';
-import UniversityHero from '../pages/university/UniversityHero.svelte';
-import UniversityProgram from '../pages/university/UniversityProgram.svelte';
-import UniversityJournal from '../pages/university/UniversityJournal.svelte';
-import UniversityApproach from '../pages/university/UniversityApproach.svelte';
+import UniversityHero from '../pages/university/UniversityHero/index.svelte';
+import UniversityProgram from '../pages/university/UniversityProgram/index.svelte';
+import UniversityJournal from '../pages/university/UniversityJournal/index.svelte';
+import UniversityApproach from '../pages/university/UniversityApproach/index.svelte';
 
 export default {
 	UniversityHero,

@@ -15,10 +15,9 @@
 		MESSAGE_DEFAULT_TITLE,
 		MESSAGE_PROJECT_LINK_LABEL,
 		isExternalProjectLink,
-		messageProjectImageAliases,
 		type MessageProject
 	} from '../data';
-	import { hasProjectContent, resolveProjectCards } from './projects';
+	import { hasProjectContent, projectCardImageAliases, resolveProjectCards } from './projects';
 	import '../../../../theme.css';
 
 	let {
@@ -194,7 +193,7 @@
 									imagePath={['cards', i, 'image']}
 									imageDefaults={{ cards: projects }}
 									src={card.image}
-									srcAliases={messageProjectImageAliases(card)}
+									srcAliases={projectCardImageAliases(card)}
 									alt={card.alt}
 									class="h-full w-full object-cover transition-transform duration-[var(--ds-motion-duration-ui-slow)] ease-ui group-hover/image:scale-105"
 								/>
@@ -212,7 +211,7 @@
 									imagePath={['cards', i, 'image']}
 									imageDefaults={{ cards: projects }}
 									src={card.image}
-									srcAliases={messageProjectImageAliases(card)}
+									srcAliases={projectCardImageAliases(card)}
 									alt={card.alt}
 									class="h-full w-full object-cover transition-transform duration-[var(--ds-motion-duration-ui-slow)] ease-ui group-hover/image:scale-105"
 								/>
@@ -223,7 +222,7 @@
 									imagePath={['cards', i, 'image']}
 									imageDefaults={{ cards: projects }}
 									src={card.image}
-									srcAliases={messageProjectImageAliases(card)}
+									srcAliases={projectCardImageAliases(card)}
 									alt={card.alt}
 									class="h-full w-full object-cover transition-transform duration-[var(--ds-motion-duration-ui-slow)] ease-ui group-hover:scale-105"
 								/>

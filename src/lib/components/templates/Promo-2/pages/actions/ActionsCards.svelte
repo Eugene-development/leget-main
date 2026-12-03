@@ -1,4 +1,5 @@
 <script lang="ts">
+	// Артикул: 2.8.3.1 — см. docs/architecture/component-articles-map.md
 	import { reveal } from '$lib/components/templates/Promo-2/reveal';
 	import { usePromotionClock } from '$lib/promotions/clock.svelte';
 	import ContentText from '$lib/components/templates/Promo-2/ContentText.svelte';

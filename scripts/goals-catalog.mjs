@@ -15,6 +15,12 @@ const reviewedPath = join(root, 'scripts/goals-reviewed-controls.json');
 const reviewed = JSON.parse(readFileSync(reviewedPath, 'utf8'));
 const variants = JSON.parse(readFileSync(join(root, 'scripts/goal-variants.json'), 'utf8'));
 const errors = [];
+const fallbackLabels = {
+	open: 'Открыть форму',
+	close: 'Закрыть форму',
+	submit_click: 'Отправить форму',
+	reset: 'Заполнить повторно'
+};
 const shared = [
 	'ServiceOrderIsland',
 	'ClientAuthModal',
@@ -139,7 +145,7 @@ for (const file of [
 			value('data-goal-label') ||
 			value('aria-label') ||
 			text.join(' ').replace(/\s+/g, ' ').slice(0, 140) ||
-			path.split('/').at(-1).replace('.svelte', '');
+			fallbackLabels[action];
 		const template = path.match(/^templates\/([^/]+)/)?.[1];
 		const templates = template
 			? [template]

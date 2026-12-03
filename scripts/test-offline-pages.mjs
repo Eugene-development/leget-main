@@ -49,7 +49,7 @@ async function fixture(dev = false) {
 		'$lib/server/offline-pages': offline,
 		'$lib/design-systems/registry': { readDesignSystem: (value) => value?.designSystem ?? 'base' },
 		'$lib/utils/graphql-client': {
-			createGraphQLClient: () => ({ request: (...args) => backend(...args) })
+			createGraphQLClient: (headers) => ({ request: (...args) => backend(headers, ...args) })
 		}
 	});
 	return {
@@ -169,6 +169,32 @@ test('previews are never stored or served offline; business errors keep 403/404/
 			);
 		}
 		assert.equal(await f.offline.loadOfflinePage('site.test', '/'), null);
+	} finally {
+		await f.close();
+	}
+});
+
+test('B2B forwards the session, keeps the response private and preserves access denial', async () => {
+	const f = await fixture();
+	try {
+		for (const slug of ['/b2b', '/b2b/company']) {
+			f.setBackend(async (headers, _query, variables) => {
+				assert.equal(headers.Authorization, 'Bearer signed-session');
+				assert.equal(variables.slug, slug);
+				return { renderPage: publicData() };
+			});
+			const request = event();
+			await f.render.loadRenderPage(request, slug, 'signed-session');
+			assert.equal(request.headers['cache-control'], 'private, no-store');
+			assert.equal(request.headers['x-robots-tag'], 'noindex, nofollow');
+			assert.equal(await f.offline.loadOfflinePage('site.test', slug), null);
+			f.setBackend(async () => {
+				throw failure('B2B_ACCESS_DENIED');
+			});
+			await assert.rejects(f.render.loadRenderPage(event(), slug, 'signed-session'), (err) =>
+				isHttpError(err, 403)
+			);
+		}
 	} finally {
 		await f.close();
 	}

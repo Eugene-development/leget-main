@@ -1,4 +1,5 @@
 <script lang="ts">
+	// Артикул: 1.16.6.1 — см. docs/architecture/component-articles-map.md
 	import type { PageComponentProps } from '$lib/components/templates/types';
 	import MebelCTA from './MebelCTA.svelte';
 

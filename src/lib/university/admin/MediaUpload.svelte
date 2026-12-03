@@ -41,7 +41,11 @@
 				const video = document.createElement('video');
 				const timer = setTimeout(() => {
 					video.src = '';
-					reject(new UserError('Не удалось прочитать видео. Выберите MP4, который воспроизводится в браузере.'));
+					reject(
+						new UserError(
+							'Не удалось прочитать видео. Выберите MP4, который воспроизводится в браузере.'
+						)
+					);
 				}, 15000);
 				video.onloadedmetadata = () => {
 					clearTimeout(timer);
@@ -49,11 +53,19 @@
 					video.src = '';
 					Number.isFinite(d) && d > 0
 						? resolve(Math.ceil(d))
-						: reject(new UserError('Не удалось прочитать длительность видео. Сохраните видео заново и повторите загрузку.'));
+						: reject(
+								new UserError(
+									'Не удалось прочитать длительность видео. Сохраните видео заново и повторите загрузку.'
+								)
+							);
 				};
 				video.onerror = () => {
 					clearTimeout(timer);
-					reject(new UserError('Видео не поддерживается браузером. Сохраните его в совместимом формате MP4.'));
+					reject(
+						new UserError(
+							'Видео не поддерживается браузером. Сохраните его в совместимом формате MP4.'
+						)
+					);
 				};
 				video.preload = 'metadata';
 				video.src = url;

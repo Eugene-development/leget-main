@@ -2973,7 +2973,11 @@
             "ProjectsFeed": 2,
             "PromoOffer": 2,
             "Stage": 2,
-            "Text": 3
+            "Text": 3,
+            "UniversityJournal": 2,
+            "UniversityProgram": 2,
+            "UniversityApproach": 2,
+            "UniversityHero": 2
         },
         "2": {
             "/actions:Hero": 4,

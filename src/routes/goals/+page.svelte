@@ -123,6 +123,7 @@
 		if (data.metrikaConfigured) void refreshMetrika();
 		return () => {
 			cancelled = true;
+			copyAttempt++;
 			clearTimeout(copyTimeout);
 		};
 	});
@@ -138,6 +139,21 @@
 
 	type TypeFilter = 'all' | GoalType;
 	type MetrikaStatus = GoalRemoteState['state'] | 'unchecked';
+	const copyFields = {
+		eventName: {
+			label: 'ID',
+			action: 'Скопировать идентификатор события',
+			success: 'Идентификатор события скопирован.',
+			failure: 'Не удалось скопировать идентификатор. Его можно выделить в деталях цели.'
+		},
+		name: {
+			label: 'Название',
+			action: 'Скопировать название цели',
+			success: 'Название цели скопировано.',
+			failure: 'Не удалось скопировать название. Его можно выделить в заголовке цели.'
+		}
+	};
+	type CopyField = keyof typeof copyFields;
 
 	const typeOptions = [
 		{ value: 'all', label: 'Все типы' },
@@ -156,9 +172,13 @@
 	let typeFilter = $state<TypeFilter>('all');
 	let metrikaFilter = $state<'all' | MetrikaStatus>('all');
 	let routeFilter = $state('all');
-	let copiedId = $state<string | null>(null);
-	let copyMessage = $state('');
-	let copyFailed = $state(false);
+	let copyFeedback = $state<{
+		goalId: string;
+		field: CopyField;
+		message: string;
+		failed: boolean;
+	} | null>(null);
+	let copyAttempt = 0;
 	let copyTimeout: ReturnType<typeof setTimeout> | undefined;
 
 	function pageKey(page: GoalPage): string {
@@ -237,23 +257,24 @@
 		routeFilter = 'all';
 	}
 
-	async function copyEvent(goal: GoalDefinition) {
+	async function copyGoalField(goal: GoalDefinition, field: CopyField) {
+		const attempt = ++copyAttempt;
+		clearTimeout(copyTimeout);
+		copyFeedback = null;
+		let failed = false;
 		try {
-			await navigator.clipboard.writeText(goal.eventName);
-			clearTimeout(copyTimeout);
-			copiedId = goal.id;
-			copyFailed = false;
-			copyMessage = `Идентификатор ${goal.eventName} скопирован.`;
-			copyTimeout = setTimeout(() => {
-				copiedId = null;
-				copyMessage = '';
-			}, 2400);
+			await navigator.clipboard.writeText(goal[field]);
 		} catch {
-			clearTimeout(copyTimeout);
-			copiedId = goal.id;
-			copyFailed = true;
-			copyMessage = 'Не удалось скопировать. Идентификатор можно выделить в деталях цели.';
+			failed = true;
 		}
+		if (attempt !== copyAttempt) return;
+		copyFeedback = {
+			goalId: goal.id,
+			field,
+			failed,
+			message: failed ? copyFields[field].failure : copyFields[field].success
+		};
+		if (!failed) copyTimeout = setTimeout(() => (copyFeedback = null), 2400);
 	}
 
 	function priorityLabel(priority: GoalPriority): string {
@@ -505,7 +526,7 @@
 						{@render integrationFeedback()}
 					</div>
 				{/if}
-				<p class="sr-only" role="status">{copyMessage}</p>
+				<p class="sr-only" role="status">{copyFeedback?.message ?? ''}</p>
 
 				{#if filteredGoals.length === 0}
 					<div class="panel bg-surface-card px-4 py-12 text-center">
@@ -576,7 +597,6 @@
 {#snippet goalRow(goal: GoalDefinition)}
 	{@const remote = remoteStateFor(goal)}
 	{@const metrikaStatus = remote?.state ?? 'unchecked'}
-	{@const copied = copiedId === goal.id && !copyFailed}
 	<details class="group/row min-w-0">
 		<summary class="goal-summary grid cursor-pointer list-none items-center gap-x-3 gap-y-2 py-3.5">
 			<span class="goal-title min-w-0 wrap-anywhere">
@@ -591,8 +611,8 @@
 				</span>
 			{/if}
 			{@render chevron('goal-chevron size-5 text-text-secondary group-open/row:rotate-180')}
-			{#if copiedId === goal.id && copyFailed}
-				<span class="error col-span-full rounded-md px-3 py-2 text-sm">{copyMessage}</span>
+			{#if copyFeedback?.goalId === goal.id && copyFeedback.failed}
+				<span class="error col-span-full rounded-md px-3 py-2 text-sm">{copyFeedback.message}</span>
 			{/if}
 		</summary>
 
@@ -705,25 +725,32 @@
 			</div>
 		</div>
 	</details>
+	<div class="copy-actions absolute top-3.5 grid gap-2">
+		{@render copyButton(goal, 'eventName')}
+		{@render copyButton(goal, 'name')}
+	</div>
+{/snippet}
+
+{#snippet copyButton(goal: GoalDefinition, field: CopyField)}
+	{@const copy = copyFields[field]}
+	{@const copied =
+		copyFeedback?.goalId === goal.id && copyFeedback.field === field && !copyFeedback.failed}
 	<button
 		type="button"
-		class="copy-action action absolute top-3.5 grid size-11 place-items-center"
+		class="copy-action action grid place-items-center"
 		data-copied={copied}
-		title={copied ? 'Скопировано' : 'Скопировать идентификатор цели'}
-		aria-label={copied
-			? `Идентификатор скопирован · ${goal.name}`
-			: `Скопировать идентификатор цели · ${goal.name}`}
-		onclick={() => copyEvent(goal)}
-		data-goal-ignore="Копирование идентификатора в административной карте целей"
+		title={copied ? copy.success : copy.action}
+		aria-label={`${copy.action} · ${goal.name}`}
+		onclick={() => copyGoalField(goal, field)}
+		data-goal-ignore="Копирование данных в административной карте целей"
 	>
-		<svg class="size-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" aria-hidden="true">
-			{#if copied}
+		{#if copied}
+			<svg class="size-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" aria-hidden="true">
 				<path d="m5 12 4 4L19 6" stroke-linecap="round" stroke-linejoin="round" />
-			{:else}
-				<rect x="8" y="8" width="12" height="12" rx="2" />
-				<path d="M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2" stroke-linecap="round" />
-			{/if}
-		</svg>
+			</svg>
+		{:else}
+			{copy.label}
+		{/if}
 	</button>
 {/snippet}
 
@@ -877,6 +904,7 @@
 	.goal-group {
 		background: var(--color-surface-card);
 		--goal-row-inset: 1rem;
+		--goal-copy-width: 8.5rem;
 		--group-color: var(--color-cat-9-500);
 		--group-fill: color-mix(in srgb, var(--group-color) 14%, var(--color-surface-card));
 		--detail-fill: color-mix(in srgb, var(--group-color) 5%, var(--color-surface-card));
@@ -895,7 +923,7 @@
 	}
 
 	.goal-summary {
-		grid-template-columns: minmax(0, 1fr) 2.75rem 1.25rem;
+		grid-template-columns: minmax(0, 1fr) var(--goal-copy-width) 1.25rem;
 		grid-template-areas: 'title copy chevron';
 		grid-template-rows: minmax(2.75rem, auto);
 		padding-inline: var(--goal-row-inset);
@@ -927,8 +955,13 @@
 		grid-area: chevron;
 	}
 
-	.copy-action {
+	.copy-actions {
 		right: calc(var(--goal-row-inset) + 2rem);
+		width: var(--goal-copy-width);
+		grid-template-columns: 2.75rem minmax(0, 1fr);
+	}
+
+	.copy-action {
 		padding: 0;
 	}
 
@@ -981,7 +1014,7 @@
 		}
 
 		.goal-summary:has(.goal-status) {
-			grid-template-columns: minmax(0, 1fr) auto 2.75rem 1.25rem;
+			grid-template-columns: minmax(0, 1fr) auto var(--goal-copy-width) 1.25rem;
 			grid-template-areas: 'title status copy chevron';
 		}
 	}

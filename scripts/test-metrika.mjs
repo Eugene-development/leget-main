@@ -15,7 +15,7 @@ function moduleUrl(source) {
 }
 const apiUrl = moduleUrl(read('src/lib/server/metrika-api.ts'));
 const { MetrikaApi, MetrikaError, counterBelongsTo, remoteGoalState } = await import(apiUrl);
-const definition = { name: 'Открытие формы', eventName: 'promo_1_form_open' };
+const definition = { name: 'about-открытие формы-2.2.7.1', eventName: 'promo_2_form_open' };
 const remote = {
 	id: 42,
 	name: definition.name,
@@ -44,8 +44,12 @@ test('exact domain, mirrors and write permissions', () => {
 		true
 	);
 });
-test('exact action matching, deleted goals and conflicts', () => {
+test('exact action matching, existing names, deleted goals and conflicts', () => {
 	assert.equal(remoteGoalState([remote], definition).state, 'created');
+	assert.equal(
+		remoteGoalState([{ ...remote, name: 'Предыдущее название' }], definition).state,
+		'created'
+	);
 	assert.equal(remoteGoalState([{ ...remote, type: 'url' }], definition).state, 'conflict');
 	assert.equal(
 		remoteGoalState(
@@ -75,7 +79,7 @@ test('POST once, exact payload, duplicate avoidance and lost-response reconcilia
 		assert.equal(posts.length, 1);
 		assert.deepEqual(JSON.parse(posts[0].init.body), {
 			goal: {
-				name: `${definition.name} · ${definition.eventName}`,
+				name: definition.name,
 				type: 'action',
 				conditions: [{ type: 'exact', url: definition.eventName }]
 			}

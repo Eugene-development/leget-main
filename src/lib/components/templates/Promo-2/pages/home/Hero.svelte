@@ -1,4 +1,5 @@
 <script lang="ts">
+	// Артикул: 2.1.1.1 — см. docs/architecture/component-articles-map.md
 	import { notifyError } from '$lib/utils/notify-error';
 	import ContentText from '$lib/components/templates/Promo-2/ContentText.svelte';
 	import HeroMobileBackground from './_parts/HeroMobileBackground.svelte';

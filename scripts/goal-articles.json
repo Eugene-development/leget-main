@@ -90,12 +90,6 @@
 		"source": "templates/Promo-1/pages/home/Incentives/v3/Incentives.svelte"
 	},
 	{
-		"article": "1.1.6.4",
-		"template": "Promo-1",
-		"page": "/",
-		"source": "templates/Promo-1/pages/home/Incentives/v4/Incentives.svelte"
-	},
-	{
 		"article": "1.1.7.1",
 		"template": "Promo-1",
 		"page": "/",
@@ -639,7 +633,7 @@
 		"article": "1.16.6.1",
 		"template": "Promo-1",
 		"page": "/mebel",
-		"source": "templates/Promo-1/pages/mebel/MebelCTA.svelte"
+		"source": "templates/Promo-1/pages/mebel/MebelLandingCTA.svelte"
 	},
 	{
 		"article": "1.17.1.1",
@@ -1077,25 +1071,49 @@
 		"article": "1.32.1.1",
 		"template": "Promo-1",
 		"page": "/university",
-		"source": "templates/Promo-1/pages/university/UniversityHero.svelte"
+		"source": "templates/Promo-1/pages/university/UniversityHero/v1/UniversityHero.svelte"
+	},
+	{
+		"article": "1.32.1.2",
+		"template": "Promo-1",
+		"page": "/university",
+		"source": "templates/Promo-1/pages/university/UniversityHero/v2/UniversityHero.svelte"
 	},
 	{
 		"article": "1.32.2.1",
 		"template": "Promo-1",
 		"page": "/university",
-		"source": "templates/Promo-1/pages/university/UniversityJournal.svelte"
+		"source": "templates/Promo-1/pages/university/UniversityJournal/v1/UniversityJournal.svelte"
+	},
+	{
+		"article": "1.32.2.2",
+		"template": "Promo-1",
+		"page": "/university",
+		"source": "templates/Promo-1/pages/university/UniversityJournal/v2/UniversityJournal.svelte"
 	},
 	{
 		"article": "1.32.3.1",
 		"template": "Promo-1",
 		"page": "/university",
-		"source": "templates/Promo-1/pages/university/UniversityApproach.svelte"
+		"source": "templates/Promo-1/pages/university/UniversityApproach/v1/UniversityApproach.svelte"
+	},
+	{
+		"article": "1.32.3.2",
+		"template": "Promo-1",
+		"page": "/university",
+		"source": "templates/Promo-1/pages/university/UniversityApproach/v2/UniversityApproach.svelte"
 	},
 	{
 		"article": "1.32.4.1",
 		"template": "Promo-1",
 		"page": "/university",
-		"source": "templates/Promo-1/pages/university/UniversityProgram.svelte"
+		"source": "templates/Promo-1/pages/university/UniversityProgram/v1/UniversityProgram.svelte"
+	},
+	{
+		"article": "1.32.4.2",
+		"template": "Promo-1",
+		"page": "/university",
+		"source": "templates/Promo-1/pages/university/UniversityProgram/v2/UniversityProgram.svelte"
 	},
 	{
 		"article": "1.33.1.1",
@@ -1824,22 +1842,10 @@
 		"source": "templates/Promo-2/pages/equipment/EquipmentHero/v1/EquipmentHero.svelte"
 	},
 	{
-		"article": "2.17.1.2",
-		"template": "Promo-2",
-		"page": "/equipment",
-		"source": "templates/Promo-2/pages/equipment/EquipmentHero/v2/EquipmentHero.svelte"
-	},
-	{
 		"article": "2.17.2.1",
 		"template": "Promo-2",
 		"page": "/equipment",
 		"source": "templates/Promo-2/pages/equipment/EquipmentAppliances/v1/EquipmentAppliances.svelte"
-	},
-	{
-		"article": "2.17.2.2",
-		"template": "Promo-2",
-		"page": "/equipment",
-		"source": "templates/Promo-2/pages/equipment/EquipmentAppliances/v2/EquipmentAppliances.svelte"
 	},
 	{
 		"article": "2.17.3.1",
@@ -1848,22 +1854,10 @@
 		"source": "templates/Promo-2/pages/equipment/EquipmentWorktops/v1/EquipmentWorktops.svelte"
 	},
 	{
-		"article": "2.17.3.2",
-		"template": "Promo-2",
-		"page": "/equipment",
-		"source": "templates/Promo-2/pages/equipment/EquipmentWorktops/v2/EquipmentWorktops.svelte"
-	},
-	{
 		"article": "2.17.4.1",
 		"template": "Promo-2",
 		"page": "/equipment",
 		"source": "templates/Promo-2/pages/equipment/EquipmentPlumbing/v1/EquipmentPlumbing.svelte"
-	},
-	{
-		"article": "2.17.4.2",
-		"template": "Promo-2",
-		"page": "/equipment",
-		"source": "templates/Promo-2/pages/equipment/EquipmentPlumbing/v2/EquipmentPlumbing.svelte"
 	},
 	{
 		"article": "2.17.5.1",
@@ -1872,46 +1866,16 @@
 		"source": "templates/Promo-2/pages/equipment/EquipmentLighting/v1/EquipmentLighting.svelte"
 	},
 	{
-		"article": "2.17.5.2",
-		"template": "Promo-2",
-		"page": "/equipment",
-		"source": "templates/Promo-2/pages/equipment/EquipmentLighting/v2/EquipmentLighting.svelte"
-	},
-	{
 		"article": "2.17.6.1",
 		"template": "Promo-2",
 		"page": "/equipment",
 		"source": "templates/Promo-2/pages/equipment/EquipmentStorage/v1/EquipmentStorage.svelte"
 	},
 	{
-		"article": "2.17.6.2",
-		"template": "Promo-2",
-		"page": "/equipment",
-		"source": "templates/Promo-2/pages/equipment/EquipmentStorage/v2/EquipmentStorage.svelte"
-	},
-	{
 		"article": "2.17.7.1",
 		"template": "Promo-2",
 		"page": "/equipment",
 		"source": "templates/Promo-2/pages/equipment/EquipmentCTA/v1/EquipmentCTA.svelte"
-	},
-	{
-		"article": "2.17.7.2",
-		"template": "Promo-2",
-		"page": "/equipment",
-		"source": "templates/Promo-2/pages/equipment/EquipmentCTA/v2/EquipmentCTA.svelte"
-	},
-	{
-		"article": "2.В.1.1",
-		"template": "Promo-2",
-		"page": "(layout)",
-		"source": "templates/Promo-2/layout/TopBar/v1/TopBar.svelte"
-	},
-	{
-		"article": "2.В.1.2",
-		"template": "Promo-2",
-		"page": "(layout)",
-		"source": "templates/Promo-2/layout/TopBar/v2/TopBar.svelte"
 	},
 	{
 		"article": "2.М.1.1",

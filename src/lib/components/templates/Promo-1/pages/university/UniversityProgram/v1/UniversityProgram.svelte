@@ -6,9 +6,9 @@
 	import Catalog from '$lib/university/Catalog.svelte';
 	import { saveComponentData, type EditContext } from '$lib/utils/page-edit';
 	import { isLightBlock } from '$lib/utils/block-theme';
-	import { universityProgram as defaults } from './content';
-	import '../../theme.css';
-	import './university.css';
+	import { universityProgram as defaults } from '../../content';
+	import '../../../../theme.css';
+	import '../../university.css';
 
 	let {
 		data = $bindable({}),

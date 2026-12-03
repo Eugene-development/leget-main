@@ -5,12 +5,12 @@
 	import RichText from '$lib/components/RichText.svelte';
 	import { saveComponentData, type EditContext } from '$lib/utils/page-edit';
 	import { isLightBlock } from '$lib/utils/block-theme';
-	import UniversityMark from './UniversityMark.svelte';
+	import UniversityMark from '../../UniversityMark.svelte';
 	import LearningObject from '$lib/university/LearningObject.svelte';
 	import CertificateVerifier from '$lib/university/CertificateVerifier.svelte';
-	import { universityHero as defaults } from './content';
-	import '../../theme.css';
-	import './university.css';
+	import { universityHero as defaults } from '../../content';
+	import '../../../../theme.css';
+	import '../../university.css';
 
 	let {
 		data = $bindable({}),

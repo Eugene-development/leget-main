@@ -5,10 +5,10 @@
 	import RichText from '$lib/components/RichText.svelte';
 	import { saveComponentData, type EditContext } from '$lib/utils/page-edit';
 	import { isLightBlock } from '$lib/utils/block-theme';
-	import UniversityMark from './UniversityMark.svelte';
-	import { universityApproach as defaults } from './content';
-	import '../../theme.css';
-	import './university.css';
+	import UniversityMark from '../../UniversityMark.svelte';
+	import { universityApproach as defaults } from '../../content';
+	import '../../../../theme.css';
+	import '../../university.css';
 	let {
 		data = $bindable({}),
 		editContext = null,

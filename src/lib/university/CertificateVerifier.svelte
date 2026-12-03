@@ -236,7 +236,7 @@
 		outline-offset: 4px;
 	}
 	.verification-action {
-		background: var(--p1-accent);
+		background: var(--ds-accent-surface);
 		color: var(--ds-on-accent);
 		border: 0;
 		border-radius: var(--ds-radius-sm);
