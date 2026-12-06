@@ -5,8 +5,9 @@ export const equipmentDefaults = {
 		description:
 			'При покупке мебели укомплектуем её бытовой техникой, столешницей и стеновой панелью, сантехникой, освещением и системами хранения. Подберём всё вместе — под ваш интерьер, привычки и бюджет.',
 		image:
-			'https://storage.yandexcloud.net/leget-main/templates/promo-2/kitchens-hero-20261105.webp',
-		imageAlt: 'Кухня со встроенной техникой, столешницей и освещением'
+			'https://storage.yandexcloud.net/leget-main/templates/promo-2/equipment-hero-20261205.webp',
+		imageAlt:
+			'Кухня со встроенной техникой, каменной столешницей, мойкой, подсветкой и органайзером в ящике'
 	},
 	EquipmentAppliances: {
 		heading: 'Бытовая техника',
@@ -23,19 +24,27 @@ export const equipmentDefaults = {
 		items: [
 			{
 				title: 'Кварц',
-				description: 'Выразительная фактура камня для рабочей поверхности и стеновой панели.'
+				description: 'Выразительная фактура камня для рабочей поверхности и стеновой панели.',
+				image:
+					'https://storage.yandexcloud.net/leget-main/templates/promo-2/equipment-worktops-quartz-20261204.webp'
 			},
 			{
 				title: 'Акрил',
-				description: 'Плавные формы и визуально цельная поверхность в единой композиции.'
+				description: 'Плавные формы и визуально цельная поверхность в единой композиции.',
+				image:
+					'https://storage.yandexcloud.net/leget-main/templates/promo-2/equipment-worktops-acrylic-20261204.webp'
 			},
 			{
 				title: 'Пластик',
-				description: 'Практичное решение с широким выбором декоров под дерево и камень.'
+				description: 'Практичное решение с широким выбором декоров под дерево и камень.',
+				image:
+					'https://storage.yandexcloud.net/leget-main/templates/promo-2/equipment-worktops-plastic-20261204.webp'
 			},
 			{
 				title: 'Компакт-плита',
-				description: 'Тонкая столешница и лаконичная стеновая панель для современного интерьера.'
+				description: 'Тонкая столешница и лаконичная стеновая панель для современного интерьера.',
+				image:
+					'https://storage.yandexcloud.net/leget-main/templates/promo-2/equipment-worktops-compact-20261204.webp'
 			}
 		]
 	},

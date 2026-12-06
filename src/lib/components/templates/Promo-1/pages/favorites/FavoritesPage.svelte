@@ -108,6 +108,7 @@
 								<div class="p1-body overflow-hidden">
 									<ImageFallback
 										src={project.images[0]?.url ?? null}
+										imageRole="preview"
 										alt={projectTitle(project.value)}
 										loading="lazy"
 										class="aspect-video w-full object-cover transition-transform duration-[var(--ds-motion-duration-ui-slow)] ease-ui group-hover:scale-105"

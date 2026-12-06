@@ -41,7 +41,7 @@ export const POST: RequestHandler = async ({ request, url, cookies, getClientAdd
 		if (!input || !['status', 'connect', 'create'].includes(String(input.operation)))
 			throw new MetrikaError(400, 'Неизвестная операция.');
 		const api = new MetrikaApi(env.YANDEX_METRIKA_OAUTH_TOKEN);
-		const definitions = goalsForTemplate(siteTemplate(site)).filter(
+		const definitions = goalsForTemplate(siteTemplate(site), site.domain).filter(
 			(goal) => goal.status === 'implemented'
 		);
 		if (input.operation === 'status') {

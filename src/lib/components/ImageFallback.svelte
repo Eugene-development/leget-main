@@ -1,3 +1,7 @@
+<script module lang="ts">
+	export const IMAGE_REVEAL_DURATION_MS = 500;
+</script>
+
 <script lang="ts">
 	import { untrack } from 'svelte';
 	import ImageEditButton from './ImageEditButton.svelte';
@@ -65,13 +69,65 @@
 		displaySrc;
 		failed = false;
 	});
+
+	function revealImage(image: HTMLImageElement) {
+		const controller = new AbortController();
+		const { signal } = controller;
+		const sourceQuery = sourceMedia ? window.matchMedia(sourceMedia) : undefined;
+		const motionQuery = window.matchMedia('(prefers-reduced-motion: reduce)');
+		let animation: Animation | undefined;
+
+		function clearPending() {
+			delete image.dataset.imageReveal;
+		}
+
+		function showImage(animate: boolean) {
+			clearPending();
+			if (animate && !motionQuery.matches) {
+				// The implicit end opacity preserves the component's own hover and overlay states.
+				animation = image.animate([{ opacity: 0 }, { offset: 1 }], IMAGE_REVEAL_DURATION_MS);
+			}
+		}
+
+		function syncSource() {
+			animation?.cancel();
+			if (sourceQuery?.matches === false) {
+				clearPending();
+			} else if (image.complete && image.currentSrc !== emptyImage) {
+				showImage(image.naturalWidth > 0);
+			} else {
+				image.dataset.imageReveal = 'pending';
+			}
+		}
+
+		async function onLoad() {
+			const source = image.currentSrc;
+			if (!image.dataset.imageReveal || source === emptyImage) return;
+			const decoded = await image.decode().then(() => true, () => false);
+			if (signal.aborted || image.currentSrc !== source || !image.dataset.imageReveal) return;
+
+			showImage(decoded);
+		}
+
+		image.addEventListener('load', onLoad, { signal });
+		image.addEventListener('error', clearPending, { signal });
+		sourceQuery?.addEventListener('change', syncSource, { signal });
+		motionQuery.addEventListener('change', () => animation?.cancel(), { signal });
+		syncSource();
+		return () => {
+			controller.abort();
+			animation?.cancel();
+		};
+	}
 </script>
 
 {#snippet imageElement(imageSrc: string | undefined)}
 	<img
 		{...imgAttributes}
 		bind:this={target}
+		{@attach revealImage}
 		data-image-field={fieldKey || undefined}
+		data-image-reveal="pending"
 		src={imageSrc}
 		{alt}
 		class={className}
@@ -83,14 +139,16 @@
 {/snippet}
 
 {#if hasImage}
-	{#if sourceMedia}
-		<picture class="contents">
-			<source media={sourceMedia} srcset={displaySrc ?? undefined} />
-			{@render imageElement(emptyImage)}
-		</picture>
-	{:else}
-		{@render imageElement(displaySrc ?? undefined)}
-	{/if}
+	{#key displaySrc}
+		{#if sourceMedia}
+			<picture class="contents">
+				<source media={sourceMedia} srcset={displaySrc ?? undefined} />
+				{@render imageElement(emptyImage)}
+			</picture>
+		{:else}
+			{@render imageElement(displaySrc ?? undefined)}
+		{/if}
+	{/key}
 {:else}
 	<!--
 		Заглушка следует теме блока, а не светится собственным цветом.
@@ -164,3 +222,11 @@
 		/>
 	{/key}
 {/if}
+
+<style>
+	@media (scripting: enabled) {
+		img[data-image-reveal='pending'] {
+			opacity: 0;
+		}
+	}
+</style>

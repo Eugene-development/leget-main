@@ -1,4 +1,5 @@
 <script lang="ts">
+	// Артикул: 1.43.1.1 — см. docs/architecture/component-articles-map.md
 	import type { CompanyDirectory, PartnerApplication } from '$lib/partners/types';
 	import { companyDirectoryHref, type CompanyFilter } from '$lib/partners/directory';
 	import CompanyFeed from './CompanyFeed.svelte';

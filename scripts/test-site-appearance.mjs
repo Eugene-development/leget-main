@@ -118,7 +118,10 @@ test('saving and disabling use the shared site header without changing another s
 						if (query.includes('mutation SaveSiteSettings')) {
 							writes.push(variables);
 							assert.equal(variables.id, license.id);
-							license.headerData = variables.headerData;
+							license.headerData = {
+								...license.headerData,
+								...(variables.headerDataPatch ?? variables.headerData)
+							};
 							return { updateLicense: license };
 						}
 						if (query.includes('query SiteSettingsDesignSystems')) return { designSystems: [] };

@@ -5,6 +5,7 @@
 	import IncentivesV2 from './v2/Incentives.svelte';
 	import IncentivesV3 from './v3/Incentives.svelte';
 	import IncentivesV4 from './v4/Incentives.svelte';
+	import IncentivesV5 from './v5/Incentives.svelte';
 	import VersionSwitcher from '$lib/components/VersionSwitcher.svelte';
 
 	let {
@@ -21,7 +22,7 @@
 	// эффекты не выполняются, и SSR отдавал бы v1 независимо от данных —
 	// на живых сайтах это давало подмену версии после гидратации, а каталог
 	// /_ds (пререндер) вообще не смог бы показать ничего, кроме v1.
-	type IncentivesVersion = 'v1' | 'v2' | 'v3' | 'v4' | 'disabled';
+	type IncentivesVersion = 'v1' | 'v2' | 'v3' | 'v4' | 'v5' | 'disabled';
 	let selectedVersion = $state<IncentivesVersion>(
 		(data?.incentivesVersion as IncentivesVersion) ?? 'v1'
 	);
@@ -41,8 +42,8 @@
 			{isEditable}
 			componentType="Incentives"
 			versionKey="incentivesVersion"
-			versions={['v1', 'v2', 'v3', 'v4']}
-			themeVersions={['v1', 'v2', 'v3', 'v4']}
+			versions={['v1', 'v2', 'v3', 'v4', 'v5']}
+			themeVersions={['v1', 'v2', 'v3', 'v4', 'v5']}
 			themeDefault="light"
 			title="Выгоды"
 			bind:selectedVersion
@@ -70,7 +71,15 @@
 		{/if}
 
 		<!-- Динамический рендеринг выбранного компонента с эффектом слайдера -->
-		{#if selectedVersion === 'v4'}
+		{#if selectedVersion === 'v5'}
+			<div
+				class="w-full"
+				in:p1_fly={{ x: 1200, duration: 600 }}
+				out:p1_fly={{ x: 1200, duration: 600 }}
+			>
+				<IncentivesV5 bind:data {editContext} {isEditable} />
+			</div>
+		{:else if selectedVersion === 'v4'}
 			<div
 				class="w-full"
 				in:p1_fly={{ x: 1200, duration: 600 }}

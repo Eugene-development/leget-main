@@ -106,7 +106,7 @@ test('safe errors: conflict, quota, revoked token and missing configuration', as
 		);
 	await assert.rejects(new MetrikaApi('').goals('123'), (e) => e.status === 503);
 });
-const strip = (s) => s.replace(/^import .*from .*;\n/gm, '');
+const strip = (s) => s.replace(/^import [^;]+;\n/gm, '');
 const access = await import(
 	moduleUrl(`export const mocks={authStatus:200,licenses:[],requests:0};
 function error(status,message){throw {status,body:{message}};}
@@ -226,7 +226,7 @@ test('concurrent click is locked; subsequent retry finds the goal', async () => 
 test('all real template goals, including identically named buttons, can be published', async () => {
 	const { goalsForTemplate } = await import(
 		moduleUrl(
-			`const buttons=${read('src/lib/yandex-direct/button-goals.json')};function templateGoalName(template,id){return template.toLowerCase().replaceAll('-','_')+'_'+id;}${strip(read('src/lib/yandex-direct/goals.ts'))}`
+			`const buttons=${read('src/lib/yandex-direct/button-goals.json')};function templateGoalName(template,id){return template.toLowerCase().replaceAll('-','_')+'_'+id;}${read('src/lib/yandex-direct/promo2-behavior.ts')}${strip(read('src/lib/yandex-direct/goals.ts'))}`
 		)
 	);
 	for (const template of ['Promo-1', 'Promo-2', 'Promo-3', 'Test']) {
@@ -239,7 +239,9 @@ test('all real template goals, including identically named buttons, can be publi
 			}
 			return ok({ goals: saved });
 		});
-		const definitions = goalsForTemplate(template).filter((g) => g.status === 'implemented');
+		const definitions = goalsForTemplate(template, 'mebelzov.com').filter(
+			(g) => g.status === 'implemented'
+		);
 		for (const goal of definitions)
 			assert.equal((await api.create('123', goal)).outcome, 'created');
 		for (const goal of definitions)
@@ -254,4 +256,50 @@ test('endpoint limits repeated authenticated requests', async () => {
 	let response;
 	for (let i = 0; i < 125; i++) response = await route.POST(event({ operation: 'invalid' }));
 	assert.equal(response.status, 429);
+});
+
+test('native composite compares ordered conditions and reconciles a lost response', async () => {
+	const definition = {
+		name: 'Интерес к кухне',
+		eventName: 'internal_id',
+		steps: [
+			{ name: 'Страница', type: 'regexp', value: '^https://mebelzov[.]com/kitchens$' },
+			{ name: 'Прокрутка', type: 'action', value: 'scroll_id' },
+			{ name: 'Открытие формы', type: 'action', value: 'cta_id' }
+		]
+	};
+	const goal = {
+		id: 51,
+		type: 'step',
+		name: definition.name,
+		steps: [
+			{
+				name: 'Страница',
+				type: 'url',
+				conditions: [{ type: 'regexp', url: definition.steps[0].value }]
+			},
+			{ name: 'Прокрутка', type: 'url', conditions: [{ type: 'action', url: 'scroll_id' }] },
+			{ name: 'Открытие формы', type: 'url', conditions: [{ type: 'action', url: 'cta_id' }] }
+		]
+	};
+	assert.equal(
+		remoteGoalState([{ ...goal, steps: goal.steps.toReversed() }], definition).state,
+		'conflict'
+	);
+	assert.equal(remoteGoalState([{ ...goal, name: 'Переименована' }], definition).state, 'created');
+	let posted;
+	let writes = 0;
+	const api = new MetrikaApi('test-token', async (_url, init) => {
+		if (init.method === 'POST') {
+			writes++;
+			posted = JSON.parse(init.body).goal;
+			throw new Error('lost');
+		}
+		return ok({ goals: posted ? [goal] : [] });
+	});
+	const { id, ...payload } = goal;
+	assert.deepEqual(await api.create('123', definition), { id, outcome: 'existing' });
+	assert.deepEqual(posted, payload);
+	assert.deepEqual(await api.create('123', definition), { id, outcome: 'existing' });
+	assert.equal(writes, 1);
 });

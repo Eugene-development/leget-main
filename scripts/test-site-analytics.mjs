@@ -15,6 +15,10 @@ const tracking = readFileSync(
 	new URL('../src/lib/yandex-direct/tracking.ts', import.meta.url),
 	'utf8'
 );
+const behavior = readFileSync(
+	new URL('../src/lib/yandex-direct/promo2-behavior.ts', import.meta.url),
+	'utf8'
+);
 const goals = JSON.parse(
 	readFileSync(new URL('../src/lib/yandex-direct/button-goals.json', import.meta.url), 'utf8')
 );
@@ -86,8 +90,11 @@ function mount({
 	let time = 0;
 	const timers = new Map();
 	let timerId = 0;
+	let galleryRail;
 	const doc = {
+		querySelector: () => galleryRail,
 		visibilityState: 'visible',
+		scrollingElement: { scrollTop: 0, scrollHeight: 2000, clientHeight: 1000 },
 		referrer: 'https://search.example/',
 		getElementById: (id) => scripts.find((script) => script.id === id),
 		createElement: () => ({}),
@@ -140,6 +147,7 @@ function mount({
 		);
 		return module.exports;
 	}
+	const zov = evaluate(behavior, {});
 	evaluate(component.slice(script.start, script.end), {
 		svelte: { onMount: (fn) => mounts.push(fn), onDestroy: (fn) => destroys.push(fn) },
 		'$env/dynamic/public': { env: { PUBLIC_ANTIBOT_ENABLED: String(antibot) } },
@@ -157,7 +165,8 @@ function mount({
 		},
 		'$lib/site-settings/analytics': analytics,
 		'$lib/growth/analytics-lifecycle': lifecycle,
-		'$lib/yandex-direct/tracking': evaluate(tracking, { './button-goals.json': goals })
+		'$lib/yandex-direct/tracking': evaluate(tracking, { './button-goals.json': goals }),
+		'$lib/yandex-direct/promo2-behavior': zov
 	});
 	mounts.forEach((fn) => {
 		const cleanup = fn();
@@ -183,8 +192,44 @@ function mount({
 					timer.fn();
 				}
 		},
-		event: (type, isTrusted = true) =>
-			listeners.get(type)?.forEach((fn) => fn({ type, isTrusted })),
+		event: (type, isTrusted = true, extra = {}) =>
+			listeners
+				.get(type)
+				?.forEach((fn) => fn({ type, isTrusted, timeStamp: time, target: doc, ...extra })),
+		mountGallery() {
+			galleryRail = {
+				ownerDocument: doc,
+				scrollLeft: 0,
+				scrollWidth: 1200,
+				clientWidth: 600,
+				rect: { top: 1000, bottom: 1400, height: 400 },
+				getBoundingClientRect() {
+					return this.rect;
+				}
+			};
+			const photo = new Button();
+			photo.closest = (selector) => (selector === '[data-zov-gallery-rail]' ? galleryRail : null);
+			const arrow = new Button();
+			arrow.closest = (selector) =>
+				({
+					button: arrow,
+					'[data-zov-gallery-controls]': arrow,
+					'[data-zov-gallery]': doc
+				})[selector] ?? null;
+			return {
+				rail: galleryRail,
+				photo,
+				arrow,
+				open(isTrusted = true) {
+					zov.reportZovGalleryPhotoOpen({
+						type: 'click',
+						isTrusted,
+						timeStamp: time,
+						currentTarget: photo
+					});
+				}
+			};
+		},
 		visibility(state) {
 			doc.visibilityState = state;
 			listeners.get('visibilitychange')?.forEach((fn) => fn({}));
@@ -377,3 +422,123 @@ test('leaving for a private page cancels delayed goals and the activation timer'
 	assert.equal(passive.target.ym, undefined);
 	passive.destroy();
 });
+
+test('ZOV requires trusted scrolling and a later CTA for the same landing', async () => {
+	const app = mount({
+		hostname: 'mebelzov.com',
+		templateId: 2,
+		antibot: true,
+		path: '/kitchens?yclid=42'
+	});
+	const behaviorEvents = () =>
+		Array.from(app.target.ym.a.filter((a) => /^promo_2_zov_/.test(a[2])).map((a) => a[2]));
+	const cta = 'pages_kitchens_kitchenscta_open';
+	app.click(cta);
+	app.doc.scrollingElement.scrollTop = 500;
+	app.event('scroll');
+	app.event('wheel', false);
+	app.event('scroll');
+	await new Promise(setImmediate);
+	assert.deepEqual(behaviorEvents(), []);
+	app.event('wheel');
+	app.doc.scrollingElement.scrollTop = 399;
+	app.event('scroll');
+	await new Promise(setImmediate);
+	assert.deepEqual(behaviorEvents(), []);
+	app.doc.scrollingElement.scrollTop = 400;
+	app.event('scroll');
+	app.click('pages_home_cta_open');
+	app.click(cta, false);
+	await new Promise(setImmediate);
+	assert.deepEqual(behaviorEvents(), ['promo_2_zov_kitchens_scroll']);
+	app.click(cta);
+	app.click(cta);
+	await new Promise(setImmediate);
+	assert.deepEqual(behaviorEvents(), ['promo_2_zov_kitchens_scroll', 'promo_2_zov_kitchens_cta']);
+	assert.equal(app.target.ym.a[1][2], 'https://mebelzov.com/kitchens?yclid=42');
+	app.destroy();
+});
+
+test('ZOV cancels ordered behavior when navigating before the scroll is approved', async () => {
+	let finish;
+	const app = mount({
+		hostname: 'mebelzov.com',
+		templateId: 2,
+		antibot: true,
+		path: '/wardrobes',
+		target: {
+			checkEngagement: () =>
+				new Promise((resolve) => {
+					finish ??= resolve;
+				})
+		}
+	});
+	app.doc.scrollingElement.scrollTop = 500;
+	app.event('wheel');
+	app.event('scroll');
+	app.click('pages_wardrobes_wardrobescta_open');
+	app.leave('/goals');
+	finish(true);
+	await new Promise(setImmediate);
+	assert.ok(!app.target.ym.a.some((a) => /^promo_2_zov_/.test(a[2])));
+	app.destroy();
+});
+
+for (const [path, input] of [
+	['kitchens', 'wheel'],
+	['wardrobes', 'click'],
+	['wardrobes', 'touchmove']
+]) {
+	test(`ZOV ${path} gallery reports page scroll, manual ${input} movement and one photo in order`, async () => {
+		const app = mount({
+			hostname: 'mebelzov.com',
+			templateId: 2,
+			antibot: true,
+			path: `/${path}?yclid=42`
+		});
+		const { rail, photo, arrow, open } = app.mountGallery();
+		const names = () =>
+			Array.from(
+				app.target.ym.a
+					.filter((a) => a[1] === 'reachGoal' && a[2].includes('_gallery_'))
+					.map((a) => a[2].split('_').at(-1))
+			);
+		app.event('wheel');
+		app.doc.scrollingElement.scrollTop = 100;
+		app.event('scroll');
+		open();
+		await new Promise(setImmediate);
+		assert.deepEqual(names(), []);
+		rail.rect = { top: 500, bottom: 900, height: 400 };
+		app.event('scroll');
+		open();
+		rail.scrollLeft = 100;
+		app.event('scroll', true, { target: rail }); // Autoplay also emits a trusted scroll.
+		app.event('wheel', true, { target: photo, deltaX: 0, deltaY: 100 });
+		rail.scrollLeft = 200;
+		app.event('scroll', true, { target: rail });
+		open();
+		await new Promise(setImmediate);
+		assert.deepEqual(names(), ['reached']);
+		if (input === 'touchmove') {
+			app.event('touchstart', true, { target: photo, touches: [{ clientX: 200, clientY: 100 }] });
+			app.event(input, true, { target: photo, touches: [{ clientX: 100, clientY: 105 }] });
+		} else {
+			app.event(input, true, { target: input === 'click' ? arrow : photo, deltaX: 100 });
+		}
+		app.event('scroll', true, { target: rail }); // Input without a position change is insufficient.
+		open();
+		await new Promise(setImmediate);
+		assert.deepEqual(names(), ['reached']);
+		rail.scrollLeft = 300;
+		app.event('scroll', true, { target: rail });
+		open(false);
+		await new Promise(setImmediate);
+		assert.deepEqual(names(), ['reached', 'scrolled']);
+		open();
+		open();
+		await new Promise(setImmediate);
+		assert.deepEqual(names(), ['reached', 'scrolled', 'photo']);
+		app.destroy();
+	});
+}

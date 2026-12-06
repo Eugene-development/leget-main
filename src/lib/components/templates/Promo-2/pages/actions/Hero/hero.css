@@ -144,7 +144,6 @@
 	min-width: 0;
 	min-height: 500px;
 	position: relative;
-	background: var(--p1-surface-alt);
 	color: var(--p1-body);
 }
 .ah-editorial .ah-editorial-media > .ah-photo {
@@ -196,7 +195,6 @@
 .ah-poster .ah-poster-media {
 	min-height: 320px;
 	color: var(--p1-body);
-	background: var(--p1-surface-alt);
 }
 .ah-poster .ah-poster-footer {
 	display: flex;
@@ -226,7 +224,6 @@
 	position: relative;
 	height: clamp(240px, 34vw, 410px);
 	color: var(--p1-body);
-	background: var(--p1-surface-alt);
 }
 .ah-gallery .ah-gallery-offer {
 	position: absolute;

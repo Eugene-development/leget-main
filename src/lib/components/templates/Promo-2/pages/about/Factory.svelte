@@ -231,7 +231,6 @@
 		height: 100%;
 		object-fit: cover;
 		transition: transform 0.7s cubic-bezier(0.4, 0, 0.2, 1);
-		background-color: #f5f5f5;
 	}
 
 	@media (max-width: 1024px) {

@@ -1,6 +1,6 @@
 <script lang="ts">
 	import { onMount } from 'svelte';
-	import ImageFallback from '$lib/components/ImageFallback.svelte';
+	import ImageFallback, { IMAGE_REVEAL_DURATION_MS } from '$lib/components/ImageFallback.svelte';
 
 	let { poster }: { poster?: string } = $props();
 	const mobileMedia = '(max-width: 767.98px)';
@@ -76,7 +76,7 @@
 			return;
 		}
 		if (preview !== 'idle' || !eligible || !posterReady) return;
-		const timer = window.setTimeout(() => (preview = 'loading'), 350);
+		const timer = window.setTimeout(() => (preview = 'loading'), IMAGE_REVEAL_DURATION_MS);
 		return () => window.clearTimeout(timer);
 	});
 
@@ -134,7 +134,7 @@
 	}
 </script>
 
-<div bind:this={background} class="absolute inset-0 overflow-hidden bg-surface md:hidden">
+<div bind:this={background} class="absolute inset-0 overflow-hidden md:hidden">
 	<ImageFallback
 		imagePath={['mobileBackgroundPoster']}
 		imageLabel="Телефон · Стоп-кадр видео"

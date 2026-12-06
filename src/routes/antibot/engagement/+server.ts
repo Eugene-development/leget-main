@@ -3,6 +3,7 @@ import { dev } from '$app/environment';
 import { json, type RequestHandler } from '@sveltejs/kit';
 import buttonGoals from '$lib/yandex-direct/button-goals.json';
 import { templateGoalName } from '$lib/yandex-direct/tracking';
+import { isZovDomain, zovStepEvents, zovTemplate } from '$lib/yandex-direct/promo2-behavior';
 import { authApi } from '$lib/server/admin-api';
 import { engagementSession, signEngagement } from '$lib/server/engagement';
 
@@ -11,6 +12,7 @@ const allowed = new Set(
 		goal.templates.map((template) => `${template}:${templateGoalName(template, goal.id)}`)
 	)
 );
+const zovSteps = new Set(zovStepEvents);
 const reply = (allowed: boolean, status: number) =>
 	json(
 		{ allowed },
@@ -48,7 +50,8 @@ export const POST: RequestHandler = async ({ request, url, cookies, getClientAdd
 		!input ||
 		typeof input.template !== 'string' ||
 		typeof input.goal !== 'string' ||
-		!allowed.has(`${input.template}:${input.goal}`)
+		(!allowed.has(`${input.template}:${input.goal}`) &&
+			!(input.template === zovTemplate && isZovDomain(url.hostname) && zovSteps.has(input.goal)))
 	)
 		return reply(false, 422);
 	const secret = env.FORM_CONTEXT_SECRET;

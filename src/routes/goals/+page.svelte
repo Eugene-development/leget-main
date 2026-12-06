@@ -11,7 +11,7 @@
 		};
 	} = $props();
 	let selectedTemplate = $state(untrack(() => data.goalsSite.template));
-	const goalDefinitions = $derived(goalsForTemplate(selectedTemplate));
+	const goalDefinitions = $derived(goalsForTemplate(selectedTemplate, data.goalsSite.domain));
 	let counterId = $state(untrack(() => data.goalsSite.counterId));
 	let selectedCounter = $state(untrack(() => data.goalsSite.counterId));
 	let counters = $state<{ id: string; name: string }[]>([]);
@@ -222,6 +222,7 @@
 				goal.eventName,
 				goal.buttonLabel ?? '',
 				goal.selector ?? '',
+				...(goal.steps?.flatMap((step) => [step.name, step.value]) ?? []),
 				...goal.pages.flatMap((page) => [
 					page.label,
 					page.scope === 'sitewide' ? 'весь сайт все страницы' : page.path,
@@ -308,8 +309,7 @@
 			</a>
 			<h1 class="mt-2 text-3xl text-balance sm:text-4xl">Карта целей Яндекс Метрики</h1>
 			<p class="mt-3 max-w-[68ch] text-sm leading-relaxed text-text-secondary sm:text-base">
-				Найдите нужную кнопку или сценарий, скопируйте идентификатор события либо создайте цель в
-				подключённом счётчике.
+				Найдите нужную кнопку или сценарий и создайте цель в подключённом счётчике.
 			</p>
 		</div>
 	</header>
@@ -379,8 +379,8 @@
 				{/if}
 			{:else}
 				<p class="max-w-[72ch] text-sm leading-relaxed text-text-secondary">
-					Для подключения нужен серверный токен Метрики. Цели можно добавить вручную по
-					идентификаторам из карты.
+					Для подключения нужен серверный токен Метрики. Цели можно добавить вручную по условиям из
+					карточек.
 				</p>
 			{/if}
 			{#if !creationFeedback}
@@ -545,11 +545,11 @@
 					</div>
 				{:else}
 					<div class="space-y-6">
-						{#if clickGoals.length > 0}
-							{@render goalGroup('click', 'Клики по кнопкам', clickGoals)}
-						{/if}
 						{#if compoundGoals.length > 0}
 							{@render goalGroup('compound', 'Составные цели', compoundGoals)}
+						{/if}
+						{#if clickGoals.length > 0}
+							{@render goalGroup('click', 'Клики по кнопкам', clickGoals)}
 						{/if}
 					</div>
 				{/if}
@@ -677,10 +677,27 @@
 			</div>
 
 			<div class="min-w-0">
-				<p class="field-label">Идентификатор события</p>
-				<code class="event-box block px-3 py-2 text-sm leading-relaxed wrap-anywhere select-all">
-					{goal.eventName}
-				</code>
+				{#if goal.steps}
+					<p class="field-label">Шаги составной цели в Метрике</p>
+					<ol class="list-decimal space-y-3 pl-5 text-sm">
+						{#each goal.steps as step (step.value)}
+							<li>
+								<p>{step.name}</p>
+								<p class="text-text-secondary">
+									{step.type === 'regexp'
+										? 'URL: регулярное выражение'
+										: 'Событие: идентификатор цели'}
+								</p>
+								<code class="event-box block px-3 py-2 wrap-anywhere select-all">{step.value}</code>
+							</li>
+						{/each}
+					</ol>
+				{:else}
+					<p class="field-label">Идентификатор события</p>
+					<code class="event-box block px-3 py-2 text-sm leading-relaxed wrap-anywhere select-all">
+						{goal.eventName}
+					</code>
+				{/if}
 
 				<dl
 					class="mt-3 grid grid-cols-[auto_minmax(0,1fr)] gap-x-3 gap-y-1.5 text-sm wrap-anywhere"
@@ -697,7 +714,13 @@
 					<dd>{priorityLabel(goal.priority)}</dd>
 					<dt class="text-text-secondary">Отправка</dt>
 					<dd>
-						{goal.status === 'implemented' ? 'reachGoal при настроенном счётчике' : 'Не подключена'}
+						{#if goal.steps}
+							Просмотр страницы и события reachGoal при настроенном счётчике
+						{:else}
+							{goal.status === 'implemented'
+								? 'reachGoal при настроенном счётчике'
+								: 'Не подключена'}
+						{/if}
 					</dd>
 				</dl>
 
@@ -726,7 +749,7 @@
 		</div>
 	</details>
 	<div class="copy-actions absolute top-3.5 grid gap-2">
-		{@render copyButton(goal, 'eventName')}
+		{#if !goal.steps}{@render copyButton(goal, 'eventName')}{/if}
 		{@render copyButton(goal, 'name')}
 	</div>
 {/snippet}

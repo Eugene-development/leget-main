@@ -6,6 +6,7 @@
 	import { documentEngagementBudget, checkEngagement } from '$lib/antibot/engagement';
 	import { page } from '$app/state';
 	import { installGoalTracking } from '$lib/yandex-direct/tracking';
+	import { installZovBehavior, isZovDomain } from '$lib/yandex-direct/promo2-behavior';
 	import { afterNavigate, beforeNavigate } from '$app/navigation';
 	import { normalizeGoogleTagId, normalizeYandexCounterId } from '$lib/site-settings/analytics';
 
@@ -30,47 +31,92 @@
 	let visitGate: ReturnType<typeof documentVisitGate> | undefined;
 	let unsubscribeVisit: (() => void) | undefined;
 	let pendingGoals = new AbortController();
+	let behavior: ReturnType<typeof installZovBehavior> | undefined;
 	onMount(() => {
 		visitGate = documentVisitGate(document);
 		const takeBudget = documentEngagementBudget(document);
 		syncTracking();
+
+		function send(counter: number, method: string, goal: string) {
+			(window as unknown as AnalyticsWindow).ym?.(counter, method, goal);
+		}
+
+		function guard(
+			event: Event,
+			goalTemplate: string,
+			goal: string,
+			deliver: () => void,
+			signal = pendingGoals.signal
+		) {
+			if (!protectedAnalytics()) {
+				deliver();
+				return;
+			}
+			if (!visitGate?.activate(event)) return;
+			// Activate/init synchronously so the first interaction follows the page hit.
+			syncTracking();
+			if (!takeBudget(`${page.url.host}:${yandexId}`, goal)) return;
+			const context = `${page.url.host}:${yandexId}:${template}`;
+			return checkEngagement(goalTemplate, goal, signal).then((allowed) => {
+				if (
+					allowed &&
+					!signal.aborted &&
+					trackingEnabled &&
+					context === `${page.url.host}:${yandexId}:${template}`
+				) {
+					try {
+						deliver();
+					} catch {
+						/* Analytics never blocks the UI. */
+					}
+				}
+			});
+		}
+
+		const goalTemplate = () =>
+			template && [1, 2, 3].includes(template) ? `Promo-${template}` : 'Test';
+		if (isZovDomain(page.url.hostname)) {
+			behavior = installZovBehavior(
+				document,
+				() =>
+					trackingEnabled && yandexId
+						? { counterId: yandexId, template: goalTemplate(), url: page.url }
+						: null,
+				async (event, goalTemplate, goal, signal) => {
+					if (!yandexId || !trackingEnabled || signal.aborted) return false;
+					let sent = false;
+					try {
+						await guard(
+							event,
+							goalTemplate,
+							goal,
+							() => {
+								if (signal.aborted) return;
+								send(Number(yandexId), 'reachGoal', goal);
+								sent = true;
+							},
+							signal
+						);
+					} catch {
+						/* Analytics never blocks the UI. */
+					}
+					return sent;
+				}
+			);
+		}
 		const remove = installGoalTracking(
 			document,
-			() => ({
-				counterId: yandexId,
-				template: template && [1, 2, 3].includes(template) ? `Promo-${template}` : 'Test',
-				enabled: trackingEnabled
-			}),
-			(counter, method, goal) => (window as unknown as AnalyticsWindow).ym?.(counter, method, goal),
+			() => ({ counterId: yandexId, template: goalTemplate(), enabled: trackingEnabled }),
+			send,
 			(event, goalTemplate, goal, deliver) => {
-				if (!protectedAnalytics()) {
-					deliver();
-					return;
-				}
-				if (!visitGate?.activate(event)) return;
-				// Activate/init synchronously so the very first CTA isn't lost.
-				syncTracking();
-				if (!takeBudget(`${page.url.host}:${yandexId}`, goal)) return;
-				const signal = pendingGoals.signal;
-				const context = `${page.url.host}:${yandexId}:${template}`;
-				void checkEngagement(goalTemplate, goal, signal).then((allowed) => {
-					if (
-						allowed &&
-						!signal.aborted &&
-						trackingEnabled &&
-						context === `${page.url.host}:${yandexId}:${template}`
-					) {
-						try {
-							deliver();
-						} catch {
-							/* Analytics never blocks the UI. */
-						}
-					}
-				});
+				behavior?.click(event, goal);
+				void guard(event, goalTemplate, goal, deliver);
 			}
 		);
 		return () => {
 			remove();
+			behavior?.destroy();
+			behavior = undefined;
 			unsubscribeVisit?.();
 			unsubscribeVisit = undefined;
 		};
@@ -84,6 +130,7 @@
 
 	function stop(resetVisit = true) {
 		if (!browser) return;
+		behavior?.reset();
 		pendingGoals.abort();
 		pendingGoals = new AbortController();
 		unsubscribeVisit?.();
@@ -210,5 +257,8 @@
 		}
 	}
 	$effect(syncTracking);
-	afterNavigate(syncTracking);
+	afterNavigate((navigation) => {
+		if (navigation?.from?.url.pathname !== navigation?.to?.url.pathname) behavior?.reset();
+		syncTracking();
+	});
 </script>

@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { reportZovGalleryPhotoOpen } from '$lib/yandex-direct/promo2-behavior';
 	import { reveal } from '$lib/components/templates/Promo-2/reveal';
 	import ContentText from '$lib/components/templates/Promo-2/ContentText.svelte';
 	import { editableText } from '$lib/utils/editable-text';
@@ -48,6 +49,7 @@
 				: null;
 		if (!image?.currentSrc) return;
 		selectedPhoto = { item: favoriteVariant('kitchen', project), image: image.currentSrc };
+		reportZovGalleryPhotoOpen(event);
 	}
 
 	let visible = $state(false);
@@ -111,6 +113,7 @@
 		scrollContainer.addEventListener('scroll', restartAutoScroll, { passive: true });
 		sectionEl.addEventListener('wheel', restartAutoScroll, { passive: true });
 		sectionEl.addEventListener('keydown', restartAutoScroll);
+		sectionEl.addEventListener('click', restartAutoScroll);
 		sectionEl.addEventListener('pointerdown', pauseForPointer, { passive: true });
 		window.addEventListener('pointerup', resumeAfterPointer);
 		window.addEventListener('pointercancel', resumeAfterPointer);
@@ -134,6 +137,7 @@
 			scrollContainer.removeEventListener('scroll', restartAutoScroll);
 			sectionEl.removeEventListener('wheel', restartAutoScroll);
 			sectionEl.removeEventListener('keydown', restartAutoScroll);
+			sectionEl.removeEventListener('click', restartAutoScroll);
 			sectionEl.removeEventListener('pointerdown', pauseForPointer);
 			window.removeEventListener('pointerup', resumeAfterPointer);
 			window.removeEventListener('pointercancel', resumeAfterPointer);
@@ -142,7 +146,7 @@
 	});
 </script>
 
-<section bind:this={sectionEl} class="bg-surface-warm py-section-sm lg:py-section">
+<section data-zov-gallery bind:this={sectionEl} class="bg-surface-warm py-section-sm lg:py-section">
 	<div class="p2-container mx-auto">
 		<div class="mb-10 text-center">
 			<div class="opacity-0 transition-all duration-700" use:reveal={"animate-fade-up"}>
@@ -227,7 +231,7 @@
 			</p>
 		{/if}
 		{#if items.length > 3}
-			<div class="mb-6 flex flex-wrap items-center justify-between gap-4">
+			<div data-zov-gallery-controls class="mb-6 flex flex-wrap items-center justify-between gap-4">
 				{#if canScrollLeft}
 					<GalleryScrollButton direction="left" {isEditable} onclick={scrollLeft}>
 						<ContentText
@@ -257,6 +261,7 @@
 
 		<div class="relative">
 			<div
+				data-zov-gallery-rail
 				bind:this={scrollContainer}
 				onscroll={() => (canScrollLeft = scrollContainer.scrollLeft > 1)}
 				class="no-scrollbar -mx-6 flex snap-x snap-mandatory scroll-pl-6 gap-8 overflow-x-auto scroll-smooth px-6 pb-12 lg:mx-0 lg:scroll-pl-0 lg:px-0"
@@ -272,7 +277,7 @@
 							loading="lazy"
 							src={project.image}
 							alt={project.title}
-							class="h-full w-full object-cover transition-transform duration-700 group-hover:scale-105"
+							class="peer h-full w-full object-cover transition-transform duration-700 group-hover:scale-105"
 						/>
 						<div class="absolute top-4 right-4 z-20">
 							<FavoriteButton item={favoriteVariant('kitchen', project)} />
@@ -287,7 +292,7 @@
 							></button>
 						{/if}
 						<div
-							class="absolute inset-0 bg-primary/0 transition-colors duration-500 group-hover:bg-primary/5"
+							class="absolute inset-0 bg-primary/0 transition-colors duration-500 peer-[:not([data-image-reveal])]:group-hover:bg-primary/5"
 						></div>
 						<div
 							class="absolute right-0 bottom-0 left-0 translate-y-full bg-white/90 p-6 backdrop-blur-md transition-transform duration-500 group-hover:translate-y-0"

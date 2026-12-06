@@ -13,6 +13,7 @@
 		"check:typography": "node ../../scripts/check-heading-typography.mjs",
 		"check:images": "node ../../scripts/check-component-images.mjs",
 		"check:phone": "node scripts/check-site-phone.mjs",
+		"check:page-blocks": "node scripts/check-page-block-identity.mjs",
 		"check:ds-tokens": "node scripts/check-ds-tokens.mjs",
 		"check:accent-pairs": "node scripts/check-accent-pairs.mjs",
 		"audit:accent-fills": "node scripts/audit-accent-fills.mjs",

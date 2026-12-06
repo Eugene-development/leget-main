@@ -1,3 +1,5 @@
+import type { CompoundGoalStep } from '$lib/yandex-direct/goals';
+
 /** Management API. Never return upstream bodies: they can contain account information. */
 export class MetrikaError extends Error {
 	constructor(
@@ -17,15 +19,20 @@ export interface MetrikaCounter {
 	mirrors?: string[];
 	mirrors2?: { site?: string }[];
 }
+type MetrikaCondition = { type: string; url: string };
+type MetrikaStep = { name: string; type: string; conditions: MetrikaCondition[] };
+
 export interface MetrikaGoal {
 	id: number;
 	name: string;
 	type: string;
 	status?: string;
-	conditions?: { type: string; url: string }[];
+	conditions?: MetrikaCondition[];
+	steps?: MetrikaStep[];
 }
 export interface PublishableGoal {
 	eventName: string;
+	steps?: CompoundGoalStep[];
 	name: string;
 }
 export type GoalRemoteState = { state: 'created' | 'missing' | 'conflict'; id?: number };
@@ -58,21 +65,50 @@ export function remoteGoalState(
 	definition: PublishableGoal
 ): GoalRemoteState {
 	const active = goals.filter((goal) => goal.status?.toLowerCase() !== 'deleted');
-	const exact = active.find(
-		(goal) =>
-			goal.type === 'action' &&
-			goal.conditions?.length === 1 &&
-			goal.conditions[0].type === 'exact' &&
-			goal.conditions[0].url === definition.eventName
-	);
+	const expected = goalPayload(definition);
+	function matches(conditions: MetrikaCondition[] | undefined, condition: MetrikaCondition) {
+		return (
+			conditions?.length === 1 &&
+			conditions[0].type === condition.type &&
+			conditions[0].url === condition.url
+		);
+	}
+	const exact = active.find((goal) => {
+		if (goal.type !== expected.type) return false;
+		if (expected.type === 'action') return matches(goal.conditions, expected.conditions[0]);
+		return (
+			goal.steps?.length === expected.steps.length &&
+			expected.steps.every(
+				(step, index) =>
+					goal.steps?.[index]?.type === step.type &&
+					matches(goal.steps[index].conditions, step.conditions[0])
+			)
+		);
+	});
 	if (exact) return { state: 'created', id: exact.id };
 	const conflict = active.find(
 		(goal) =>
 			goal.name === definition.name ||
-			goal.conditions?.some((condition) => condition.url === definition.eventName)
+			(expected.type === 'action' &&
+				goal.conditions?.some((condition) => condition.url === definition.eventName))
 	);
 	return conflict ? { state: 'conflict', id: conflict.id } : { state: 'missing' };
 }
+function goalPayload({ name, eventName, steps }: PublishableGoal) {
+	if (steps) {
+		return {
+			name,
+			type: 'step' as const,
+			steps: steps.map((step) => ({
+				name: step.name,
+				type: 'url',
+				conditions: [{ type: step.type, url: step.value }]
+			}))
+		};
+	}
+	return { name, type: 'action' as const, conditions: [{ type: 'exact', url: eventName }] };
+}
+
 export function validCounterId(value: unknown): value is string {
 	return (
 		typeof value === 'string' &&
@@ -176,11 +212,7 @@ export class MetrikaApi {
 			);
 		try {
 			const result = await this.call(`counter/${id}/goals`, {
-				goal: {
-					name: definition.name,
-					type: 'action',
-					conditions: [{ type: 'exact', url: definition.eventName }]
-				}
+				goal: goalPayload(definition)
 			});
 			const goal = result.goal as MetrikaGoal | undefined;
 			if (

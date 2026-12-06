@@ -45,11 +45,11 @@
 		/** Fallback id строки page_components, если `_componentId` ещё не попал в data. */
 		resetId?: string | null;
 		selectedVersion: any;
-		versions?: ('v1' | 'v2' | 'v3' | 'v4')[];
+		versions?: ('v1' | 'v2' | 'v3' | 'v4' | 'v5')[];
 		/** Показывать выбор варианта. Для одноверсионных блоков остаётся только панель настроек. */
 		showVersionMenu?: boolean;
 		/** Версии, у которых есть светлая/тёмная тема. Пусто — тумблер не показывается. */
-		themeVersions?: ('v1' | 'v2' | 'v3' | 'v4')[];
+		themeVersions?: ('v1' | 'v2' | 'v3' | 'v4' | 'v5')[];
 		/** Тема блока по умолчанию, когда `data.theme` не задан. */
 		themeDefault?: BlockTheme;
 		/** Человекочитаемое имя блока для панели настроек. По умолчанию — тип компонента. */
@@ -92,14 +92,14 @@
 
 	// Последний включённый вариант — чтобы кнопка в панели настроек работала как
 	// переключатель: «Отключить» → 'disabled', «Включить» → вернуть этот вариант.
-	let lastEnabledVersion = $state<'v1' | 'v2' | 'v3' | 'v4'>('v1');
+	let lastEnabledVersion = $state<'v1' | 'v2' | 'v3' | 'v4' | 'v5'>('v1');
 	$effect(() => {
 		if (selectedVersion && selectedVersion !== 'disabled') {
 			lastEnabledVersion = selectedVersion;
 		}
 	});
 
-	async function selectVersion(version: 'v1' | 'v2' | 'v3' | 'v4' | 'disabled') {
+	async function selectVersion(version: 'v1' | 'v2' | 'v3' | 'v4' | 'v5' | 'disabled') {
 		if (version === selectedVersion) return;
 		if (!editContext) {
 			selectedVersion = version;
@@ -126,7 +126,7 @@
 
 	// Синхронизация из внешних данных
 	$effect(() => {
-		const ver = (data?.[actualVersionKey] as 'v1' | 'v2' | 'v3' | 'v4' | 'disabled') ?? 'v1';
+		const ver = (data?.[actualVersionKey] as 'v1' | 'v2' | 'v3' | 'v4' | 'v5' | 'disabled') ?? 'v1';
 		if (!hasManuallySelected && ver !== selectedVersion) {
 			selectedVersion = ver;
 		}
@@ -142,9 +142,9 @@
 	);
 	const catalog = $derived(getComponentArticle?.(componentType) ?? null);
 
-	// 'v1'..'v4' → 1..4; 'disabled'/unknown → null (артикул не показывается).
+	// 'v1'..'v5' → 1..5; 'disabled'/unknown → null (артикул не показывается).
 	const versionNumber = (v: unknown): number | null => {
-		const m = /^v([1-4])$/.exec(typeof v === 'string' ? v : '');
+		const m = /^v([1-5])$/.exec(typeof v === 'string' ? v : '');
 		return m ? Number(m[1]) : null;
 	};
 

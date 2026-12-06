@@ -54,7 +54,6 @@
 }
 .p2fc-media {
 	overflow: hidden;
-	background: var(--p1-surface-alt);
 	aspect-ratio: 4/3;
 }
 .facades-collection .p2fc-photo {

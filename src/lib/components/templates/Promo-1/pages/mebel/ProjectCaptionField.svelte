@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { publicMediaUrl } from '$lib/utils/public-media';
+	import ImageFallback from '$lib/components/ImageFallback.svelte';
 	import type { ProjectCaption } from './project-caption';
 	let {
 		enabled = $bindable(false),
@@ -94,8 +94,9 @@
 				class="relative overflow-hidden rounded-lg border border-ink-200"
 				bind:clientWidth={previewWidth}
 			>
-				<img
-						src={publicMediaUrl(preview)}
+				<ImageFallback
+					src={preview}
+					imageRole="preview"
 					alt="Пример подписи на первом новом фото"
 					class="block h-auto w-full"
 					onload={(event) => {

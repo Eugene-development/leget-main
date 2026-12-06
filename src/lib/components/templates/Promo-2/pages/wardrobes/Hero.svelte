@@ -44,10 +44,10 @@
 
 <section
 	bind:this={sectionEl}
-	class="relative grid min-h-[calc(100vh-64px)] border-border-light lg:min-h-[calc(100vh-120px)] lg:grid-cols-2 lg:border-b"
+	class="relative grid min-h-[calc(100vh-64px)] border-border-light bg-white lg:min-h-[calc(100vh-120px)] lg:grid-cols-2 lg:border-b"
 >
 	<!-- Left: text -->
-	<div class="flex shrink-0 flex-col justify-center bg-white px-8 py-16 lg:px-20">
+	<div class="flex shrink-0 flex-col justify-center px-8 py-16 lg:px-20">
 		<div
 			class="opacity-0 transition-all duration-700"
 			class:animate-slide-right={visible}
@@ -138,7 +138,7 @@
 	</div>
 
 	<!-- Right: image -->
-	<div class="relative hidden overflow-hidden bg-border-light lg:block">
+	<div class="relative hidden overflow-hidden lg:block">
 		<ImageFallback
 			imagePath={['image']}
 			src={String(
@@ -146,10 +146,10 @@
 					'https://storage.yandexcloud.net/leget-main/templates/promo-2/wardrobes-hero-20261105.webp'
 			)}
 			alt="Премиальная гардеробная"
-			class="h-full w-full object-cover transition-transform duration-700 hover:scale-105"
+			class="peer h-full w-full object-cover transition-transform duration-700 hover:scale-105"
 		/>
 		<div
-			class="absolute inset-0 bg-primary/0 transition-colors duration-500 hover:bg-primary/10"
+			class="absolute inset-0 bg-primary/0 transition-colors duration-500 peer-[:not([data-image-reveal])]:hover:bg-primary/10"
 		></div>
 	</div>
 </section>

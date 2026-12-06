@@ -15,9 +15,24 @@
 	type="button"
 	onclick={copyLink}
 	data-goal-ignore="Копирование ссылки на фотографию без формы"
-	class="min-h-11 rounded-full border border-border-light px-6 py-3 text-sm text-primary transition-colors hover:bg-primary hover:text-on-dark focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+	aria-label="Копировать ссылку на фото"
+	title="Копировать ссылку"
+	class="flex size-11 shrink-0 items-center justify-center rounded-full border border-border-light text-primary transition-colors hover:bg-primary hover:text-on-dark focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
 >
-	Копировать ссылку
+	<svg
+		class="size-5"
+		viewBox="0 0 24 24"
+		fill="none"
+		stroke="currentColor"
+		stroke-width="2"
+		stroke-linecap="round"
+		stroke-linejoin="round"
+		aria-hidden="true"
+	>
+		<path
+			d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71m2.25 5.82a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"
+		/>
+	</svg>
 </button>
 <p
 	role="status"

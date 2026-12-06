@@ -1,4 +1,5 @@
 <script lang="ts">
+	// Артикул: 2.18.1.1 — см. docs/architecture/component-articles-map.md
 	import { resolve } from '$app/paths';
 	import EditableField from '$lib/components/EditableField.svelte';
 	import RichText from '$lib/components/RichText.svelte';

@@ -14,7 +14,7 @@
  * Полная модель — docs/architecture/component-lifecycle.md.
  */
 
-export type VersionKey = 'v1' | 'v2' | 'v3' | 'v4';
+export type VersionKey = 'v1' | 'v2' | 'v3' | 'v4' | 'v5';
 
 /** Версии, выведенные из обращения: [templateId][type] → номера версий. */
 const LEGACY_VARIANTS: Record<number, Record<string, VersionKey[]>> = {

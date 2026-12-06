@@ -14,7 +14,7 @@
 <EquipmentSection bind:data {editContext} {isEditable} componentType="EquipmentLighting" />
 
 {#if image.trim() || isEditable}
-	<div class="aspect-[4/3] w-full overflow-hidden bg-surface-warm text-secondary sm:aspect-[2/1]">
+	<div class="aspect-[4/3] w-full overflow-hidden text-secondary sm:aspect-[2/1]">
 		<ImageFallback
 			imagePath={['image']}
 			src={image}

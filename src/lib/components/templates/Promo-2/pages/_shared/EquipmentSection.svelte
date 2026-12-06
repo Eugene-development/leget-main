@@ -29,12 +29,11 @@
 		componentType
 	}: PageComponentProps & { componentType: SectionType; variant?: 'v1' | 'v2' } = $props();
 	const defaults = $derived(equipmentDefaults[componentType]);
+	const defaultItems: readonly EquipmentItem[] = $derived(
+		'items' in defaults ? defaults.items : []
+	);
 	const items: readonly EquipmentItem[] = $derived(
-		Array.isArray(data?.items)
-			? (data.items as EquipmentItem[])
-			: 'items' in defaults
-				? defaults.items
-				: []
+		Array.isArray(data?.items) ? (data.items as EquipmentItem[]) : defaultItems
 	);
 	const brands = $derived(
 		Array.isArray(data?.brands)
@@ -50,6 +49,14 @@
 	let editingImageIndex = $state<number | null>(null);
 	const editingItem = $derived(editingImageIndex === null ? null : items[editingImageIndex]);
 	const canEditImages = $derived(isEditable && !!editContext);
+
+	function defaultItemImage(index: number) {
+		return componentType === 'EquipmentWorktops' ? (defaultItems[index]?.image ?? '') : '';
+	}
+
+	function itemImage(item: EquipmentItem, index: number) {
+		return typeof item.image === 'string' ? item.image : defaultItemImage(index);
+	}
 
 	function imageLabel(item: EquipmentItem, index: number) {
 		const title = richTextToPlainText(editableText(item.title)).trim();
@@ -100,8 +107,8 @@
 {#if editContext && isEditable && editingImageIndex !== null && editingItem}
 	<ImagePickerDialog
 		{editContext}
-		currentImage={editingItem.image ?? ''}
-		defaultImage={editingItem.image ?? ''}
+		currentImage={itemImage(editingItem, editingImageIndex)}
+		defaultImage={defaultItemImage(editingImageIndex)}
 		folder="components/equipmentworktops"
 		title={imageLabel(editingItem, editingImageIndex)}
 		cropUploads
@@ -115,11 +122,11 @@
 	/>
 {/if}
 
-{#snippet worktopImage(item: EquipmentItem, index: number)}
+{#snippet worktopImage(item: EquipmentItem, index: number, imageSrc: string)}
 	<ImageFallback
 		imagePath={['items', index, 'image']}
 		imageDefaults={{ items }}
-		src={item.image}
+		src={imageSrc}
 		alt={imageLabel(item, index)}
 		onImageEdit={() => (editingImageIndex = index)}
 		class="h-full w-full object-cover"
@@ -297,12 +304,13 @@
 						{#each items as item, index (index)}
 							<li>
 								{#if componentType === 'EquipmentWorktops'}
+									{@const imageSrc = itemImage(item, index)}
 									<div
 										class={['equipment-swatch', { 'equipment-swatch-motion': !isEditable }]}
-										aria-hidden={item.image || canEditImages ? undefined : true}
+										aria-hidden={imageSrc || canEditImages ? undefined : true}
 									>
-										{#if item.image || canEditImages}
-											{@render worktopImage(item, index)}
+										{#if imageSrc || canEditImages}
+											{@render worktopImage(item, index, imageSrc)}
 										{/if}
 									</div>
 								{/if}
@@ -346,15 +354,15 @@
 				<div class="mt-12 grid gap-x-12 sm:grid-cols-2 lg:mt-16 lg:gap-x-20">
 					{#each items as item, index (index)}
 						<div class="border-t border-border-light py-7 lg:py-8">
-							{#if componentType === 'EquipmentWorktops' && (item.image || canEditImages)}
-								<div class="mb-4 aspect-[2/1] w-full text-secondary">
-									{@render worktopImage(item, index)}
-								</div>
+							{#if componentType === 'EquipmentWorktops'}
+								{@const imageSrc = itemImage(item, index)}
+								{#if imageSrc || canEditImages}
+									<div class="mb-4 aspect-[2/1] w-full overflow-hidden text-secondary">
+										{@render worktopImage(item, index, imageSrc)}
+									</div>
+								{/if}
 							{/if}
-							<h3
-								class="text-card-title text-primary"
-								style="font-family: var(--font-heading);"
-							>
+							<h3 class="text-card-title text-primary" style="font-family: var(--font-heading);">
 								{@render itemTitle(item, index)}
 							</h3>
 							<p class="mt-3 max-w-lg text-prose text-secondary">

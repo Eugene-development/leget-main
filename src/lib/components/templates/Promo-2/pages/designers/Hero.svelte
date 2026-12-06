@@ -241,9 +241,11 @@
 
 <style>
 	.stats-glass {
+		position: relative;
 		overflow: hidden;
+		padding: 6px;
 		border: 1px solid rgb(255 255 255 / 22%);
-		border-radius: 1.5rem;
+		border-radius: var(--radius-sm);
 		background: linear-gradient(
 			135deg,
 			rgb(255 255 255 / 16%),
@@ -256,6 +258,15 @@
 			inset 0 -1px 0 rgb(255 255 255 / 6%);
 		-webkit-backdrop-filter: blur(24px) saturate(145%);
 		backdrop-filter: blur(24px) saturate(145%);
+	}
+
+	.stats-glass::after {
+		content: '';
+		position: absolute;
+		inset: 6px;
+		border-radius: max(0px, calc(var(--radius-sm) - 6px));
+		border: 1px solid rgb(255 255 255 / 24%);
+		pointer-events: none;
 	}
 
 	.stats-glass-item:nth-child(even) {

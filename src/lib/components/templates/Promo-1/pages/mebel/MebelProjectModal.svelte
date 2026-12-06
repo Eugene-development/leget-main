@@ -514,7 +514,7 @@
 						<div class="grid grid-cols-2 gap-3">
 							{#each photos as photo, index (photo.preview)}
 								<div
-									class="relative aspect-[4/3] overflow-hidden rounded-lg border border-ink-200 bg-ink-50"
+									class="relative aspect-[4/3] overflow-hidden rounded-lg border border-ink-200"
 								>
 									<ImageFallback
 										imageRole="preview"

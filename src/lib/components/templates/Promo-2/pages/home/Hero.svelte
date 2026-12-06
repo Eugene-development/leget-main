@@ -311,7 +311,7 @@
 
 {#if selectedVersion !== 'disabled' || isEditable}
 	<section
-		class="home-hero relative overflow-hidden md:min-h-[90vh] md:bg-surface"
+		class="home-hero relative overflow-hidden bg-surface md:min-h-[90vh]"
 		class:opacity-40={selectedVersion === 'disabled'}
 		id="hero"
 	>
@@ -463,7 +463,7 @@
 
 					<!-- Description -->
 					<div
-						class="mt-3 max-w-2xl py-2 opacity-0 md:mt-8 md:bg-white/10 md:p-4 md:backdrop-blur-sm"
+						class="mt-3 max-w-2xl py-2 opacity-0 md:mt-8 md:bg-white/10 md:py-4 md:pr-4 md:backdrop-blur-sm"
 						class:animate-fade-up={heroVisible}
 						style="animation-delay: 0.7s"
 					>

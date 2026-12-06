@@ -165,6 +165,15 @@
 </section>
 
 <style>
+	.hero-glass::before {
+		content: '';
+		position: absolute;
+		inset: 6px;
+		border-radius: calc(1rem - 6px);
+		border: 1px solid rgb(255 255 255 / 72%);
+		pointer-events: none;
+	}
+
 	@media (prefers-reduced-transparency: reduce) {
 		.hero-glass {
 			/* Match bg-white and the explicit white content surface, not the page canvas. */

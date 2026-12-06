@@ -93466,6 +93466,150 @@
 	background-color: var(--ds-cat-7-50) !important;
 	color: var(--ds-copy) !important;
 }
+
+[data-site-template='2'][data-site-appearance]
+	:is(
+		:is(button, a, [role='button']):is(
+			.bg-primary,
+			[class^='bg-primary/'],
+			[class*=' bg-primary/'],
+			.bg-primary-300,
+			.bg-primary-400,
+			.bg-primary-500,
+			.bg-primary-600,
+			.bg-primary-700,
+			[class^='from-primary-'],
+			[class*=' from-primary-'],
+			.bg-action-primary,
+			[class^='bg-action-primary/'],
+			[class*=' bg-action-primary/'],
+			.bg-action-primary-300,
+			.bg-action-primary-400,
+			.bg-action-primary-500,
+			.bg-action-primary-600,
+			.bg-action-primary-700,
+			[class^='from-action-primary-'],
+			[class*=' from-action-primary-']
+		),
+		.ds-action-primary
+	):not(:where([data-ds-contrast-ignore], [data-ds-contrast-ignore] *)) {
+	--ds-control-fill: var(--ds-c-accent-fill);
+	--ds-control-hover: var(--ds-c-accent-hover);
+	--ds-control-active: var(--ds-c-accent-active);
+	--ds-control-on: var(--ds-c-accent-on);
+	--ds-control-on-hover: var(--ds-c-accent-on-hover);
+	--ds-control-on-active: var(--ds-c-accent-on-active);
+	--ds-control-focus: var(--ds-c-accent-text);
+}
+[data-site-template='2'][data-site-appearance]
+	:is(
+		:is(button, a, [role='button']):is(
+			.bg-primary,
+			[class^='bg-primary/'],
+			[class*=' bg-primary/'],
+			.bg-primary-300,
+			.bg-primary-400,
+			.bg-primary-500,
+			.bg-primary-600,
+			.bg-primary-700,
+			[class^='from-primary-'],
+			[class*=' from-primary-'],
+			.bg-action-primary,
+			[class^='bg-action-primary/'],
+			[class*=' bg-action-primary/'],
+			.bg-action-primary-300,
+			.bg-action-primary-400,
+			.bg-action-primary-500,
+			.bg-action-primary-600,
+			.bg-action-primary-700,
+			[class^='from-action-primary-'],
+			[class*=' from-action-primary-']
+		),
+		.ds-action-primary
+	):not(:where([data-ds-contrast-ignore], [data-ds-contrast-ignore] *)):is(
+		:hover,
+		:focus-visible
+	):not(:disabled) {
+	background-color: var(--ds-control-hover) !important;
+	border-color: var(--ds-control-hover) !important;
+	color: var(--ds-control-on-hover) !important;
+	--ds-copy: var(--ds-control-on-hover);
+	--ds-c-ink-text: var(--ds-control-on-hover);
+	--ds-c-scrim-text: var(--ds-control-on-hover);
+	--ds-c-accent-text: var(--ds-control-on-hover);
+	--ds-c-accent-surface-text: var(--ds-control-on-hover);
+	--ds-c-primary-text: var(--ds-control-on-hover);
+	--ds-c-secondary-text: var(--ds-control-on-hover);
+	--ds-c-brand-text: var(--ds-control-on-hover);
+	--ds-c-link-text: var(--ds-control-on-hover);
+	--ds-c-cat-1-text: var(--ds-control-on-hover);
+	--ds-c-cat-2-text: var(--ds-control-on-hover);
+	--ds-c-cat-3-text: var(--ds-control-on-hover);
+	--ds-c-cat-4-text: var(--ds-control-on-hover);
+	--ds-c-cat-5-text: var(--ds-control-on-hover);
+	--ds-c-cat-6-text: var(--ds-control-on-hover);
+	--ds-c-cat-7-text: var(--ds-control-on-hover);
+	--ds-c-cat-8-text: var(--ds-control-on-hover);
+	--ds-c-cat-9-text: var(--ds-control-on-hover);
+	--ds-c-cat-10-text: var(--ds-control-on-hover);
+	--ds-c-cat-11-text: var(--ds-control-on-hover);
+	--ds-c-cat-12-text: var(--ds-control-on-hover);
+	--ds-c-cat-13-text: var(--ds-control-on-hover);
+	--ds-c-cat-14-text: var(--ds-control-on-hover);
+}
+[data-site-template='2'][data-site-appearance]
+	:is(
+		:is(button, a, [role='button']):is(
+			.bg-primary,
+			[class^='bg-primary/'],
+			[class*=' bg-primary/'],
+			.bg-primary-300,
+			.bg-primary-400,
+			.bg-primary-500,
+			.bg-primary-600,
+			.bg-primary-700,
+			[class^='from-primary-'],
+			[class*=' from-primary-'],
+			.bg-action-primary,
+			[class^='bg-action-primary/'],
+			[class*=' bg-action-primary/'],
+			.bg-action-primary-300,
+			.bg-action-primary-400,
+			.bg-action-primary-500,
+			.bg-action-primary-600,
+			.bg-action-primary-700,
+			[class^='from-action-primary-'],
+			[class*=' from-action-primary-']
+		),
+		.ds-action-primary
+	):not(:where([data-ds-contrast-ignore], [data-ds-contrast-ignore] *)):active:not(:disabled) {
+	background-color: var(--ds-control-active) !important;
+	border-color: var(--ds-control-active) !important;
+	color: var(--ds-control-on-active) !important;
+	--ds-copy: var(--ds-control-on-active);
+	--ds-c-ink-text: var(--ds-control-on-active);
+	--ds-c-scrim-text: var(--ds-control-on-active);
+	--ds-c-accent-text: var(--ds-control-on-active);
+	--ds-c-accent-surface-text: var(--ds-control-on-active);
+	--ds-c-primary-text: var(--ds-control-on-active);
+	--ds-c-secondary-text: var(--ds-control-on-active);
+	--ds-c-brand-text: var(--ds-control-on-active);
+	--ds-c-link-text: var(--ds-control-on-active);
+	--ds-c-cat-1-text: var(--ds-control-on-active);
+	--ds-c-cat-2-text: var(--ds-control-on-active);
+	--ds-c-cat-3-text: var(--ds-control-on-active);
+	--ds-c-cat-4-text: var(--ds-control-on-active);
+	--ds-c-cat-5-text: var(--ds-control-on-active);
+	--ds-c-cat-6-text: var(--ds-control-on-active);
+	--ds-c-cat-7-text: var(--ds-control-on-active);
+	--ds-c-cat-8-text: var(--ds-control-on-active);
+	--ds-c-cat-9-text: var(--ds-control-on-active);
+	--ds-c-cat-10-text: var(--ds-control-on-active);
+	--ds-c-cat-11-text: var(--ds-control-on-active);
+	--ds-c-cat-12-text: var(--ds-control-on-active);
+	--ds-c-cat-13-text: var(--ds-control-on-active);
+	--ds-c-cat-14-text: var(--ds-control-on-active);
+}
 :where([data-site-template], [data-ds-contrast-root]):is(
 		.p1-hover-on-dark.hover\:bg-brand-500:is(:hover, :focus-visible):not(:disabled),
 		.group:is(:hover, :focus-visible, :focus-within) .p1-hover-on-dark.group-hover\:bg-brand-500

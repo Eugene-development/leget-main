@@ -23,7 +23,7 @@
 				href="/mebel/{categorySlug}/{project.slug}"
 				class="group relative overflow-hidden rounded-2xl bg-surface-raised shadow-sm transition-all duration-300 hover:-translate-y-1 hover:shadow-xl"
 			>
-				<div class="relative aspect-4/3 overflow-hidden bg-ink-100">
+				<div class="relative aspect-4/3 overflow-hidden">
 					{#if project.images?.length > 0 || imageEditing?.editable || imageEditing?.read(['projectImages', String(project.id), '0'], '')}
 						<ImageFallback
 							imagePath={['projectImages', String(project.id), '0']}

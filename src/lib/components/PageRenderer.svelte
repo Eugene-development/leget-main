@@ -161,24 +161,49 @@
 	// с пустым зеркалом на сервере (эффекты там не выполняются) pageComponents был пуст,
 	// и ни один page-блок не попадал в SSR-разметку — у всех страниц всех шаблонов было
 	// пустое тело для поисковиков.
-	// svelte-ignore state_referenced_locally — начальный SSR-снимок намеренный;
-	// последующие изменения входного prop синхронизирует $effect ниже.
-	let componentsState = $state<PageComponent[]>(components ?? []);
+	//
+	// Зеркало пересоздаётся через $derived СИНХРОННО со сменой `components`, а не в
+	// $effect: эффект выполняется уже после отрисовки. При клиентской навигации
+	// между страницами одного маршрута [...slug] `componentMap` новой страницы
+	// приходил сразу, а блоки — ещё прежние; ключ #each — `element.type`, поэтому
+	// новый компонент (напр. Hero «Шкафов») на один кадр получал data одноимённого
+	// блока предыдущей страницы и мигал чужой картинкой. Класс с $state-полем
+	// сохраняет глубокую реактивность для write-back через bind:data и перестановок.
+	class ComponentsMirror {
+		items = $state<PageComponent[]>([]);
+		constructor(items: PageComponent[]) {
+			this.items = items;
+		}
+	}
+	const componentsMirror = $derived(new ComponentsMirror(components ?? []));
 	setContext<PageComponentDataLookup>(
 		PAGE_COMPONENT_DATA_CONTEXT,
-		(type) => componentsState.find((component) => component.type === type)?.data ?? null
+		(type) => componentsMirror.items.find((component) => component.type === type)?.data ?? null
 	);
 	$effect(() => {
-		componentsState = components ?? [];
+		void components;
 		orderError = null;
 	});
+
+	// Ключ блока включает страницу. Один и тот же компонент обслуживает целое семейство
+	// страниц (`/mebel/{category}`, `/dveri/{brand}`, общие Benefits/CTA раздела…), и с
+	// ключом по одному `type` экземпляр переживал переход: локальный $state, собранный
+	// из data при инициализации (selectedVersion, слайд, раскрытые пункты), оставался
+	// от прошлой страницы, а переиспользованный <img> по спецификации HTML показывает
+	// старую картинку, пока не загрузится новая, — та же вспышка чужого изображения.
+	// Новый экземпляр на каждую страницу снимает весь класс таких ошибок разом, не
+	// требуя от каждого из сотен блоков синхронизировать своё состояние вручную.
+	// Сайдбары каталога исключены намеренно: их идентичность — рубрика, а не страница.
+	function blockKey(element: PageComponent): string {
+		return `${slug ?? ''}\u0000${element.type}`;
+	}
 
 	function isPromotionBlock(type: string): boolean {
 		return (slug === '/actions' && (type === 'ActionsBanner' || type === 'ActionsTimer')) ||
 			(slug === '/' && type === 'PromoOffer');
 	}
 
-	const promotionNow = usePromotionClock(() => componentsState
+	const promotionNow = usePromotionClock(() => componentsMirror.items
 		.filter(({ type }) => isPromotionBlock(type))
 		.map(({ type, data }) => promotionDeadline(data, type === 'ActionsTimer')));
 
@@ -423,13 +448,13 @@
 	// Footer (Promo-1) — теперь page-компонент на глобальной странице '__global__':
 	// ищем его среди компонентов. Если есть — рендерим из него (с настоящим id/`_componentId`),
 	// иначе fallback на старый footerData (для шаблонов без компонентного футера).
-	const footerComponent = $derived(componentsState.find((c) => c.type === 'Footer') ?? null);
+	const footerComponent = $derived(componentsMirror.items.find((c) => c.type === 'Footer') ?? null);
 	// Апсёрт футера всегда идёт на глобальную страницу, независимо от текущей.
 	const footerEditContext = $derived(
 		editContext ? { ...editContext, pageId: 'slug:__global__', slug: '__global__' } : null
 	);
 	// Компоненты текущей страницы без футера — он рендерится отдельно (внизу).
-	const pageComponents = $derived(componentsState.filter((c) => c.type !== 'Footer'));
+	const pageComponents = $derived(componentsMirror.items.filter((c) => c.type !== 'Footer'));
 	const catalogSidebars = $derived(pageComponents.filter((c) => catalogSidebarTypes.has(c.type)));
 	const contentComponents = $derived(
 		pageComponents.filter((c) => !catalogSidebarTypes.has(c.type))
@@ -466,19 +491,19 @@
 		if (index < 0 || target < 0 || target >= pageComponents.length) return;
 		const source = components;
 		const context = editContext;
-		const previousOrder = componentsState.map((component) => component.type);
-		const next = [...componentsState];
+		const previousOrder = componentsMirror.items.map((component) => component.type);
+		const next = [...componentsMirror.items];
 		const from = next.findIndex((component) => component.type === type);
 		const to = next.findIndex((component) => component.type === pageComponents[target].type);
 		[next[from], next[to]] = [next[to], next[from]];
 		orderBusy = true;
 		orderError = null;
-		componentsState = next;
+		componentsMirror.items = next;
 
 		// Reorder references only, so simultaneous content edits survive a rollback.
 		function applyOrder(types: string[]) {
 			const positions = new Map(types.map((value, index) => [value, index]));
-			componentsState = [...componentsState].sort(
+			componentsMirror.items = [...componentsMirror.items].sort(
 				(a, b) => (positions.get(a.type) ?? types.length) - (positions.get(b.type) ?? types.length)
 			);
 		}
@@ -629,7 +654,7 @@
 		{/each}
 		{#if hasCatalogHero}
 			<CatalogHeroRegion>
-				{#each catalogHeroes as element (element.type)}
+				{#each catalogHeroes as element (blockKey(element))}
 					{@render pageBlock(element)}
 				{/each}
 			</CatalogHeroRegion>
@@ -640,7 +665,7 @@
 			smoothNavigation={Number(templateId ?? editContext?.templateId) === 2}
 		>
 			{@render children?.()}
-			{#each bodyComponents as element (element.type)}
+			{#each bodyComponents as element (blockKey(element))}
 				{@render pageBlock(element)}
 			{/each}
 		</NavigationBody>

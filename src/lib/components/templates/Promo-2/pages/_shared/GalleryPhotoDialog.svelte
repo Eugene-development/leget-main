@@ -92,25 +92,22 @@
 		<h3 class="min-w-0 text-card-title wrap-anywhere" style="font-family: var(--font-heading);">
 			{item.title}
 		</h3>
-		<div class="flex shrink-0 items-center gap-2">
-			<FavoriteButton {item} />
-			<button
-				type="button"
-				onclick={closePhoto}
-				data-goal-ignore="Закрытие просмотра фото без формы"
-				aria-label="Закрыть фото"
-				class="flex h-11 w-11 shrink-0 items-center justify-center rounded-full border border-border-light transition-colors hover:bg-primary hover:text-white focus-visible:outline-2 focus-visible:outline-accent"
+		<button
+			type="button"
+			onclick={closePhoto}
+			data-goal-ignore="Закрытие просмотра фото без формы"
+			aria-label="Закрыть фото"
+			class="flex h-11 w-11 shrink-0 items-center justify-center rounded-full border border-border-light transition-colors hover:bg-primary hover:text-white focus-visible:outline-2 focus-visible:outline-accent"
+		>
+			<svg
+				class="h-5 w-5"
+				viewBox="0 0 24 24"
+				fill="none"
+				stroke="currentColor"
+				stroke-width="2"
+				aria-hidden="true"><path d="m6 6 12 12M6 18 18 6" stroke-linecap="round" /></svg
 			>
-				<svg
-					class="h-5 w-5"
-					viewBox="0 0 24 24"
-					fill="none"
-					stroke="currentColor"
-					stroke-width="2"
-					aria-hidden="true"><path d="m6 6 12 12M6 18 18 6" stroke-linecap="round" /></svg
-				>
-			</button>
-		</div>
+		</button>
 	</div>
 	<ImageFallback
 		src={image}
@@ -118,24 +115,41 @@
 		imageRole="preview"
 		class="mx-auto max-h-[70dvh] w-full object-contain"
 	/>
-	<div class="flex flex-wrap items-center justify-end gap-4 px-4 py-4 sm:px-6">
+	<div class="flex flex-wrap items-center justify-end gap-2 px-4 py-4 sm:px-6">
 		{#if saveError}
-			<p role="status" class="w-full text-sm text-secondary">{saveError}</p>
-			<a
-				href={image}
-				target="_blank"
-				rel="noopener noreferrer"
-				class="text-sm text-primary underline underline-offset-4">Открыть оригинал</a
-			>
+			<p role="status" class="w-full text-sm text-secondary">
+				{saveError}
+				<a
+					href={image}
+					target="_blank"
+					rel="noopener noreferrer"
+					class="text-primary underline underline-offset-4">Открыть оригинал</a
+				>
+			</p>
 		{/if}
+		<FavoriteButton {item} />
 		<CopyPhotoLink url={image} />
 		<button
 			type="button"
 			onclick={savePhoto}
 			data-goal-ignore="Скачивание фотографии без формы"
 			disabled={savingPhoto}
-			class="min-h-11 rounded-full bg-primary px-6 py-3 text-sm text-white transition-opacity hover:opacity-80 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent disabled:cursor-wait disabled:opacity-60"
-			>{savingPhoto ? 'Сохранение…' : 'Сохранить'}</button
+			aria-label={savingPhoto ? 'Скачивание фото…' : 'Скачать фото'}
+			title="Скачать фото"
+			class="flex size-11 shrink-0 items-center justify-center rounded-full border border-border-light text-primary transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent enabled:hover:bg-primary enabled:hover:text-on-dark disabled:cursor-wait disabled:opacity-60"
 		>
+			<svg
+				class="size-5"
+				viewBox="0 0 24 24"
+				fill="none"
+				stroke="currentColor"
+				stroke-width="2"
+				stroke-linecap="round"
+				stroke-linejoin="round"
+				aria-hidden="true"
+			>
+				<path d="M12 3v12m0 0 4-4m-4 4-4-4M4 17v3a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-3" />
+			</svg>
+		</button>
 	</div>
 </dialog>

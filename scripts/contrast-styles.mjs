@@ -84,6 +84,7 @@ for (const [surface, name] of [
 ])
 	contexts[surface] = denseSurface(name);
 const actionSelectors = [];
+let primaryActionSelector = '';
 let css = `/* Generated selectors for the shared surface contrast contract.\n   Values belong to design-systems/*.css and siteAppearance; selectors preserve legacy markup. */\n\n${root} {\n${declarations('surface')}\n}\n`;
 for (const [surface, selectors] of Object.entries(contexts)) {
 	const selector = `:where(${selectors}, [data-ds-surface="${surface}"]):not(:is(button, a, [role="button"]))`;
@@ -235,6 +236,7 @@ for (const seed of seeds) {
 		`[class*=" from-${n}-"]`
 	]);
 	const selector = `:is(button, a, [role="button"]):is(${fills.join(', ')})${seed === 'accent' ? ', .ds-action' : seed === 'primary' ? ', .ds-action-primary' : ''}`;
+	if (seed === 'primary') primaryActionSelector = selector;
 	actionSelectors.push(selector);
 	css += `\n${within(selector)} {\n\t--ds-control-fill: var(--ds-c-${seed}-fill);\n\t--ds-control-hover: var(--ds-c-${seed}-hover);\n\t--ds-control-active: var(--ds-c-${seed}-active);\n\t--ds-control-on: var(--ds-c-${seed}-on);\n\t--ds-control-on-hover: var(--ds-c-${seed}-on-hover);\n\t--ds-control-on-active: var(--ds-c-${seed}-on-active);\n\t--ds-control-focus: var(--ds-c-${seed}-text);\n}\n`;
 }
@@ -379,6 +381,16 @@ for (const [surface, selectors] of Object.entries(contexts)) {
 			: SURFACES[surface];
 		css += `${within(`${direct}, ${group}`)} {${declarations(surface)}\nbackground-color: ${background} !important; color: var(--ds-copy) !important;}\n`;
 	}
+}
+// Promo-2 authors light-surface CTA buttons with bg-primary / ds-action-primary so the
+// default Base system keeps neutral charcoal buttons instead of warm gold. When an owner
+// enables siteAppearance, the live preview button uses accentColor (--ds-c-accent-*),
+// so Promo-2 primary buttons must follow that same accent action role.
+if (primaryActionSelector) {
+	const promo2PrimaryButtons = `[data-site-template="2"][data-site-appearance] :is(${primaryActionSelector}):not(:where([data-ds-contrast-ignore], [data-ds-contrast-ignore] *))`;
+	css += `\n${promo2PrimaryButtons} {\n\t--ds-control-fill: var(--ds-c-accent-fill);\n\t--ds-control-hover: var(--ds-c-accent-hover);\n\t--ds-control-active: var(--ds-c-accent-active);\n\t--ds-control-on: var(--ds-c-accent-on);\n\t--ds-control-on-hover: var(--ds-c-accent-on-hover);\n\t--ds-control-on-active: var(--ds-c-accent-on-active);\n\t--ds-control-focus: var(--ds-c-accent-text);\n}\n`;
+	css += `${promo2PrimaryButtons}:is(:hover, :focus-visible):not(:disabled) {\n\tbackground-color: var(--ds-control-hover) !important;\n\tborder-color: var(--ds-control-hover) !important;\n\tcolor: var(--ds-control-on-hover) !important;\n\t${foregroundDeclarations('var(--ds-control-on-hover)')}\n}\n`;
+	css += `${promo2PrimaryButtons}:active:not(:disabled) {\n\tbackground-color: var(--ds-control-active) !important;\n\tborder-color: var(--ds-control-active) !important;\n\tcolor: var(--ds-control-on-active) !important;\n\t${foregroundDeclarations('var(--ds-control-on-active)')}\n}\n`;
 }
 // Promo-1 badges and buttons that use light copy need a darker shade of their own accent.
 for (const [name, seed] of [

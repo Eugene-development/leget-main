@@ -188,6 +188,19 @@
 			linear-gradient(to top, color-mix(in srgb, var(--p1-surface) 20%, transparent), transparent);
 	}
 
+	.hero-glass::before {
+		content: '';
+		position: absolute;
+		inset: 6px;
+		border-radius: calc(1rem - 6px);
+		border: 1px solid rgb(255 255 255 / 72%);
+		pointer-events: none;
+	}
+
+	[data-p1-theme='dark'] .hero-glass::before {
+		border-color: rgb(255 255 255 / 22%);
+	}
+
 	@media (prefers-reduced-transparency: reduce) {
 		.hero-glass {
 			background: var(--p1-surface);

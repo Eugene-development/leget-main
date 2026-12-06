@@ -129,11 +129,8 @@
 					style="animation-delay: {0.1 + i * 0.1}s"
 				>
 					<div
-						class="relative mb-6 flex aspect-[4/3] items-center justify-center overflow-hidden rounded-2xl bg-[#F0F0F0] transition-all duration-500 group-hover:bg-[#E5E5E5]"
+						class="relative mb-6 flex aspect-[4/3] items-center justify-center overflow-hidden rounded-2xl"
 					>
-						<div
-							class="absolute inset-x-0 bottom-0 h-1/2 bg-gradient-to-t from-primary/10 to-transparent"
-						></div>
 						<ImageFallback
 							imagePath={['types', i, 'image']}
 							imageDefaults={{ types }}

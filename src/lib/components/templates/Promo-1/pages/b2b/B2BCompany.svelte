@@ -1,4 +1,5 @@
 <script lang="ts">
+	// Артикул: 1.44.1.1 — см. docs/architecture/component-articles-map.md
 	import type { CompanyDetail } from '$lib/partners/types';
 	import CompanyLogo from '$lib/partners/CompanyLogo.svelte';
 	import OtzovikAd from './OtzovikAd.svelte';

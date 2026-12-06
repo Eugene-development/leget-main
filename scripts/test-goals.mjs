@@ -17,6 +17,10 @@ const { outputText } = ts.transpileModule(source, {
 const { installGoalTracking, templateGoalName } = await import(
 	`data:text/javascript;base64,${Buffer.from(outputText).toString('base64')}`
 );
+const behaviorSource = readFileSync(
+	new URL('../src/lib/yandex-direct/promo2-behavior.ts', import.meta.url),
+	'utf8'
+);
 const goalDefinitionsSource = readFileSync(
 	new URL('../src/lib/yandex-direct/goals.ts', import.meta.url),
 	'utf8'
@@ -25,6 +29,7 @@ const goalDefinitionsSource = readFileSync(
 		"import buttons from './button-goals.json';",
 		`const buttons = ${JSON.stringify(registry)};`
 	)
+	.replace(/import \{[^}]+\} from '\.\/promo2-behavior';/, behaviorSource)
 	.replace(
 		"import { templateGoalName } from './tracking';",
 		`const templateGoalName = ${templateGoalName};`
@@ -226,4 +231,38 @@ for (const goal of registry.filter(
 	assert.deepEqual(goal.templates, ['Promo-2']);
 	assert.ok(goal.locations.length > 0, `${goal.id}: missing callers`);
 	assert.ok(goal.locations.every((location) => location.template === 'Promo-2'));
+}
+
+const behavior = (template, domain) =>
+	goalsForTemplate(template, domain).filter((goal) => goal.steps);
+assert.equal(behavior('Promo-2', 'other.test').length, 0);
+assert.equal(behavior('Promo-1', 'mebelzov.com').length, 0);
+const zov = behavior('Promo-2', 'mebelzov.com');
+assert.deepEqual(
+	zov.map((goal) => goal.pages[0].path),
+	['/', '/kitchens', '/wardrobes', '/kitchens', '/wardrobes']
+);
+for (const goal of zov) {
+	const path = goal.pages[0].path;
+	const re = new RegExp(goal.steps[0].value);
+	assert.ok(re.test(`https://www.mebelzov.com${path}?yclid=42&utm_source=direct`));
+	assert.ok(!re.test(`https://mebelzov.com${path === '/' ? '/kitchens' : path + '/child'}`));
+	assert.ok(!re.test(`https://mebelzov.com.evil.test${path}`));
+	assert.deepEqual(
+		goal.steps.map((step) => step.type),
+		goal.id.endsWith('_gallery')
+			? ['regexp', 'action', 'action', 'action']
+			: ['regexp', 'action', 'action']
+	);
+}
+for (const [prefix, path] of [
+	['kitchens', '/kitchens'],
+	['wardrobes', '/wardrobes']
+]) {
+	const goal = zov.find((entry) => entry.id === `promo_2_zov_${prefix}_gallery`);
+	assert.equal(goal.pages[0].path, path);
+	assert.deepEqual(
+		goal.steps.slice(1).map((step) => step.value),
+		['reached', 'scrolled', 'photo'].map((step) => `${goal.id}_${step}`)
+	);
 }

@@ -6,6 +6,7 @@
 	import RichText from '$lib/components/RichText.svelte';
 	import { saveComponentData, type EditContext } from '$lib/utils/page-edit';
 	import { publicMediaUrl } from '$lib/utils/public-media';
+	import ImageFallback from '$lib/components/ImageFallback.svelte';
 	import FavoriteButton from '../../favorites/FavoriteButton.svelte';
 	import Heart from '../../favorites/Heart.svelte';
 	import { readFavorites, subscribeFavorites, type FavoriteVariant } from '../../favorites/storage';
@@ -182,7 +183,7 @@
 			<div class="mt-10 grid gap-x-8 gap-y-12 md:grid-cols-2 xl:grid-cols-4">
 				{#each visibleItems as item (item.id)}
 					<article>
-						<div class="relative aspect-[4/3] overflow-hidden rounded-sm bg-surface-muted">
+						<div class="relative aspect-[4/3] overflow-hidden rounded-sm">
 							<button
 								type="button"
 								onclick={() => {
@@ -195,8 +196,9 @@
 								aria-label={`Открыть фото: ${item.title}`}
 								class="block h-full w-full cursor-zoom-in focus-visible:outline-2 focus-visible:-outline-offset-4 focus-visible:outline-accent"
 							>
-								<img
-									src={publicMediaUrl(item.image)}
+								<ImageFallback
+									src={item.image}
+									imageRole="preview"
 									alt={item.title}
 									loading="lazy"
 									class="h-full w-full object-cover"

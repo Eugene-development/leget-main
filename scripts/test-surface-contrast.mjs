@@ -287,3 +287,31 @@ test('quiet controls propagate their foreground without adding a border', () => 
 			);
 	}
 });
+
+test('Promo-2 primary buttons follow the owner accent color when siteAppearance is enabled', () => {
+	const css = readFileSync(
+		new URL('../src/lib/styles/surface-contrast.css', import.meta.url),
+		'utf8'
+	);
+	const rules = [...css.matchAll(/([^{}]+)\{([^{}]+)\}/g)];
+	const promo2Rules = rules.filter(
+		([, selector]) =>
+			selector.includes("[data-site-template='2'][data-site-appearance]") &&
+			selector.includes('.bg-primary') &&
+			selector.includes('.ds-action-primary')
+	);
+	const base = promo2Rules.find(
+		([, selector]) => !selector.includes(':hover') && !selector.includes(':active')
+	);
+	const hover = promo2Rules.find(([, selector]) => selector.includes(':hover'));
+	const active = promo2Rules.find(([, selector]) => selector.includes(':active'));
+	assert.ok(base && hover && active, 'missing Promo-2 siteAppearance primary button rules');
+	assert.ok(base[2].includes('--ds-control-fill: var(--ds-c-accent-fill)'));
+	assert.ok(base[2].includes('--ds-control-hover: var(--ds-c-accent-hover)'));
+	assert.ok(base[2].includes('--ds-control-active: var(--ds-c-accent-active)'));
+	assert.ok(base[2].includes('--ds-control-on: var(--ds-c-accent-on)'));
+	assert.ok(hover[2].includes('background-color: var(--ds-control-hover) !important'));
+	assert.ok(hover[2].includes('color: var(--ds-control-on-hover) !important'));
+	assert.ok(active[2].includes('background-color: var(--ds-control-active) !important'));
+	assert.ok(active[2].includes('color: var(--ds-control-on-active) !important'));
+});

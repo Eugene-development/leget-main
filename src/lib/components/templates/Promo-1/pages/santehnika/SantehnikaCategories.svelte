@@ -35,7 +35,7 @@
 
 	<div class="grid gap-6 sm:grid-cols-2">
 		{#each items as item}
-			<div class="p1-card-copy group relative overflow-hidden rounded-2xl bg-ink-100">
+			<div class="p1-card-copy group relative overflow-hidden rounded-2xl">
 				<ImageFallback
 					imagePath={['items', items.indexOf(item), 'image']}
 					imageDefaults={{ items }}
