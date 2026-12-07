@@ -1,5 +1,3 @@
-import type { CompoundGoalStep } from '$lib/yandex-direct/goals';
-
 /** Management API. Never return upstream bodies: they can contain account information. */
 export class MetrikaError extends Error {
 	constructor(
@@ -19,20 +17,15 @@ export interface MetrikaCounter {
 	mirrors?: string[];
 	mirrors2?: { site?: string }[];
 }
-type MetrikaCondition = { type: string; url: string };
-type MetrikaStep = { name: string; type: string; conditions: MetrikaCondition[] };
-
 export interface MetrikaGoal {
 	id: number;
 	name: string;
 	type: string;
 	status?: string;
-	conditions?: MetrikaCondition[];
-	steps?: MetrikaStep[];
+	conditions?: { type: string; url: string }[];
 }
 export interface PublishableGoal {
 	eventName: string;
-	steps?: CompoundGoalStep[];
 	name: string;
 }
 export type GoalRemoteState = { state: 'created' | 'missing' | 'conflict'; id?: number };
@@ -65,48 +58,20 @@ export function remoteGoalState(
 	definition: PublishableGoal
 ): GoalRemoteState {
 	const active = goals.filter((goal) => goal.status?.toLowerCase() !== 'deleted');
-	const expected = goalPayload(definition);
-	function matches(conditions: MetrikaCondition[] | undefined, condition: MetrikaCondition) {
-		return (
-			conditions?.length === 1 &&
-			conditions[0].type === condition.type &&
-			conditions[0].url === condition.url
-		);
-	}
-	const exact = active.find((goal) => {
-		if (goal.type !== expected.type) return false;
-		if (expected.type === 'action') return matches(goal.conditions, expected.conditions[0]);
-		return (
-			goal.steps?.length === expected.steps.length &&
-			expected.steps.every(
-				(step, index) =>
-					goal.steps?.[index]?.type === step.type &&
-					matches(goal.steps[index].conditions, step.conditions[0])
-			)
-		);
-	});
+	const exact = active.find(
+		(goal) =>
+			goal.type === 'action' &&
+			goal.conditions?.length === 1 &&
+			goal.conditions[0].type === 'exact' &&
+			goal.conditions[0].url === definition.eventName
+	);
 	if (exact) return { state: 'created', id: exact.id };
 	const conflict = active.find(
 		(goal) =>
 			goal.name === definition.name ||
-			(expected.type === 'action' &&
-				goal.conditions?.some((condition) => condition.url === definition.eventName))
+			goal.conditions?.some((condition) => condition.url === definition.eventName)
 	);
 	return conflict ? { state: 'conflict', id: conflict.id } : { state: 'missing' };
-}
-function goalPayload({ name, eventName, steps }: PublishableGoal) {
-	if (steps) {
-		return {
-			name,
-			type: 'step' as const,
-			steps: steps.map((step) => ({
-				name: step.name,
-				type: 'url',
-				conditions: [{ type: step.type, url: step.value }]
-			}))
-		};
-	}
-	return { name, type: 'action' as const, conditions: [{ type: 'exact', url: eventName }] };
 }
 
 export function validCounterId(value: unknown): value is string {
@@ -122,22 +87,34 @@ export class MetrikaApi {
 		private token: string,
 		private request: typeof fetch = fetch
 	) {}
+	async verifyClient(clientId: string) {
+		const profile = await this.call('profile');
+		if (profile.client_id !== clientId)
+			throw new MetrikaError(
+				400,
+				'Токен выдан другому приложению. Получите новый по ссылке для этого Client ID.'
+			);
+	}
 	private async call(path: string, body?: unknown): Promise<Record<string, unknown>> {
-		if (!this.token.trim())
-			throw new MetrikaError(503, 'Токен Метрики ещё не настроен на сервере.');
+		if (!this.token.trim()) throw new MetrikaError(503, 'Укажите OAuth-токен Метрики.');
 		let response: Response;
 		try {
-			response = await this.request(`https://api-metrika.yandex.net/management/v1/${path}`, {
-				method: body ? 'POST' : 'GET',
-				redirect: 'error',
-				signal: AbortSignal.timeout(12000),
-				headers: {
-					Authorization: `OAuth ${this.token.trim()}`,
-					Accept: 'application/json',
-					...(body ? { 'Content-Type': 'application/json' } : {})
-				},
-				...(body ? { body: JSON.stringify(body) } : {})
-			});
+			response = await this.request(
+				path === 'profile'
+					? 'https://login.yandex.ru/info?format=json'
+					: `https://api-metrika.yandex.net/management/v1/${path}`,
+				{
+					method: body ? 'POST' : 'GET',
+					redirect: 'error',
+					signal: AbortSignal.timeout(12000),
+					headers: {
+						Authorization: `OAuth ${this.token.trim()}`,
+						Accept: 'application/json',
+						...(body ? { 'Content-Type': 'application/json' } : {})
+					},
+					...(body ? { body: JSON.stringify(body) } : {})
+				}
+			);
 		} catch {
 			throw new MetrikaError(
 				502,
@@ -212,7 +189,11 @@ export class MetrikaApi {
 			);
 		try {
 			const result = await this.call(`counter/${id}/goals`, {
-				goal: goalPayload(definition)
+				goal: {
+					name: definition.name,
+					type: 'action',
+					conditions: [{ type: 'exact', url: definition.eventName }]
+				}
 			});
 			const goal = result.goal as MetrikaGoal | undefined;
 			if (

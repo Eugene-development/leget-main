@@ -18,8 +18,6 @@ export const zovScenarios = [
 		articles: ['2.1.1.1', '2.1.5.1'],
 		name: 'ЗОВ — интерес к мебели',
 		id: 'promo_2_zov_furniture',
-		scroll: 'promo_2_zov_furniture_scroll',
-		cta: 'promo_2_zov_furniture_cta',
 		buttons: [
 			'promo_2_pages_home_cta_open',
 			'promo_2_pages_home_hero_showroom_open',
@@ -33,8 +31,6 @@ export const zovScenarios = [
 		articles: ['2.9.1.1', '2.9.5.1'],
 		name: 'ЗОВ — интерес к кухне',
 		id: 'promo_2_zov_kitchens',
-		scroll: 'promo_2_zov_kitchens_scroll',
-		cta: 'promo_2_zov_kitchens_cta',
 		buttons: ['promo_2_pages_kitchens_hero_open', 'promo_2_pages_kitchens_kitchenscta_open'],
 		action: 'Открытие формы заказа проекта кухни или записи в салон'
 	},
@@ -44,8 +40,6 @@ export const zovScenarios = [
 		articles: ['2.10.1.1', '2.10.5.1'],
 		name: 'ЗОВ — интерес к шкафам и гардеробным',
 		id: 'promo_2_zov_wardrobes',
-		scroll: 'promo_2_zov_wardrobes_scroll',
-		cta: 'promo_2_zov_wardrobes_cta',
 		buttons: ['promo_2_pages_wardrobes_hero_open', 'promo_2_pages_wardrobes_wardrobescta_open'],
 		action: 'Открытие формы заказа проекта шкафа или записи в салон'
 	}
@@ -70,17 +64,9 @@ export const zovGalleryScenarios = [
 		name: 'ЗОВ — просмотр галереи шкафов и гардеробных',
 		id: 'promo_2_zov_wardrobes_gallery'
 	}
-].map((scenario) => ({
-	...scenario,
-	reached: `${scenario.id}_reached`,
-	scrolled: `${scenario.id}_scrolled`,
-	photo: `${scenario.id}_photo`
-}));
-
-export const zovStepEvents = [
-	...zovScenarios.flatMap(({ scroll, cta }) => [scroll, cta]),
-	...zovGalleryScenarios.flatMap(({ reached, scrolled, photo }) => [reached, scrolled, photo])
 ];
+
+export const zovBehaviorEvents = [...zovScenarios, ...zovGalleryScenarios].map(({ id }) => id);
 
 const photoListeners = new WeakMap<Document, (event: MouseEvent, rail: HTMLElement) => void>();
 
@@ -107,16 +93,9 @@ export function installZovBehavior(
 	let controller = new AbortController();
 	let key = '';
 	let scrollIntentAt = -Infinity;
-	let scrolled: Promise<boolean> | undefined;
-	let completed = false;
-	let gallery:
-		| {
-				rail: HTMLElement;
-				reached: Promise<boolean>;
-				scrolled?: Promise<boolean>;
-				completed: boolean;
-		  }
-		| undefined;
+	let pageScrolled = false;
+	let gallery: { rail: HTMLElement; scrolled: boolean } | undefined;
+	const completed = new Set<string>();
 	let manualScroll: { rail: HTMLElement; left: number; at: number } | undefined;
 	let startTouch: { rail: HTMLElement; x: number; y: number } | undefined;
 
@@ -125,8 +104,8 @@ export function installZovBehavior(
 		controller = new AbortController();
 		key = '';
 		scrollIntentAt = -Infinity;
-		scrolled = undefined;
-		completed = false;
+		pageScrolled = false;
+		completed.clear();
 		gallery = undefined;
 		manualScroll = undefined;
 		startTouch = undefined;
@@ -136,7 +115,7 @@ export function installZovBehavior(
 		if (!event.isTrusted || doc.visibilityState !== 'visible') return;
 		const context = getContext();
 		const currentKey = context
-			? `${context.counterId}:${context.url.origin}${context.url.pathname}`
+			? `${context.template}:${context.counterId}:${context.url.origin}${context.url.pathname}`
 			: '';
 		if (currentKey !== key) {
 			reset();
@@ -198,12 +177,14 @@ export function installZovBehavior(
 		manualScroll = { rail, left: rail.scrollLeft, at: event.timeStamp };
 	}
 
-	// The engagement API is asynchronous. Keep Metrika's steps in the order of the visit.
-	function trackStep(event: Event, goal: string, previous: Promise<boolean>) {
+	// Only the completed scenario checks the engagement budget and emits a goal.
+	function complete(event: MouseEvent, goal: string) {
+		if (completed.has(goal)) return;
+		completed.add(goal);
 		const signal = controller.signal;
-		return previous.then(
-			(sent) => sent && !signal.aborted && track(event, zovTemplate, goal, signal)
-		);
+		void track(event, zovTemplate, goal, signal).then((sent) => {
+			if (!sent && !signal.aborted) completed.delete(goal);
+		});
 	}
 
 	function scroll(event: Event) {
@@ -222,11 +203,7 @@ export function installZovBehavior(
 				Math.abs(state.rail.scrollLeft - manualScroll.left) <= 1
 			)
 				return;
-			const signal = controller.signal;
-			state.scrolled = trackStep(event, galleryScenario.scrolled, state.reached).then((sent) => {
-				if (!sent && !signal.aborted) state.scrolled = undefined;
-				return sent;
-			});
+			state.scrolled = true;
 			return;
 		}
 
@@ -238,53 +215,26 @@ export function installZovBehavior(
 				const rect = rail.getBoundingClientRect();
 				const visible = Math.min(rect.bottom, root.clientHeight) - Math.max(rect.top, 0);
 				if (rect.height > 0 && visible >= Math.min(rect.height / 4, 120)) {
-					const signal = controller.signal;
-					const reached = track(event, zovTemplate, galleryScenario.reached, signal).then(
-						(sent) => {
-							if (!sent && !signal.aborted) gallery = undefined;
-							return sent;
-						}
-					);
-					gallery = { rail, reached, completed: false };
+					gallery = { rail, scrolled: false };
 				}
 			}
 		}
 
-		const scenario = zovScenarios.find((scenario) => scenario.path === path);
-		if (!scenario || scrolled) return;
+		if (!zovScenarios.some((scenario) => scenario.path === path) || pageScrolled) return;
 		const distance = root.scrollHeight - root.clientHeight;
-		if (distance <= 0 || root.scrollTop / distance < scrollPercent / 100) return;
-
-		const signal = controller.signal;
-		scrolled = track(event, zovTemplate, scenario.scroll, signal).then((sent) => {
-			if (!sent && !signal.aborted) scrolled = undefined;
-			return sent;
-		});
+		pageScrolled = distance > 0 && root.scrollTop / distance >= scrollPercent / 100;
 	}
 
 	function click(event: MouseEvent, goal: string) {
 		const path = current(event);
 		const scenario = zovScenarios.find((scenario) => scenario.path === path);
-		if (!scenario?.buttons.includes(goal) || !scrolled || completed) return;
-		completed = true;
-		const signal = controller.signal;
-		void scrolled
-			.then((sent) => sent && !signal.aborted && track(event, zovTemplate, scenario.cta, signal))
-			.then((sent) => {
-				if (!sent && !signal.aborted) completed = false;
-			});
+		if (pageScrolled && scenario?.buttons.includes(goal)) complete(event, scenario.id);
 	}
 
 	function photo(event: MouseEvent, rail: HTMLElement) {
 		const path = current(event);
 		const scenario = zovGalleryScenarios.find((scenario) => scenario.path === path);
-		const state = gallery;
-		if (!scenario || !state?.scrolled || state.rail !== rail || state.completed) return;
-		state.completed = true;
-		const signal = controller.signal;
-		void trackStep(event, scenario.photo, state.scrolled).then((sent) => {
-			if (!sent && !signal.aborted) state.completed = false;
-		});
+		if (scenario && gallery?.scrolled && gallery.rail === rail) complete(event, scenario.id);
 	}
 
 	const inputEvents = ['wheel', 'touchmove', 'keydown', 'pointerdown'];

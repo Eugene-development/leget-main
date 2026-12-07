@@ -1,5 +1,25 @@
 import { UserError } from './user-error.js';
 
+export const formAcceptedEvent = 'form_accepted';
+const formRejectedEvent = 'form_rejected';
+const formEvents = new EventTarget();
+
+export function onFormAccepted(listener: (formId: string) => void) {
+	function accepted(event: Event) {
+		listener((event as CustomEvent<string>).detail);
+	}
+	formEvents.addEventListener(formAcceptedEvent, accepted);
+	return () => formEvents.removeEventListener(formAcceptedEvent, accepted);
+}
+
+export function onFormRejected(listener: (error: unknown) => void) {
+	function rejected(event: Event) {
+		listener((event as CustomEvent<unknown>).detail);
+	}
+	formEvents.addEventListener(formRejectedEvent, rejected);
+	return () => formEvents.removeEventListener(formRejectedEvent, rejected);
+}
+
 /** One instance per form. A retry keeps its key; a changed payload gets a new key. */
 export type FormResult = {
 	success: true;
@@ -117,11 +137,13 @@ export function createFormSender(formId: string) {
 		}
 		if (state.promise) return state.promise;
 		body.set('submission_key', state.key);
+		const target = endpoint.startsWith('crm-')
+			? `${typeof window !== 'undefined' && window.location.pathname.startsWith('/admin/crm') ? '/admin/crm' : '/crm'}/api/intake/${endpoint === 'crm-offline' ? 'offline' : 'apply'}`
+			: `/forms/${endpoint}`;
+		const canNotify = () =>
+			target.startsWith('/forms/') && currentUrl && window.location.href === currentUrl;
 		state.promise = (async () => {
 			try {
-				const target = endpoint.startsWith('crm-')
-					? `${typeof window !== 'undefined' && window.location.pathname.startsWith('/admin/crm') ? '/admin/crm' : '/crm'}/api/intake/${endpoint === 'crm-offline' ? 'offline' : 'apply'}`
-					: `/forms/${endpoint}`;
 				const response = await fetch(target, {
 					method: 'POST',
 					headers: { Accept: 'application/json' },
@@ -143,7 +165,15 @@ export function createFormSender(formId: string) {
 					throw error;
 				}
 				pending.delete(fingerprint);
+				if (canNotify()) {
+					formEvents.dispatchEvent(new CustomEvent(formAcceptedEvent, { detail: formId }));
+				}
 				return result as FormResult;
+			} catch (error) {
+				if (canNotify()) {
+					formEvents.dispatchEvent(new CustomEvent(formRejectedEvent, { detail: error }));
+				}
+				throw error;
 			} finally {
 				state!.promise = null;
 			}

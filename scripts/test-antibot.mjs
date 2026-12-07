@@ -175,6 +175,13 @@ test('gateway enforces origin/catalog/body bounds and signs only server-owned co
 	const env = { FORM_CONTEXT_SECRET: secret };
 	const sent = [];
 	let backendStatus = 200;
+	const tracking = {
+		templateGoalName: (template, id) => `${template.toLowerCase().replaceAll('-', '_')}_${id}`
+	};
+	const formIds = loadServerModule(
+		new URL('../src/lib/utils/service-order-form-id.ts', import.meta.url),
+		{}
+	);
 	const { POST } = loadServerModule(
 		new URL('../src/routes/antibot/engagement/+server.ts', import.meta.url),
 		{
@@ -182,9 +189,10 @@ test('gateway enforces origin/catalog/body bounds and signs only server-owned co
 			'$app/environment': { dev: false },
 			'@sveltejs/kit': { json: (data, init) => new Response(JSON.stringify(data), init) },
 			'$lib/yandex-direct/button-goals.json': goals,
-			'$lib/yandex-direct/tracking': {
-				templateGoalName: (template, id) => `${template.toLowerCase().replaceAll('-', '_')}_${id}`
-			},
+			'$lib/yandex-direct/tracking': tracking,
+			'./button-goals.json': goals,
+			'./tracking': tracking,
+			'../utils/service-order-form-id': formIds,
 			'node:crypto': crypto,
 			'$lib/server/admin-api': {
 				authApi: async (path, init) => {
@@ -231,6 +239,10 @@ test('gateway enforces origin/catalog/body bounds and signs only server-owned co
 	assert.equal(context.ip, '192.0.2.1');
 	assert.equal(context.phone, undefined);
 	assert.equal(sent[0].path, '/track/engagement');
+	const accepted = { template: 'Promo-2', goal: 'promo_2_form_accepted_modal_estimate' };
+	assert.equal((await POST(event(accepted))).status, 200);
+	assert.equal((await POST(event({ ...accepted, template: 'Promo-1' }))).status, 422);
+	assert.equal((await POST(event({ ...accepted, goal: 'promo_2_form_accepted' }))).status, 422);
 	for (const [status, expected] of [
 		[429, 429],
 		[403, 403],

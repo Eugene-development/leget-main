@@ -6,7 +6,8 @@
 		data
 	}: {
 		data: {
-			metrikaConfigured: boolean;
+			clientId: string;
+			storageError: string;
 			goalsSite: { domain: string; template: string; counterId: string };
 		};
 	} = $props();
@@ -19,16 +20,43 @@
 	let statesLoaded = $state(false);
 	let busy = $state('');
 	let integrationMessage = $state('');
-	let integrationError = $state('');
+	let integrationError = $state(untrack(() => data.storageError));
+	let clientId = $state(untrack(() => data.clientId));
+	let token = $state('');
+	let editing = $state(false);
+	const validClient = $derived(/^[a-z0-9]{32}$/i.test(clientId.trim()));
+	async function changeAccess(operation: 'save' | 'disconnect') {
+		if (busy) return;
+		if (
+			operation === 'disconnect' &&
+			!window.confirm(
+				'Удалить сохранённый доступ к Метрике этого сайта? Счётчик и цели останутся в Яндексе.'
+			)
+		)
+			return;
+		busy = operation;
+		integrationError = '';
+		integrationMessage = '';
+		creationFeedback = false;
+		try {
+			if (operation === 'save')
+				await metrikaRequest(operation, { clientId: clientId.trim(), token: token.trim() });
+			else await metrikaRequest(operation);
+			window.location.reload();
+		} catch (error) {
+			integrationError = notifyError(error, 'Не удалось изменить подключение.');
+			busy = '';
+		} finally {
+			token = '';
+		}
+	}
 	let creationFeedback = $state(false);
 	let cancelled = $state(false);
 	const ownTemplate = $derived(selectedTemplate === data.goalsSite.template);
 	const missingGoals = $derived(
 		goalDefinitions.filter((goal) => remoteStateFor(goal)?.state === 'missing')
 	);
-	const canCreate = $derived(
-		data.metrikaConfigured && !!counterId && ownTemplate && statesLoaded && !busy
-	);
+	const canCreate = $derived(data.clientId && !!counterId && ownTemplate && statesLoaded && !busy);
 
 	async function metrikaRequest(operation: string, extra: Record<string, string> = {}) {
 		const response = await fetch('/goals/metrika', {
@@ -54,6 +82,7 @@
 	async function refreshMetrika() {
 		if (busy) return;
 		busy = 'refresh';
+		remoteStates = {};
 		creationFeedback = false;
 		integrationError = '';
 		integrationMessage = '';
@@ -120,7 +149,7 @@
 		}
 	}
 	onMount(() => {
-		if (data.metrikaConfigured) void refreshMetrika();
+		if (data.clientId) void refreshMetrika();
 		return () => {
 			cancelled = true;
 			copyAttempt++;
@@ -136,6 +165,8 @@
 		type GoalPriority,
 		type GoalType
 	} from '$lib/yandex-direct/goals';
+
+	import { formAcceptedEvent } from '$lib/utils/form-submission';
 
 	type TypeFilter = 'all' | GoalType;
 	type MetrikaStatus = GoalRemoteState['state'] | 'unchecked';
@@ -158,7 +189,8 @@
 	const typeOptions = [
 		{ value: 'all', label: 'Все типы' },
 		{ value: 'click', label: 'Клики по кнопкам' },
-		{ value: 'compound', label: 'Составные цели' }
+		{ value: 'compound', label: 'Составные цели' },
+		{ value: formAcceptedEvent, label: 'Форма отправлена' }
 	] as const satisfies readonly { value: TypeFilter; label: string }[];
 
 	const metrikaStatusLabels = {
@@ -186,7 +218,7 @@
 	}
 
 	function remoteStateFor(goal: GoalDefinition): GoalRemoteState | undefined {
-		return ownTemplate && data.metrikaConfigured && counterId && goal.status === 'implemented'
+		return ownTemplate && data.clientId && counterId && goal.status === 'implemented'
 			? remoteStates[goal.eventName]
 			: undefined;
 	}
@@ -222,7 +254,7 @@
 				goal.eventName,
 				goal.buttonLabel ?? '',
 				goal.selector ?? '',
-				...(goal.steps?.flatMap((step) => [step.name, step.value]) ?? []),
+				...(goal.dependsOn ?? []),
 				...goal.pages.flatMap((page) => [
 					page.label,
 					page.scope === 'sitewide' ? 'весь сайт все страницы' : page.path,
@@ -236,6 +268,9 @@
 	});
 
 	const clickGoals = $derived(filteredGoals.filter((goal) => goal.type === 'click'));
+	const acceptedFormGoals = $derived(
+		filteredGoals.filter((goal) => goal.type === formAcceptedEvent)
+	);
 	const compoundGoals = $derived(filteredGoals.filter((goal) => goal.type === 'compound'));
 	const activeFilterCount = $derived(
 		(typeFilter === 'all' ? 0 : 1) +
@@ -324,8 +359,8 @@
 					</p>
 				</div>
 				<span class="status bg-surface-card">
-					{#if !data.metrikaConfigured}
-						Интеграция не настроена
+					{#if !data.clientId}
+						Метрика не подключена
 					{:else if counterId}
 						Счётчик № {counterId}
 					{:else}
@@ -334,7 +369,110 @@
 				</span>
 			</div>
 
-			{#if data.metrikaConfigured}
+			{#if data.clientId}
+				<div class="flex flex-wrap gap-2">
+					<button
+						class="action"
+						type="button"
+						disabled={!!busy}
+						data-goal-ignore="Настройка доступа владельца"
+						onclick={() => {
+							editing = !editing;
+							token = '';
+							clientId = data.clientId;
+							integrationError = '';
+						}}>{editing ? 'Отменить изменение' : 'Изменить подключение'}</button
+					>
+					<button
+						class="action"
+						type="button"
+						disabled={!!busy}
+						data-goal-ignore="Удаление доступа владельца"
+						onclick={() => changeAccess('disconnect')}>Отключить доступ</button
+					>
+				</div>
+			{/if}
+			{#if !data.clientId || editing}
+				<div class="grid gap-4 text-sm leading-relaxed lg:grid-cols-2">
+					<div class="panel space-y-3 bg-surface-card p-4">
+						<h3 class="text-lg">1. Получите Client ID</h3>
+						<p>
+							Войдите в <a
+								class="font-semibold underline"
+								href="https://oauth.yandex.ru/"
+								target="_blank"
+								rel="noopener noreferrer">Яндекс OAuth</a
+							>
+							под аккаунтом с правом редактирования счётчика
+							<strong>{data.goalsSite.domain}</strong>.
+						</p>
+						<p>
+							Откройте своё приложение или нажмите «Создать приложение» и выберите «Для доступа к
+							API или отладки». Укажите название и почту, добавьте права <code>metrika:read</code> и
+							<code>metrika:write</code>. Сохраните приложение.
+						</p>
+						<p>
+							Скопируйте Client ID из карточки приложения. Client Secret для подключения не нужен.
+						</p>
+						<label class="block"
+							><span class="field-label">Client ID</span><input
+								class="field"
+								bind:value={clientId}
+								autocomplete="off"
+								spellcheck="false"
+								disabled={!!busy}
+								placeholder="Идентификатор приложения Яндекса"
+							/></label
+						>
+						{#if clientId.trim() && !validClient}<p role="alert">
+								Проверьте Client ID. В нём 32 латинские буквы и цифры.
+							</p>{/if}
+					</div>
+					<div class="panel space-y-3 bg-surface-card p-4">
+						<h3 class="text-lg">2. Получите OAuth-токен</h3>
+						{#if validClient}
+							<a
+								class="font-semibold underline"
+								href={`https://oauth.yandex.ru/authorize?response_type=token&client_id=${clientId.trim()}`}
+								target="_blank"
+								rel="noopener noreferrer">Получить токен в Яндексе ↗</a
+							>
+						{:else}
+							<p>После ввода Client ID здесь появится ссылка на получение токена.</p>
+						{/if}
+						<p>
+							Откройте ссылку, подтвердите доступ к Метрике и скопируйте выданный токен. Вернитесь
+							на эту страницу и вставьте его ниже.
+						</p>
+						<label class="block"
+							><span class="field-label">OAuth-токен</span><input
+								class="field ym-disable-keys"
+								type="password"
+								autocomplete="off"
+								disabled={!validClient || !!busy}
+								bind:value={token}
+								placeholder="Вставьте токен из Яндекса"
+							/></label
+						>
+						<button
+							class="action action-primary"
+							type="button"
+							disabled={!validClient || !token.trim() || !!busy}
+							data-goal-ignore="Проверка доступа владельца к Метрике"
+							onclick={() => changeAccess('save')}
+							>{busy === 'save' ? 'Проверяем доступ…' : 'Проверить и сохранить'}</button
+						>
+						<p>
+							Токен хранится в зашифрованном виде для этого сайта. После сохранения страница
+							обновится.
+						</p>
+					</div>
+				</div>
+				<p class="text-sm">
+					<strong>3. Проверьте цели.</strong> Если счётчик уже выбран, статусы загрузятся автоматически.
+					Иначе выберите счётчик и нажмите «Подключить счётчик».
+				</p>
+			{:else}
 				<div class="grid gap-3 sm:flex sm:flex-wrap sm:items-end">
 					<div class="min-w-0 sm:max-w-lg sm:flex-1 sm:basis-64">
 						<label for="metrika-counter" class="field-label">Доступные счётчики домена</label>
@@ -377,11 +515,6 @@
 						зеркала счётчика в Метрике.
 					</p>
 				{/if}
-			{:else}
-				<p class="max-w-[72ch] text-sm leading-relaxed text-text-secondary">
-					Для подключения нужен серверный токен Метрики. Цели можно добавить вручную по условиям из
-					карточек.
-				</p>
 			{/if}
 			{#if !creationFeedback}
 				{@render integrationFeedback()}
@@ -491,7 +624,7 @@
 							Показано {filteredGoals.length} из {goalDefinitions.length}
 						</p>
 					</div>
-					{#if data.metrikaConfigured && ownTemplate}
+					{#if data.clientId && ownTemplate}
 						<div class="flex flex-wrap items-center gap-2">
 							<button
 								type="button"
@@ -516,7 +649,7 @@
 						</div>
 					{/if}
 				</div>
-				{#if data.metrikaConfigured && !ownTemplate}
+				{#if data.clientId && !ownTemplate}
 					<p class="counter panel mb-4 px-4 py-3 text-sm text-text-secondary">
 						Для счётчика этого сайта доступны цели шаблона {data.goalsSite.template}.
 					</p>
@@ -545,6 +678,9 @@
 					</div>
 				{:else}
 					<div class="space-y-6">
+						{#if acceptedFormGoals.length > 0}
+							{@render goalGroup(formAcceptedEvent, 'Отправка форм', acceptedFormGoals)}
+						{/if}
 						{#if compoundGoals.length > 0}
 							{@render goalGroup('compound', 'Составные цели', compoundGoals)}
 						{/if}
@@ -564,7 +700,7 @@
 	</p>
 	{#if integrationError}
 		<p class="error panel px-4 py-3 text-sm" role="alert">
-			{integrationError} Нажмите «Обновить статусы» перед повтором.
+			{integrationError}
 		</p>
 	{/if}
 {/snippet}
@@ -606,8 +742,14 @@
 				</span>
 			</span>
 			{#if goal.status === 'implemented'}
-				<span class="goal-status status" data-state={metrikaStatus}>
-					{metrikaStatusLabels[metrikaStatus]}
+				<span
+					class="goal-status status"
+					data-state={metrikaStatus}
+					title={metrikaStatusLabels[metrikaStatus]}
+				>
+					<span aria-hidden="true">Статус</span>
+					<span class="goal-status-indicator" aria-hidden="true"></span>
+					<span class="sr-only">{metrikaStatusLabels[metrikaStatus]}</span>
 				</span>
 			{/if}
 			{@render chevron('goal-chevron size-5 text-text-secondary group-open/row:rotate-180')}
@@ -624,11 +766,11 @@
 					<p class="field-label">Условие срабатывания</p>
 					<p class="text-sm leading-relaxed">{goal.condition}</p>
 					{#if goal.dependsOn}
-						<ul class="mt-2 list-disc space-y-1 pl-5 text-sm text-text-secondary">
-							{#each goal.dependsOn as dependency}
+						<ol class="mt-2 list-decimal space-y-1 pl-5 text-sm text-text-secondary">
+							{#each goal.dependsOn as dependency (dependency)}
 								<li>{dependency}</li>
 							{/each}
-						</ul>
+						</ol>
 					{/if}
 				</div>
 				{#if goal.description}
@@ -677,27 +819,10 @@
 			</div>
 
 			<div class="min-w-0">
-				{#if goal.steps}
-					<p class="field-label">Шаги составной цели в Метрике</p>
-					<ol class="list-decimal space-y-3 pl-5 text-sm">
-						{#each goal.steps as step (step.value)}
-							<li>
-								<p>{step.name}</p>
-								<p class="text-text-secondary">
-									{step.type === 'regexp'
-										? 'URL: регулярное выражение'
-										: 'Событие: идентификатор цели'}
-								</p>
-								<code class="event-box block px-3 py-2 wrap-anywhere select-all">{step.value}</code>
-							</li>
-						{/each}
-					</ol>
-				{:else}
-					<p class="field-label">Идентификатор события</p>
-					<code class="event-box block px-3 py-2 text-sm leading-relaxed wrap-anywhere select-all">
-						{goal.eventName}
-					</code>
-				{/if}
+				<p class="field-label">Идентификатор события</p>
+				<code class="event-box block px-3 py-2 text-sm leading-relaxed wrap-anywhere select-all">
+					{goal.eventName}
+				</code>
 
 				<dl
 					class="mt-3 grid grid-cols-[auto_minmax(0,1fr)] gap-x-3 gap-y-1.5 text-sm wrap-anywhere"
@@ -714,17 +839,17 @@
 					<dd>{priorityLabel(goal.priority)}</dd>
 					<dt class="text-text-secondary">Отправка</dt>
 					<dd>
-						{#if goal.steps}
-							Просмотр страницы и события reachGoal при настроенном счётчике
+						{#if goal.status === 'draft'}
+							Не подключена
+						{:else if goal.type === 'compound'}
+							Одно целевое событие после выполнения всех шагов
 						{:else}
-							{goal.status === 'implemented'
-								? 'reachGoal при настроенном счётчике'
-								: 'Не подключена'}
+							reachGoal при настроенном счётчике
 						{/if}
 					</dd>
 				</dl>
 
-				{#if goal.status === 'implemented' && ownTemplate && data.metrikaConfigured}
+				{#if goal.status === 'implemented' && ownTemplate && data.clientId}
 					{#if remote?.state === 'missing'}
 						<button
 							type="button"
@@ -748,9 +873,9 @@
 			</div>
 		</div>
 	</details>
-	<div class="copy-actions absolute top-3.5 grid gap-2">
-		{#if !goal.steps}{@render copyButton(goal, 'eventName')}{/if}
+	<div class="copy-actions absolute top-3.5 grid">
 		{@render copyButton(goal, 'name')}
+		{@render copyButton(goal, 'eventName')}
 	</div>
 {/snippet}
 
@@ -927,7 +1052,12 @@
 	.goal-group {
 		background: var(--color-surface-card);
 		--goal-row-inset: 1rem;
-		--goal-copy-width: 8.5rem;
+		--goal-name-button-width: 5.25rem;
+		--goal-id-button-width: 2.75rem;
+		--goal-copy-gap: 0.5rem;
+		--goal-copy-width: calc(
+			var(--goal-name-button-width) + var(--goal-id-button-width) + var(--goal-copy-gap)
+		);
 		--group-color: var(--color-cat-9-500);
 		--group-fill: color-mix(in srgb, var(--group-color) 14%, var(--color-surface-card));
 		--detail-fill: color-mix(in srgb, var(--group-color) 5%, var(--color-surface-card));
@@ -972,6 +1102,31 @@
 	.goal-status {
 		grid-area: status;
 		justify-self: start;
+		gap: 0.375rem;
+	}
+
+	.goal-status-indicator {
+		width: 0.625rem;
+		height: 0.625rem;
+		border: 2px solid currentColor;
+		border-radius: 50%;
+		color: var(--color-text-secondary);
+	}
+
+	.goal-status[data-state='created'] .goal-status-indicator {
+		color: var(--color-cat-2-500);
+		background: currentColor;
+	}
+
+	.goal-status[data-state='missing'] .goal-status-indicator {
+		color: var(--color-link-500);
+		border-style: dashed;
+	}
+
+	.goal-status[data-state='conflict'] .goal-status-indicator {
+		color: var(--color-cat-6-500);
+		border-radius: 2px;
+		background: currentColor;
 	}
 
 	.goal-chevron {
@@ -981,11 +1136,13 @@
 	.copy-actions {
 		right: calc(var(--goal-row-inset) + 2rem);
 		width: var(--goal-copy-width);
-		grid-template-columns: 2.75rem minmax(0, 1fr);
+		grid-template-columns: var(--goal-name-button-width) var(--goal-id-button-width);
+		gap: var(--goal-copy-gap);
 	}
 
 	.copy-action {
-		padding: 0;
+		padding: 0 0.5rem;
+		white-space: nowrap;
 	}
 
 	.status {

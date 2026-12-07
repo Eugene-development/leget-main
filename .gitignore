@@ -27,3 +27,4 @@ vite.config.ts.timestamp-*
 cert/
 # Public page recovery snapshots are runtime data.
 .cache/public-pages/
+.cache/metrika/

@@ -1,4 +1,4 @@
-import { env } from '$env/dynamic/private';
+import { credentialsFor } from '$lib/server/metrika-credentials';
 import { isHttpError, json } from '@sveltejs/kit';
 import { requireGoalsSite, siteTemplate } from '$lib/server/goals-access';
 import { MetrikaApi, MetrikaError, remoteGoalState, validCounterId } from '$lib/server/metrika-api';
@@ -28,8 +28,7 @@ export const POST: RequestHandler = async ({ request, url, cookies, getClientAdd
 		limit(`ip:${getClientAddress()}`);
 		const { site, client, counterId } = await requireGoalsSite(cookies, url.hostname);
 		limit(`site:${site.id}`);
-		if (!env.YANDEX_METRIKA_OAUTH_TOKEN?.trim())
-			throw new MetrikaError(503, 'Токен Метрики ещё не настроен на сервере.');
+		const store = credentialsFor(site);
 		const raw = await request.text();
 		if (raw.length > 2048) throw new MetrikaError(400, 'Слишком большой запрос.');
 		let input: Record<string, unknown>;
@@ -38,9 +37,36 @@ export const POST: RequestHandler = async ({ request, url, cookies, getClientAdd
 		} catch {
 			throw new MetrikaError(400, 'Некорректный запрос.');
 		}
-		if (!input || !['status', 'connect', 'create'].includes(String(input.operation)))
+		if (
+			!input ||
+			typeof input.operation !== 'string' ||
+			!['status', 'connect', 'create', 'save', 'disconnect'].includes(input.operation)
+		)
 			throw new MetrikaError(400, 'Неизвестная операция.');
-		const api = new MetrikaApi(env.YANDEX_METRIKA_OAUTH_TOKEN);
+		if (input.operation === 'disconnect') {
+			await store.remove();
+			return json({ disconnected: true }, { headers });
+		}
+		if (input.operation === 'save') {
+			const { clientId, token } = input;
+			if (typeof clientId !== 'string' || !/^[a-z0-9]{32}$/i.test(clientId))
+				throw new MetrikaError(400, 'Скопируйте Client ID из карточки приложения Яндекса.');
+			if (typeof token !== 'string' || !/^[A-Za-z0-9._~-]{16,1024}$/.test(token))
+				throw new MetrikaError(400, 'Вставьте OAuth-токен целиком, без пробелов.');
+			const candidate = new MetrikaApi(token);
+			await candidate.verifyClient(clientId);
+			const counters = await candidate.counters(site.domain);
+			if (!counters.length)
+				throw new MetrikaError(
+					403,
+					'Проверьте аккаунт, права редактирования и домен в настройках счётчика. Подходящих счётчиков нет.'
+				);
+			await store.save({ clientId, token });
+			return json({ clientId }, { headers });
+		}
+		const credentials = await store.read();
+		if (!credentials) throw new MetrikaError(409, 'Подключите Яндекс Метрику на странице целей.');
+		const api = new MetrikaApi(credentials.token);
 		const definitions = goalsForTemplate(siteTemplate(site), site.domain).filter(
 			(goal) => goal.status === 'implemented'
 		);

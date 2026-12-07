@@ -1,7 +1,10 @@
 <script lang="ts">
 	import { onMount } from 'svelte';
+	import { page } from '$app/state';
 	import { Toaster, toast as ding } from '@yusufceng1z/ding-svelte';
-	import { notifyError } from '$lib/utils/notify-error';
+	import { toast } from '$lib/stores/toast.svelte';
+	import { onFormAccepted, onFormRejected } from '$lib/utils/form-submission';
+	import { notifyError, notifyFormError } from '$lib/utils/notify-error';
 
 	let host: HTMLDivElement;
 
@@ -19,11 +22,18 @@
 		}
 
 		const unsubscribe = ding.subscribe(placeToaster);
+		const unsubscribeFormAccepted = onFormAccepted(() => toast.success('Заявка принята'));
+		const unsubscribeFormRejected = onFormRejected((error) => {
+			const { pageData, site } = page.data;
+			notifyFormError(error, (pageData?.site ?? site)?.header?.data?.phone);
+		});
 		document.addEventListener('toggle', placeToaster, true);
 		document.addEventListener('close', placeToaster, true);
 		placeToaster();
 
 		return () => {
+			unsubscribeFormAccepted();
+			unsubscribeFormRejected();
 			unsubscribe();
 			document.removeEventListener('toggle', placeToaster, true);
 			document.removeEventListener('close', placeToaster, true);

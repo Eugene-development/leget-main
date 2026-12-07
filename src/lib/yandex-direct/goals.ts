@@ -1,4 +1,6 @@
 import buttons from './button-goals.json';
+import { formAcceptedEvent } from '../utils/form-submission';
+import { formGoals } from './form-goals';
 import { templateGoalName } from './tracking';
 import {
 	isZovDomain,
@@ -8,7 +10,7 @@ import {
 	zovTemplate
 } from './promo2-behavior';
 
-export type GoalType = 'click' | 'compound';
+export type GoalType = 'click' | 'compound' | typeof formAcceptedEvent;
 export type GoalPriority = 'high' | 'medium' | 'low';
 
 export interface RouteGoalPage {
@@ -24,12 +26,6 @@ export interface SitewideGoalPage {
 
 export type GoalPage = (RouteGoalPage | SitewideGoalPage) & { articles?: string[] };
 
-export type CompoundGoalStep = {
-	name: string;
-	type: 'regexp' | 'action';
-	value: string;
-};
-
 export interface GoalDefinition {
 	id: string;
 	name: string;
@@ -43,7 +39,6 @@ export interface GoalDefinition {
 	buttonLabel?: string;
 	selector?: string;
 	dependsOn?: string[];
-	steps?: CompoundGoalStep[];
 }
 
 /**
@@ -287,8 +282,21 @@ export function goalsForTemplate(template: string, domain = ''): GoalDefinition[
 				? `[data-metrika-goal="${button.baseId}"][data-goal-variant="${button.variant}"]`
 				: `[data-metrika-goal="${button.id}"]`
 	}));
+	const acceptedForms: GoalDefinition[] = formGoals
+		.filter((form) => form.template === template)
+		.map(({ eventName, label, button }) => ({
+			id: eventName,
+			eventName,
+			name: `Форма отправлена — ${label}`,
+			type: formAcceptedEvent,
+			status: 'implemented',
+			priority: 'high',
+			condition: 'Сервер подтвердил приём этой формы и вернул ID сохранённой заявки.',
+			pages: pagesForButton(button, template)
+		}));
 	return [
 		...implemented,
+		...acceptedForms,
 		...(template === zovTemplate && isZovDomain(domain)
 			? [...zovScenarios.map(zovGoal), ...zovGalleryScenarios.map(zovGalleryGoal)]
 			: []),
@@ -296,19 +304,10 @@ export function goalsForTemplate(template: string, domain = ''): GoalDefinition[
 	];
 }
 
-function zovPageStep(scenario: { path: string; page: string }): CompoundGoalStep {
-	const path = scenario.path === '/' ? '/' : `${scenario.path}/?`;
-	return {
-		name: `Просмотр страницы «${scenario.page}»`,
-		type: 'regexp',
-		value: `^https?://(www\\.)?mebelzov\\.com${path}([?#].*)?$`
-	};
-}
-
 function zovGoal(scenario: (typeof zovScenarios)[number]): GoalDefinition {
 	return {
 		id: scenario.id,
-		name: scenario.name,
+		name: `${scenario.name} (JS)`,
 		type: 'compound',
 		status: 'implemented',
 		priority: 'high',
@@ -317,10 +316,10 @@ function zovGoal(scenario: (typeof zovScenarios)[number]): GoalDefinition {
 		pages: [
 			{ scope: 'route', label: scenario.page, path: scenario.path, articles: scenario.articles }
 		],
-		steps: [
-			zovPageStep(scenario),
-			{ name: `Прокрутка до ${scrollPercent}%`, type: 'action', value: scenario.scroll },
-			{ name: scenario.action, type: 'action', value: scenario.cta }
+		dependsOn: [
+			`Просмотр страницы «${scenario.page}»`,
+			`Прокрутка до ${scrollPercent}%`,
+			scenario.action
 		]
 	};
 }
@@ -328,7 +327,7 @@ function zovGoal(scenario: (typeof zovScenarios)[number]): GoalDefinition {
 function zovGalleryGoal(scenario: (typeof zovGalleryScenarios)[number]): GoalDefinition {
 	return {
 		id: scenario.id,
-		name: scenario.name,
+		name: `${scenario.name} (JS)`,
 		type: 'compound',
 		status: 'implemented',
 		priority: 'medium',
@@ -338,11 +337,11 @@ function zovGalleryGoal(scenario: (typeof zovGalleryScenarios)[number]): GoalDef
 		pages: [
 			{ scope: 'route', label: scenario.page, path: scenario.path, articles: [scenario.article] }
 		],
-		steps: [
-			zovPageStep(scenario),
-			{ name: 'Прокрутка страницы до галереи', type: 'action', value: scenario.reached },
-			{ name: 'Ручное листание галереи', type: 'action', value: scenario.scrolled },
-			{ name: 'Открытие фотографии', type: 'action', value: scenario.photo }
+		dependsOn: [
+			`Просмотр страницы «${scenario.page}»`,
+			'Прокрутка страницы до галереи',
+			'Ручное листание галереи',
+			'Открытие фотографии'
 		]
 	};
 }

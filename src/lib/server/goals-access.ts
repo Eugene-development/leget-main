@@ -7,6 +7,8 @@ import { normalizeYandexCounterId } from '$lib/site-settings/analytics';
 export const GOALS_COOKIE = 'leget_goals_jwt';
 export interface GoalsSite {
 	id: string;
+	userId: number;
+	isActive: boolean;
 	domain: string;
 	templateId: number | null;
 	headerData: Record<string, unknown> | null;
@@ -39,7 +41,7 @@ export async function requireGoalsSite(cookies: Cookies, hostname: string) {
 	let result: { myLicenses: GoalsSite[] };
 	try {
 		result = await client.request(
-			`query GoalsOwnedSites { myLicenses { id domain templateId headerData } }`
+			`query GoalsOwnedSites { myLicenses { id userId isActive domain templateId headerData } }`
 		);
 	} catch {
 		error(502, 'Не удалось проверить владельца сайта.');
@@ -48,6 +50,7 @@ export async function requireGoalsSite(cookies: Cookies, hostname: string) {
 	const site = result.myLicenses.find(
 		(site) => site.domain.trim().toLowerCase().replace(/\.$/, '') === normalized
 	);
-	if (!site) error(403, 'У вас нет доступа к целям этого сайта.');
+	if (!site || !site.isActive || !Number.isSafeInteger(site.userId))
+		error(403, 'У вас нет доступа к целям этого сайта.');
 	return { site, client, counterId: normalizeYandexCounterId(site.headerData?.yandexMetrica) };
 }

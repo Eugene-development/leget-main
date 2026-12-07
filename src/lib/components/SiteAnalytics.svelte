@@ -6,6 +6,8 @@
 	import { documentEngagementBudget, checkEngagement } from '$lib/antibot/engagement';
 	import { page } from '$app/state';
 	import { installGoalTracking } from '$lib/yandex-direct/tracking';
+	import { formGoalForReceipt } from '$lib/yandex-direct/form-goals';
+	import { onFormAccepted } from '$lib/utils/form-submission';
 	import { installZovBehavior, isZovDomain } from '$lib/yandex-direct/promo2-behavior';
 	import { afterNavigate, beforeNavigate } from '$app/navigation';
 	import { normalizeGoogleTagId, normalizeYandexCounterId } from '$lib/site-settings/analytics';
@@ -42,7 +44,7 @@
 		}
 
 		function guard(
-			event: Event,
+			event: Event | null,
 			goalTemplate: string,
 			goal: string,
 			deliver: () => void,
@@ -52,7 +54,7 @@
 				deliver();
 				return;
 			}
-			if (!visitGate?.activate(event)) return;
+			if (event ? !visitGate?.activate(event) : !visitGate?.ready) return;
 			// Activate/init synchronously so the first interaction follows the page hit.
 			syncTracking();
 			if (!takeBudget(`${page.url.host}:${yandexId}`, goal)) return;
@@ -113,7 +115,21 @@
 				void guard(event, goalTemplate, goal, deliver);
 			}
 		);
+		function acceptedForm(formId: string) {
+			const counter = yandexId;
+			if (!trackingEnabled || !counter) return;
+			const template = goalTemplate();
+			const goal = formGoalForReceipt(template, formId);
+			if (!goal) return;
+			try {
+				void guard(null, template, goal, () => send(Number(counter), 'reachGoal', goal));
+			} catch {
+				/* Analytics never blocks the UI. */
+			}
+		}
+		const removeFormListener = onFormAccepted(acceptedForm);
 		return () => {
+			removeFormListener();
 			remove();
 			behavior?.destroy();
 			behavior = undefined;

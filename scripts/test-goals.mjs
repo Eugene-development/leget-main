@@ -21,6 +21,10 @@ const behaviorSource = readFileSync(
 	new URL('../src/lib/yandex-direct/promo2-behavior.ts', import.meta.url),
 	'utf8'
 );
+const stripImports = (source) => source.replace(/^import [^;]+;\n/gm, '');
+const formGoalsSource = ['utils/service-order-form-id.ts', 'yandex-direct/form-goals.ts']
+	.map((file) => stripImports(readFileSync(new URL('../src/lib/' + file, import.meta.url), 'utf8')))
+	.join('\n');
 const goalDefinitionsSource = readFileSync(
 	new URL('../src/lib/yandex-direct/goals.ts', import.meta.url),
 	'utf8'
@@ -29,19 +33,38 @@ const goalDefinitionsSource = readFileSync(
 		"import buttons from './button-goals.json';",
 		`const buttons = ${JSON.stringify(registry)};`
 	)
+	.replace(
+		"import { formAcceptedEvent } from '../utils/form-submission';",
+		"const formAcceptedEvent = 'form_accepted';"
+	)
+	.replace("import { formGoals } from './form-goals';", '')
 	.replace(/import \{[^}]+\} from '\.\/promo2-behavior';/, behaviorSource)
 	.replace(
 		"import { templateGoalName } from './tracking';",
 		`const templateGoalName = ${templateGoalName};`
 	);
-const goalDefinitionsJs = ts.transpileModule(goalDefinitionsSource, {
+const goalDefinitionsJs = ts.transpileModule(goalDefinitionsSource + '\n' + formGoalsSource, {
 	compilerOptions: { target: ts.ScriptTarget.ES2022, module: ts.ModuleKind.ES2022 }
 }).outputText;
-const { goalTemplates, goalsForTemplate } = await import(
+const { goalTemplates, goalsForTemplate, formGoals, formGoalForReceipt } = await import(
 	`data:text/javascript;base64,${Buffer.from(goalDefinitionsJs).toString('base64')}`
 );
 for (const template of goalTemplates) {
-	const goals = goalsForTemplate(template).filter((goal) => goal.type === 'click');
+	const definitions = goalsForTemplate(template);
+	const accepted = definitions.filter((goal) => goal.type === 'form_accepted');
+	assert.equal(
+		accepted.length,
+		{ 'Promo-1': 25, 'Promo-2': 15, 'Promo-3': 4, Test: 0 }[template],
+		template
+	);
+	assert.equal(new Set(accepted.map((goal) => goal.eventName)).size, accepted.length, template);
+	assert.ok(accepted.every((goal) => goal.status === 'implemented'));
+	assert.ok(
+		accepted.every((goal) =>
+			goal.eventName.startsWith(templateGoalName(template, 'form_accepted_'))
+		)
+	);
+	const goals = definitions.filter((goal) => goal.type === 'click');
 	assert.equal(new Set(goals.map((goal) => goal.name)).size, goals.length, template);
 	for (const goal of goals) {
 		const locations = goal.pages.flatMap((page) => {
@@ -62,6 +85,17 @@ for (const template of goalTemplates) {
 		);
 	}
 }
+assert.equal(
+	new Set(formGoals.map(({ template, formId }) => `${template}:${formId}`)).size,
+	formGoals.length
+);
+assert.equal(formGoalForReceipt('Promo-2', 'promo2-contact'), 'promo_2_form_accepted_contact');
+assert.equal(
+	formGoalForReceipt('Promo-2', 'promo2-modal-estimate'),
+	'promo_2_form_accepted_modal_estimate'
+);
+assert.equal(formGoalForReceipt('Promo-2', 'promo1-contact'), undefined);
+assert.equal(formGoalForReceipt('Promo-2', 'order-question'), undefined);
 const aboutGoals = new Map(goalsForTemplate('Promo-2').map((goal) => [goal.eventName, goal.name]));
 assert.equal(
 	aboutGoals.get('promo_2_request_modal_close_design_project'),
@@ -234,35 +268,25 @@ for (const goal of registry.filter(
 }
 
 const behavior = (template, domain) =>
-	goalsForTemplate(template, domain).filter((goal) => goal.steps);
+	goalsForTemplate(template, domain).filter(
+		(goal) => goal.type === 'compound' && goal.status === 'implemented'
+	);
 assert.equal(behavior('Promo-2', 'other.test').length, 0);
 assert.equal(behavior('Promo-1', 'mebelzov.com').length, 0);
 const zov = behavior('Promo-2', 'mebelzov.com');
 assert.deepEqual(
-	zov.map((goal) => goal.pages[0].path),
-	['/', '/kitchens', '/wardrobes', '/kitchens', '/wardrobes']
+	zov.map((goal) => [goal.pages[0].path, goal.eventName, goal.dependsOn.length]),
+	[
+		['/', 'promo_2_zov_furniture', 3],
+		['/kitchens', 'promo_2_zov_kitchens', 3],
+		['/wardrobes', 'promo_2_zov_wardrobes', 3],
+		['/kitchens', 'promo_2_zov_kitchens_gallery', 4],
+		['/wardrobes', 'promo_2_zov_wardrobes_gallery', 4]
+	]
 );
+assert.deepEqual(behavior('Promo-2', 'www.mebelzov.com'), zov);
 for (const goal of zov) {
-	const path = goal.pages[0].path;
-	const re = new RegExp(goal.steps[0].value);
-	assert.ok(re.test(`https://www.mebelzov.com${path}?yclid=42&utm_source=direct`));
-	assert.ok(!re.test(`https://mebelzov.com${path === '/' ? '/kitchens' : path + '/child'}`));
-	assert.ok(!re.test(`https://mebelzov.com.evil.test${path}`));
-	assert.deepEqual(
-		goal.steps.map((step) => step.type),
-		goal.id.endsWith('_gallery')
-			? ['regexp', 'action', 'action', 'action']
-			: ['regexp', 'action', 'action']
-	);
-}
-for (const [prefix, path] of [
-	['kitchens', '/kitchens'],
-	['wardrobes', '/wardrobes']
-]) {
-	const goal = zov.find((entry) => entry.id === `promo_2_zov_${prefix}_gallery`);
-	assert.equal(goal.pages[0].path, path);
-	assert.deepEqual(
-		goal.steps.slice(1).map((step) => step.value),
-		['reached', 'scrolled', 'photo'].map((step) => `${goal.id}_${step}`)
-	);
+	assert.equal(goal.id, goal.eventName);
+	assert.match(goal.name, /\(JS\)$/);
+	assert.ok(!('steps' in goal));
 }

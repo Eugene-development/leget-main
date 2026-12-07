@@ -115,7 +115,7 @@
 		imageRole="preview"
 		class="mx-auto max-h-[70dvh] w-full object-contain"
 	/>
-	<div class="flex flex-wrap items-center justify-end gap-2 px-4 py-4 sm:px-6">
+	<div class="flex flex-wrap items-center justify-center gap-2 px-4 py-4 sm:px-6">
 		{#if saveError}
 			<p role="status" class="w-full text-sm text-secondary">
 				{saveError}

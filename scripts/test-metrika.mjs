@@ -2,6 +2,9 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import ts from 'typescript';
+import { mkdtemp, readdir, readFile, rm } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 const read = (p) => readFileSync(new URL('../' + p, import.meta.url), 'utf8');
 function moduleUrl(source) {
 	return (
@@ -126,14 +129,21 @@ test('real ownership guard: missing/expired session, foreign license, own licens
 	access.mocks.licenses = [{ id: '2', domain: 'another.test' }];
 	await assert.rejects(access.requireGoalsSite(cookies, 'example.test'), (e) => e.status === 403);
 	access.mocks.licenses = [
-		{ id: '1', domain: 'example.test', templateId: 1, headerData: { yandexMetrica: '123' } }
+		{
+			id: '1',
+			userId: 7,
+			isActive: true,
+			domain: 'example.test',
+			templateId: 1,
+			headerData: { yandexMetrica: '123' }
+		}
 	];
 	assert.equal((await access.requireGoalsSite(cookies, 'example.test')).site.id, '1');
 });
 const route = await import(
 	moduleUrl(`import {MetrikaApi,MetrikaError,remoteGoalState,validCounterId} from '${apiUrl}';
 export const mocks={authError:false,token:'test',saved:null,site:{id:'1',domain:'example.test',templateId:1,headerData:{yandexMetrica:'123',untouched:'keep'}}};
-const env={get YANDEX_METRIKA_OAUTH_TOKEN(){return mocks.token;}};
+function credentialsFor(){return {read: async()=>mocks.token?{token:mocks.token}:null, save:async c=>{mocks.token=c.token;},remove:async()=>{mocks.token='';}};}
 function json(data,init){return new Response(JSON.stringify(data),{...init,headers:{...init?.headers,'Content-Type':'application/json'}});}
 function isHttpError(e){return !!e?.body;}
 async function requireGoalsSite(){if(mocks.authError)throw {status:401,body:{message:'Auth required'}};return {site:mocks.site,counterId:'123',client:{request:async(_query,v)=>{mocks.saved=v;return {updateLicense:{id:'1'}};}}};}
@@ -167,7 +177,7 @@ test('endpoint CSRF, auth, template/goal allowlist and stale counter guards', as
 	for (const change of [{ template: 'Promo-2' }, { eventName: 'arbitrary' }, { counterId: '456' }])
 		assert.ok((await route.POST(event({ ...input, ...change }))).status >= 400);
 	route.mocks.token = '';
-	assert.equal((await route.POST(event(input))).status, 503);
+	assert.equal((await route.POST(event(input))).status, 409);
 	route.mocks.token = 'test';
 });
 test('connection preserves settings; status filters foreign counters', async () => {
@@ -224,9 +234,16 @@ test('concurrent click is locked; subsequent retry finds the goal', async () => 
 });
 
 test('all real template goals, including identically named buttons, can be published', async () => {
+	const sources = [
+		'src/lib/utils/service-order-form-id.ts',
+		'src/lib/yandex-direct/form-goals.ts',
+		'src/lib/yandex-direct/promo2-behavior.ts',
+		'src/lib/yandex-direct/goals.ts'
+	].map((path) => strip(read(path)));
 	const { goalsForTemplate } = await import(
 		moduleUrl(
-			`const buttons=${read('src/lib/yandex-direct/button-goals.json')};function templateGoalName(template,id){return template.toLowerCase().replaceAll('-','_')+'_'+id;}${read('src/lib/yandex-direct/promo2-behavior.ts')}${strip(read('src/lib/yandex-direct/goals.ts'))}`
+			`const formAcceptedEvent='form_accepted';const buttons=${read('src/lib/yandex-direct/button-goals.json')};function templateGoalName(template,id){return template.toLowerCase().replaceAll('-','_')+'_'+id;}
+			${sources.join('\n')}`
 		)
 	);
 	for (const template of ['Promo-1', 'Promo-2', 'Promo-3', 'Test']) {
@@ -252,41 +269,81 @@ test('all real template goals, including identically named buttons, can be publi
 	}
 });
 
+test('owner credentials: validate app and domain before replacing, never return token', async () => {
+	const original = globalThis.fetch;
+	const clientId = 'a'.repeat(32);
+	const token = 'test-only-credential-111';
+	const save = () => route.POST(event({ operation: 'save', clientId, token }));
+	try {
+		globalThis.fetch = async () => ok({ client_id: 'different' });
+		assert.equal((await save()).status, 400);
+		assert.equal(route.mocks.token, 'test');
+		globalThis.fetch = async (url) =>
+			url.startsWith('https://login.yandex.ru/')
+				? ok({ client_id: clientId })
+				: ok({ counters: [] });
+		assert.equal((await save()).status, 403);
+		assert.equal(route.mocks.token, 'test');
+		globalThis.fetch = async (url) =>
+			url.startsWith('https://login.yandex.ru/')
+				? ok({ client_id: clientId })
+				: ok({ counters: [counter] });
+		assert.deepEqual(await (await save()).json(), { clientId });
+		assert.equal(route.mocks.token, token);
+		assert.equal((await route.POST(event({ operation: 'disconnect' }))).status, 200);
+		assert.equal((await route.POST(event({ operation: 'status' }))).status, 409);
+	} finally {
+		globalThis.fetch = original;
+		route.mocks.token = 'test';
+	}
+});
+test('encrypted storage survives reopening, separates owners, domains and licenses', async () => {
+	const source = read('src/lib/server/metrika-credentials.ts')
+		.replace(
+			"import { env } from '$env/dynamic/private';",
+			"const env={FORM_CONTEXT_SECRET:'x'.repeat(32)};"
+		)
+		.replace("from './metrika-api'", "from '" + apiUrl + "'");
+	const { credentialsFor } = await import(moduleUrl(source));
+	const dir = await mkdtemp(join(tmpdir(), 'goals-test-'));
+	const site = { id: '1', userId: 7, domain: 'example.test' };
+	const credentials = { clientId: 'abc', token: 'unique-secret-token' };
+	try {
+		const store = credentialsFor(site, dir);
+		await store.save(credentials);
+		assert.deepEqual(await credentialsFor(site, dir).read(), credentials);
+		const [file] = await readdir(dir);
+		assert.equal((await readFile(join(dir, file))).includes(credentials.token), false);
+		for (const change of [{ userId: 8 }, { id: '2' }, { domain: 'other.test' }])
+			assert.equal(await credentialsFor({ ...site, ...change }, dir).read(), null);
+		await store.save({ ...credentials, token: 'replacement' });
+		assert.equal((await store.read()).token, 'replacement');
+		await store.remove();
+		assert.equal(await store.read(), null);
+	} finally {
+		await rm(dir, { recursive: true, force: true });
+	}
+});
+
 test('endpoint limits repeated authenticated requests', async () => {
 	let response;
 	for (let i = 0; i < 125; i++) response = await route.POST(event({ operation: 'invalid' }));
 	assert.equal(response.status, 429);
 });
 
-test('native composite compares ordered conditions and reconciles a lost response', async () => {
+test('a legacy native composite does not prevent publishing one final JS event', async () => {
 	const definition = {
-		name: 'Интерес к кухне',
-		eventName: 'internal_id',
-		steps: [
-			{ name: 'Страница', type: 'regexp', value: '^https://mebelzov[.]com/kitchens$' },
-			{ name: 'Прокрутка', type: 'action', value: 'scroll_id' },
-			{ name: 'Открытие формы', type: 'action', value: 'cta_id' }
-		]
+		name: 'ЗОВ — просмотр галереи кухонь (JS)',
+		eventName: 'promo_2_zov_kitchens_gallery'
 	};
+	const legacy = { name: 'ЗОВ — просмотр галереи кухонь', type: 'step', id: 41 };
 	const goal = {
 		id: 51,
-		type: 'step',
+		type: 'action',
 		name: definition.name,
-		steps: [
-			{
-				name: 'Страница',
-				type: 'url',
-				conditions: [{ type: 'regexp', url: definition.steps[0].value }]
-			},
-			{ name: 'Прокрутка', type: 'url', conditions: [{ type: 'action', url: 'scroll_id' }] },
-			{ name: 'Открытие формы', type: 'url', conditions: [{ type: 'action', url: 'cta_id' }] }
-		]
+		conditions: [{ type: 'exact', url: definition.eventName }]
 	};
-	assert.equal(
-		remoteGoalState([{ ...goal, steps: goal.steps.toReversed() }], definition).state,
-		'conflict'
-	);
-	assert.equal(remoteGoalState([{ ...goal, name: 'Переименована' }], definition).state, 'created');
+	assert.equal(remoteGoalState([legacy], definition).state, 'missing');
 	let posted;
 	let writes = 0;
 	const api = new MetrikaApi('test-token', async (_url, init) => {
@@ -295,7 +352,7 @@ test('native composite compares ordered conditions and reconciles a lost respons
 			posted = JSON.parse(init.body).goal;
 			throw new Error('lost');
 		}
-		return ok({ goals: posted ? [goal] : [] });
+		return ok({ goals: posted ? [legacy, goal] : [legacy] });
 	});
 	const { id, ...payload } = goal;
 	assert.deepEqual(await api.create('123', definition), { id, outcome: 'existing' });

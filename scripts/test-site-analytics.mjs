@@ -148,14 +148,21 @@ function mount({
 		return module.exports;
 	}
 	const zov = evaluate(behavior, {});
+	const trackingModule = evaluate(tracking, { './button-goals.json': goals });
+	const source = (path) => readFileSync(new URL('../src/lib/' + path, import.meta.url), 'utf8');
+	const formGoals = evaluate(source('yandex-direct/form-goals.ts'), {
+		'./button-goals.json': goals,
+		'../utils/service-order-form-id': evaluate(source('utils/service-order-form-id.ts'), {}),
+		'./tracking': trackingModule
+	});
 	evaluate(component.slice(script.start, script.end), {
 		svelte: { onMount: (fn) => mounts.push(fn), onDestroy: (fn) => destroys.push(fn) },
 		'$env/dynamic/public': { env: { PUBLIC_ANTIBOT_ENABLED: String(antibot) } },
 		'$lib/antibot/visit-gate': { documentVisitGate: () => gate },
 		'$lib/antibot/engagement': {
 			...engagement,
-			checkEngagement: (_template, _goal, signal) =>
-				target.checkEngagement?.(signal) ?? Promise.resolve(true)
+			checkEngagement: (_template, goal, signal) =>
+				target.checkEngagement?.(signal, goal) ?? Promise.resolve(true)
 		},
 		'$app/environment': { browser: true },
 		'$app/state': { page },
@@ -165,8 +172,17 @@ function mount({
 		},
 		'$lib/site-settings/analytics': analytics,
 		'$lib/growth/analytics-lifecycle': lifecycle,
-		'$lib/yandex-direct/tracking': evaluate(tracking, { './button-goals.json': goals }),
-		'$lib/yandex-direct/promo2-behavior': zov
+		'$lib/yandex-direct/tracking': trackingModule,
+		'$lib/yandex-direct/form-goals': formGoals,
+		'$lib/yandex-direct/promo2-behavior': zov,
+		'$lib/utils/form-submission': {
+			formAcceptedEvent: 'form_accepted',
+			onFormAccepted(listener) {
+				const accepted = (event) => listener(event.detail);
+				doc.addEventListener('form_accepted', accepted);
+				return () => doc.removeEventListener('form_accepted', accepted);
+			}
+		}
 	});
 	mounts.forEach((fn) => {
 		const cleanup = fn();
@@ -292,6 +308,27 @@ for (const templateId of [1, 2, 3]) {
 		]);
 	});
 }
+
+test('form acceptance uses the site template and the engagement gate', async () => {
+	const app = mount({ templateId: 2, antibot: true });
+	const accept = (formId) => app.event('form_accepted', false, { detail: formId });
+	accept('promo2-contact');
+	assert.equal(app.target.ym, undefined);
+	app.event('keydown');
+	accept('promo2-contact');
+	accept('promo2-modal-estimate');
+	accept('promo1-contact');
+	accept('private unknown form');
+	await Promise.resolve();
+	assert.deepEqual(
+		Array.from(app.target.ym.a.filter((args) => args[1] === 'reachGoal'), (args) => args[2]),
+		['promo_2_form_accepted_contact', 'promo_2_form_accepted_modal_estimate']
+	);
+	app.leave('/admin');
+	accept('promo2-contact');
+	await Promise.resolve();
+	assert.equal(app.target.ym.a.some((args) => args[1] === 'reachGoal'), false);
+});
 
 test('calculator and university retain the direct site data contract', () => {
 	const app = mount({ templateId: 2, directSite: true });
@@ -450,16 +487,16 @@ test('ZOV requires trusted scrolling and a later CTA for the same landing', asyn
 	app.click('pages_home_cta_open');
 	app.click(cta, false);
 	await new Promise(setImmediate);
-	assert.deepEqual(behaviorEvents(), ['promo_2_zov_kitchens_scroll']);
+	assert.deepEqual(behaviorEvents(), []);
 	app.click(cta);
 	app.click(cta);
 	await new Promise(setImmediate);
-	assert.deepEqual(behaviorEvents(), ['promo_2_zov_kitchens_scroll', 'promo_2_zov_kitchens_cta']);
+	assert.deepEqual(behaviorEvents(), ['promo_2_zov_kitchens']);
 	assert.equal(app.target.ym.a[1][2], 'https://mebelzov.com/kitchens?yclid=42');
 	app.destroy();
 });
 
-test('ZOV cancels ordered behavior when navigating before the scroll is approved', async () => {
+test('ZOV cancels a completed scenario when navigating while approval is pending', async () => {
 	let finish;
 	const app = mount({
 		hostname: 'mebelzov.com',
@@ -467,15 +504,18 @@ test('ZOV cancels ordered behavior when navigating before the scroll is approved
 		antibot: true,
 		path: '/wardrobes',
 		target: {
-			checkEngagement: () =>
-				new Promise((resolve) => {
-					finish ??= resolve;
-				})
+			checkEngagement: (_signal, goal) =>
+				goal === 'promo_2_zov_wardrobes'
+					? new Promise((resolve) => {
+							finish = resolve;
+						})
+					: Promise.resolve(true)
 		}
 	});
 	app.doc.scrollingElement.scrollTop = 500;
 	app.event('wheel');
 	app.event('scroll');
+	assert.equal(finish, undefined);
 	app.click('pages_wardrobes_wardrobescta_open');
 	app.leave('/goals');
 	finish(true);
@@ -500,8 +540,8 @@ for (const [path, input] of [
 		const names = () =>
 			Array.from(
 				app.target.ym.a
-					.filter((a) => a[1] === 'reachGoal' && a[2].includes('_gallery_'))
-					.map((a) => a[2].split('_').at(-1))
+					.filter((a) => a[1] === 'reachGoal' && a[2].includes('_gallery'))
+					.map((a) => a[2])
 			);
 		app.event('wheel');
 		app.doc.scrollingElement.scrollTop = 100;
@@ -519,7 +559,7 @@ for (const [path, input] of [
 		app.event('scroll', true, { target: rail });
 		open();
 		await new Promise(setImmediate);
-		assert.deepEqual(names(), ['reached']);
+		assert.deepEqual(names(), []);
 		if (input === 'touchmove') {
 			app.event('touchstart', true, { target: photo, touches: [{ clientX: 200, clientY: 100 }] });
 			app.event(input, true, { target: photo, touches: [{ clientX: 100, clientY: 105 }] });
@@ -529,16 +569,16 @@ for (const [path, input] of [
 		app.event('scroll', true, { target: rail }); // Input without a position change is insufficient.
 		open();
 		await new Promise(setImmediate);
-		assert.deepEqual(names(), ['reached']);
+		assert.deepEqual(names(), []);
 		rail.scrollLeft = 300;
 		app.event('scroll', true, { target: rail });
 		open(false);
 		await new Promise(setImmediate);
-		assert.deepEqual(names(), ['reached', 'scrolled']);
+		assert.deepEqual(names(), []);
 		open();
 		open();
 		await new Promise(setImmediate);
-		assert.deepEqual(names(), ['reached', 'scrolled', 'photo']);
+		assert.deepEqual(names(), [`promo_2_zov_${path}_gallery`]);
 		app.destroy();
 	});
 }

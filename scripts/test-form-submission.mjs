@@ -15,9 +15,15 @@ const resolvableSource = source.replace(
 const { outputText } = ts.transpileModule(resolvableSource, {
 	compilerOptions: { target: ts.ScriptTarget.ES2022, module: ts.ModuleKind.ES2022 }
 });
-const { createFormSender } = await import(
+const { createFormSender, onFormAccepted } = await import(
 	`data:text/javascript;base64,${Buffer.from(outputText).toString('base64')}`
 );
+const accepted = [];
+const unsubscribe = onFormAccepted((formId) => accepted.push(formId));
+globalThis.window = {
+	location: { href: 'https://tenant.example/contact', pathname: '/contact' }
+};
+globalThis.document = { cookie: '' };
 const send = createFormSender('test-form');
 const calls = [];
 let fail = true;
@@ -36,9 +42,12 @@ globalThis.fetch = async (url, options) => {
 };
 const payload = { service_type: 'consultation', name: 'TEST', phone: '+79990000000' };
 await assert.rejects(send(payload));
+assert.equal(accepted.length, 0, 'request failure is not acceptance');
 fail = false;
 const results = await Promise.all([send(payload), send(payload)]);
 assert.equal(calls.length, 2, 'double click must share a request');
+assert.equal(accepted.length, 1, 'a successful receipt emits one event');
+assert.equal(accepted[0], 'test-form', 'only the stable form ID is passed to the subscriber');
 assert.equal(calls[0].key, calls[1].key, 'retry must retain idempotency key');
 assert.equal(results[0].mail_status, 'pending');
 assert.equal(calls[1].form, 'test-form');
@@ -51,6 +60,8 @@ await assert.rejects(send({ ...payload, phone: '+79990000001' }));
 assert.notEqual(calls[3].key, calls[4].key);
 globalThis.fetch = async () => new Response(JSON.stringify({ success: true }), { status: 200 });
 await assert.rejects(send(payload), 'success without database id is not acceptance');
+assert.equal(accepted.length, 2, 'a response without a receipt emits no event');
+unsubscribe();
 console.log(
 	'PASS: single request, double click, network retry, changed data, accepted-pending response, required database receipt.'
 );
@@ -69,7 +80,7 @@ class HeadingElement {
 	}
 }
 globalThis.HTMLElement = HeadingElement;
-globalThis.document = { body: new HeadingElement() };
+document.body = new HeadingElement();
 const section = new HeadingElement('  Закажите\n кухню мечты  ', document.body);
 const form = new HeadingElement('', section);
 assert.equal(formHeading({ currentTarget: form }), 'Закажите кухню мечты');

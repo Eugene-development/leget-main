@@ -9,7 +9,10 @@ export const toast = {
 	info(message: string) {
 		if (browser) ding.info(message, { duration: 7000 });
 	},
-	error(message: string) {
+	error(
+		message: string,
+		options?: { description?: string; action?: { label: string; onClick: () => void } }
+	) {
 		if (!browser) return;
 
 		const current = ding.getState().toasts.at(-1);
@@ -34,6 +37,6 @@ export const toast = {
 			}
 		};
 		const secondary = { label: 'Закрыть', onClick() {} };
-		const id = ding.error(message, { action, secondary, duration });
+		const id = ding.error(message, { action, secondary, duration, ...options });
 	}
 };

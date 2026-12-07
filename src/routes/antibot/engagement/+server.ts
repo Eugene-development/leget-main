@@ -3,16 +3,18 @@ import { dev } from '$app/environment';
 import { json, type RequestHandler } from '@sveltejs/kit';
 import buttonGoals from '$lib/yandex-direct/button-goals.json';
 import { templateGoalName } from '$lib/yandex-direct/tracking';
-import { isZovDomain, zovStepEvents, zovTemplate } from '$lib/yandex-direct/promo2-behavior';
+import { formGoals } from '$lib/yandex-direct/form-goals';
+import { isZovDomain, zovBehaviorEvents, zovTemplate } from '$lib/yandex-direct/promo2-behavior';
 import { authApi } from '$lib/server/admin-api';
 import { engagementSession, signEngagement } from '$lib/server/engagement';
 
-const allowed = new Set(
-	buttonGoals.flatMap((goal) =>
+const allowed = new Set([
+	...buttonGoals.flatMap((goal) =>
 		goal.templates.map((template) => `${template}:${templateGoalName(template, goal.id)}`)
-	)
-);
-const zovSteps = new Set(zovStepEvents);
+	),
+	...formGoals.map(({ template, eventName }) => `${template}:${eventName}`)
+]);
+const zovEvents = new Set(zovBehaviorEvents);
 const reply = (allowed: boolean, status: number) =>
 	json(
 		{ allowed },
@@ -51,7 +53,7 @@ export const POST: RequestHandler = async ({ request, url, cookies, getClientAdd
 		typeof input.template !== 'string' ||
 		typeof input.goal !== 'string' ||
 		(!allowed.has(`${input.template}:${input.goal}`) &&
-			!(input.template === zovTemplate && isZovDomain(url.hostname) && zovSteps.has(input.goal)))
+			!(input.template === zovTemplate && isZovDomain(url.hostname) && zovEvents.has(input.goal)))
 	)
 		return reply(false, 422);
 	const secret = env.FORM_CONTEXT_SECRET;

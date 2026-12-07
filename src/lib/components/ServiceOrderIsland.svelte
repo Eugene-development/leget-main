@@ -8,6 +8,7 @@
 	import { isValidPhone } from '$lib/utils/phone';
 	import { formHeading } from '$lib/utils/form-submission';
 	import { submitServiceRequest } from '$lib/utils/service-request';
+	import { serviceOrderFormId } from '$lib/utils/service-order-form-id';
 
 	let name = $state('');
 	let phone = $state('');
@@ -71,14 +72,7 @@
 			await submitServiceRequest({
 				formTitle: formHeading(event),
 				serviceType: serviceOrderStore.serviceType,
-				formId:
-					serviceOrderStore.serviceType === 'countertop-estimate'
-						? 'promo1-countertop-estimate'
-						: serviceOrderStore.serviceType === 'appliance-selection'
-							? 'promo1-appliance-selection'
-							: serviceOrderStore.serviceType === 'plumbing-selection'
-								? 'promo1-plumbing-selection'
-								: `service-order-${serviceOrderStore.serviceType}`,
+				formId: serviceOrderFormId(serviceOrderStore.serviceType),
 				name: serviceOrderStore.serviceType === 'promo' ? undefined : name,
 				phone,
 				message: serviceOrderStore.serviceType === 'countertop-estimate' ? undefined : message,
