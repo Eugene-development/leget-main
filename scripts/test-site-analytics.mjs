@@ -16,7 +16,7 @@ const tracking = readFileSync(
 	'utf8'
 );
 const behavior = readFileSync(
-	new URL('../src/lib/yandex-direct/promo2-behavior.ts', import.meta.url),
+	new URL('../src/lib/yandex-direct/site-behavior.ts', import.meta.url),
 	'utf8'
 );
 const goals = JSON.parse(
@@ -147,7 +147,7 @@ function mount({
 		);
 		return module.exports;
 	}
-	const zov = evaluate(behavior, {});
+	const zov = evaluate(behavior, { './button-goals.json': goals });
 	const trackingModule = evaluate(tracking, { './button-goals.json': goals });
 	const source = (path) => readFileSync(new URL('../src/lib/' + path, import.meta.url), 'utf8');
 	const formGoals = evaluate(source('yandex-direct/form-goals.ts'), {
@@ -161,6 +161,8 @@ function mount({
 		'$lib/antibot/visit-gate': { documentVisitGate: () => gate },
 		'$lib/antibot/engagement': {
 			...engagement,
+			documentEngagementBudget: () =>
+				engagement.createEngagementBudget(() => undefined, () => time),
 			checkEngagement: (_template, goal, signal) =>
 				target.checkEngagement?.(signal, goal) ?? Promise.resolve(true)
 		},
@@ -174,11 +176,11 @@ function mount({
 		'$lib/growth/analytics-lifecycle': lifecycle,
 		'$lib/yandex-direct/tracking': trackingModule,
 		'$lib/yandex-direct/form-goals': formGoals,
-		'$lib/yandex-direct/promo2-behavior': zov,
+		'$lib/yandex-direct/site-behavior': zov,
 		'$lib/utils/form-submission': {
 			formAcceptedEvent: 'form_accepted',
 			onFormAccepted(listener) {
-				const accepted = (event) => listener(event.detail);
+				const accepted = ({ detail: { formId, ...receipt } }) => listener(formId, receipt);
 				doc.addEventListener('form_accepted', accepted);
 				return () => doc.removeEventListener('form_accepted', accepted);
 			}
@@ -311,8 +313,11 @@ for (const templateId of [1, 2, 3]) {
 
 test('form acceptance uses the site template and the engagement gate', async () => {
 	const app = mount({ templateId: 2, antibot: true });
-	const accept = (formId) => app.event('form_accepted', false, { detail: formId });
-	accept('promo2-contact');
+	const accept = (formId, goalEligible = true) =>
+		app.event('form_accepted', false, {
+			detail: { formId, goalEligible, event: { isTrusted: true } }
+		});
+	accept('promo2-contact', false);
 	assert.equal(app.target.ym, undefined);
 	app.event('keydown');
 	accept('promo2-contact');
@@ -321,13 +326,50 @@ test('form acceptance uses the site template and the engagement gate', async () 
 	accept('private unknown form');
 	await Promise.resolve();
 	assert.deepEqual(
-		Array.from(app.target.ym.a.filter((args) => args[1] === 'reachGoal'), (args) => args[2]),
+		Array.from(
+			app.target.ym.a.filter((args) => args[1] === 'reachGoal'),
+			(args) => args[2]
+		),
 		['promo_2_form_accepted_contact', 'promo_2_form_accepted_modal_estimate']
 	);
 	app.leave('/admin');
 	accept('promo2-contact');
 	await Promise.resolve();
-	assert.equal(app.target.ym.a.some((args) => args[1] === 'reachGoal'), false);
+	assert.equal(
+		app.target.ym.a.some((args) => args[1] === 'reachGoal'),
+		false
+	);
+});
+
+test('form goals need an eligible receipt and a trusted submit even after the timer', async () => {
+	for (const antibot of [true, false]) {
+		const app = mount({ templateId: 2, antibot });
+		const accept = (formId, goalEligible, submitTrusted) =>
+			app.event('form_accepted', false, {
+				detail: { formId, goalEligible, event: { isTrusted: submitTrusted } }
+			});
+		app.advance(8000);
+		for (const formId of ['promo2-lead-catcher', 'promo2-modal-estimate']) {
+			accept(formId, true, false);
+			accept(formId, false, true);
+			accept(formId, undefined, true);
+		}
+		await Promise.resolve();
+		assert.equal(
+			app.target.ym.a.some((args) => args[1] === 'reachGoal'),
+			false
+		);
+		accept('promo2-lead-catcher', true, true);
+		accept('promo2-modal-estimate', true, true);
+		await Promise.resolve();
+		assert.deepEqual(
+			Array.from(
+				app.target.ym.a.filter((args) => args[1] === 'reachGoal'),
+				(args) => args[2]
+			),
+			['promo_2_form_accepted_lead_catcher', 'promo_2_form_accepted_modal_estimate']
+		);
+	}
 });
 
 test('calculator and university retain the direct site data contract', () => {
@@ -582,3 +624,153 @@ for (const [path, input] of [
 		app.destroy();
 	});
 }
+
+test('Promo-1 matches commercial CTAs with the right landing, trusted scroll and engagement approval', async () => {
+	const cases = [
+		['/', 'pages_home_heromain_v3_heromain_open_1', 'home'],
+		['/mebel', 'pages_mebel_mebelhero_open_1', 'furniture'],
+		['/mebel/kuhni/project/', 'pages_mebel_mebelprojecthero_open_2', 'furniture'],
+		['/stoleshnica/quartz/brand', 'pages_stoleshnica_stoleshnicabrandhero_open_2', 'countertops'],
+		['/bytovaya-tehnika/brand', 'pages_bytovaya_tehnika_byttehnikabrandhero_open_1', 'appliances'],
+		['/santehnika', 'pages_santehnika_santehnikacta_open_1', 'plumbing']
+	];
+	for (const [path, button, goal] of cases) {
+		const checked = [];
+		const id = 'promo_1_behavior_' + goal;
+		const app = mount({
+			path,
+			antibot: true,
+			target: {
+				checkEngagement: (_signal, name) => {
+					checked.push(name);
+					return name !== id;
+				}
+			}
+		});
+		app.click(button);
+		app.doc.scrollingElement.scrollTop = 500;
+		app.event('scroll');
+		app.click(button, false);
+		assert.ok(!checked.some((name) => name.startsWith('promo_1_behavior_')));
+		app.event('wheel');
+		app.event('scroll');
+		app.click('clientauthbuttons_open_1');
+		if (path === '/mebel') app.click('pages_mebel_mebelprojecthero_open_1');
+		assert.ok(!checked.some((name) => name.startsWith('promo_1_behavior_')));
+		app.click(button);
+		await new Promise(setImmediate);
+		assert.deepEqual(
+			checked.filter((name) => name.startsWith('promo_1_behavior_')),
+			[id]
+		);
+		assert.ok(!app.target.ym.a.some((args) => args[1] === 'reachGoal' && args[2] === id));
+		app.destroy();
+	}
+});
+
+test('Promo-1 project gallery needs a trusted scroll, a different thumbnail and a trusted photo open', async () => {
+	const app = mount({ path: '/mebel/kuhni/sample', antibot: true });
+	const { rail } = app.mountGallery();
+	rail.rect = { top: 50, bottom: 450, height: 400 };
+	const photo = new Button();
+	const alreadySelected = new Button();
+	const another = new Button();
+	photo.closest = (selector) =>
+		({ '[data-behavior-project-gallery]': rail, '[data-behavior-project-photo]': photo })[
+			selector
+		] ?? null;
+	for (const [thumbnail, selected] of [
+		[alreadySelected, true],
+		[another, false]
+	]) {
+		thumbnail.closest = (selector) =>
+			({ '[data-behavior-project-gallery]': rail, '[data-behavior-project-thumbnail]': thumbnail })[
+				selector
+			] ?? null;
+		thumbnail.getAttribute = () => String(selected);
+	}
+	const click = (target, trusted = true) => app.event('click', trusted, { target });
+	const sent = () =>
+		Array.from(app.target.ym.a.filter((args) => args[2] === 'promo_1_behavior_project_gallery'));
+	app.doc.scrollingElement.scrollTop = 50;
+	app.event('wheel');
+	click(another);
+	click(photo);
+	app.event('scroll');
+	click(alreadySelected);
+	click(another, false);
+	click(photo);
+	await new Promise(setImmediate);
+	assert.equal(sent().length, 0);
+	click(another);
+	click(photo, false);
+	await new Promise(setImmediate);
+	assert.equal(sent().length, 0);
+	click(photo);
+	click(photo);
+	await new Promise(setImmediate);
+	assert.equal(sent().length, 1);
+	app.destroy();
+});
+
+test('Promo-1 receipt goals keep the authenticated server decision and trusted submit requirements', async () => {
+	const app = mount({ templateId: 1, antibot: true });
+	app.advance(8000);
+	for (const [goalEligible, isTrusted] of [
+		[true, false],
+		[false, true],
+		[true, true]
+	]) {
+		app.event('form_accepted', false, {
+			detail: { formId: 'promo1-footer-subscription', event: { isTrusted }, goalEligible }
+		});
+	}
+	await new Promise(setImmediate);
+	assert.deepEqual(
+		Array.from(
+			app.target.ym.a.filter((args) => args[1] === 'reachGoal'),
+			(args) => args[2]
+		),
+		['promo_1_form_accepted_footer_subscription']
+	);
+	app.destroy();
+});
+
+test('Promo-1 branches reset on navigation and discard approval from the previous landing', async () => {
+	const goal = 'promo_1_behavior_furniture';
+	const approvals = [];
+	const app = mount({
+		path: '/mebel/kitchens',
+		antibot: true,
+		target: {
+			checkEngagement: (_signal, name) =>
+				name === goal ? new Promise((resolve) => approvals.push(resolve)) : Promise.resolve(true)
+		}
+	});
+	const cta = 'pages_mebel_mebelcategoryhero_open_1';
+	const scroll = () => {
+		app.doc.scrollingElement.scrollTop = 500;
+		app.event('wheel');
+		app.event('scroll');
+	};
+	const sent = () => app.target.ym.a.filter((args) => args[1] === 'reachGoal' && args[2] === goal);
+	scroll();
+	app.click(cta);
+	assert.equal(approvals.length, 1);
+	app.page.url = new URL('/mebel/wardrobes', app.page.url);
+	approvals[0](true);
+	await new Promise(setImmediate);
+	assert.equal(sent().length, 0);
+	app.sync();
+	app.click(cta);
+	assert.equal(approvals.length, 1);
+	app.advance(1000);
+	scroll();
+	app.click(cta);
+	app.click(cta);
+	assert.equal(approvals.length, 2);
+	approvals[1](true);
+	await new Promise(setImmediate);
+	assert.equal(sent().length, 1);
+	app.destroy();
+});

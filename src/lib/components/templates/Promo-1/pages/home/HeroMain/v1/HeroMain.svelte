@@ -916,7 +916,7 @@
 		inset: 4px;
 		border: 1px solid
 			color-mix(in srgb, var(--ds-on-dark) var(--ds-liquid-glass-specular), transparent);
-		border-radius: inherit;
+		border-radius: max(0px, calc(var(--radius-3xl) - 4px));
 		pointer-events: none;
 	}
 

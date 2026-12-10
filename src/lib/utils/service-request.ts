@@ -30,7 +30,8 @@ type ServiceRequestResult = {
 const senders = new Map<string, ReturnType<typeof createFormSender>>();
 
 export async function submitServiceRequest(
-	input: ServiceRequestInput
+	input: ServiceRequestInput,
+	event?: SubmitEvent
 ): Promise<ServiceRequestResult> {
 	const formId = input.formId ?? 'service-order';
 	if (!senders.has(formId)) senders.set(formId, createFormSender(formId));
@@ -51,5 +52,5 @@ export async function submitServiceRequest(
 		payload.set('passport_registration', input.attachments.passportRegistration);
 		payload.set('client_photo', input.attachments.clientPhoto);
 	}
-	return senders.get(formId)!(payload);
+	return senders.get(formId)!(payload, 'service-request', event);
 }

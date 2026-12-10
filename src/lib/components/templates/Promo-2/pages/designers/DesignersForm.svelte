@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { verifyForm } from '$lib/antibot/human-check';
 	import { reveal } from '$lib/components/templates/Promo-2/reveal';
 	import ContentText from '$lib/components/templates/Promo-2/ContentText.svelte';
 	import { editableText } from '$lib/utils/editable-text';
@@ -208,7 +209,7 @@
 				style="animation-delay: 0.2s"
 			>
 				{#if !formSent}
-					<form
+					<form use:verifyForm={'promo2-designers'}
 						onsubmit={handleSubmit}
 						class="border border-white/10 bg-white/5 p-8 backdrop-blur-sm lg:p-10"
 					>

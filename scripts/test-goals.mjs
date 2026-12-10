@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
+import { parse } from 'svelte/compiler';
 import ts from 'typescript';
 const registry = JSON.parse(
 	readFileSync(new URL('../src/lib/yandex-direct/button-goals.json', import.meta.url))
@@ -18,7 +19,7 @@ const { installGoalTracking, templateGoalName } = await import(
 	`data:text/javascript;base64,${Buffer.from(outputText).toString('base64')}`
 );
 const behaviorSource = readFileSync(
-	new URL('../src/lib/yandex-direct/promo2-behavior.ts', import.meta.url),
+	new URL('../src/lib/yandex-direct/site-behavior.ts', import.meta.url),
 	'utf8'
 );
 const stripImports = (source) => source.replace(/^import [^;]+;\n/gm, '');
@@ -38,7 +39,7 @@ const goalDefinitionsSource = readFileSync(
 		"const formAcceptedEvent = 'form_accepted';"
 	)
 	.replace("import { formGoals } from './form-goals';", '')
-	.replace(/import \{[^}]+\} from '\.\/promo2-behavior';/, behaviorSource)
+	.replace(/import \{[^}]+\} from '\.\/site-behavior';/, stripImports(behaviorSource))
 	.replace(
 		"import { templateGoalName } from './tracking';",
 		`const templateGoalName = ${templateGoalName};`
@@ -59,6 +60,7 @@ for (const template of goalTemplates) {
 	);
 	assert.equal(new Set(accepted.map((goal) => goal.eventName)).size, accepted.length, template);
 	assert.ok(accepted.every((goal) => goal.status === 'implemented'));
+	assert.ok(accepted.every((goal) => goal.condition.includes('антибота')));
 	assert.ok(
 		accepted.every((goal) =>
 			goal.eventName.startsWith(templateGoalName(template, 'form_accepted_'))
@@ -96,6 +98,63 @@ assert.equal(
 );
 assert.equal(formGoalForReceipt('Promo-2', 'promo1-contact'), undefined);
 assert.equal(formGoalForReceipt('Promo-2', 'order-question'), undefined);
+const promo1Behavior = goalsForTemplate('Promo-1', 'one.example').filter(
+	({ status, type }) => status === 'implemented' && type === 'compound'
+);
+assert.deepEqual(
+	promo1Behavior.map(({ eventName }) => eventName),
+	[
+		'promo_1_behavior_home',
+		'promo_1_behavior_furniture',
+		'promo_1_behavior_countertops',
+		'promo_1_behavior_appliances',
+		'promo_1_behavior_plumbing',
+		'promo_1_behavior_project_gallery'
+	]
+);
+assert.ok(
+	promo1Behavior.every(
+		({ pages }) => pages.length && pages.every(({ articles }) => articles.length)
+	)
+);
+assert.equal(
+	goalsForTemplate('Promo-2', 'one.example').some(({ type }) => type === 'compound'),
+	false
+);
+assert.equal(
+	goalsForTemplate('Promo-2', 'www.mebelzov.com').filter(({ type }) => type === 'compound').length,
+	5
+);
+for (const source of new Set(formGoals.map(({ button }) => button.source))) {
+	const file = readFileSync(new URL('../src/lib/components/' + source, import.meta.url), 'utf8');
+	const { fragment } = parse(file, { modern: true });
+	const controls = new Set(
+		formGoals
+			.filter(({ button }) => button.source === source)
+			.map(({ button }) => button.baseId ?? button.id)
+	);
+	function inspect(node, protectedForm = false) {
+		if (!node || typeof node !== 'object') return;
+		if (Array.isArray(node)) {
+			node.forEach((child) => inspect(child, protectedForm));
+			return;
+		}
+		if (node.type === 'RegularElement' && node.name === 'form') {
+			protectedForm = node.attributes.some(
+				(attribute) => attribute.type === 'UseDirective' && attribute.name === 'verifyForm'
+			);
+		}
+		const goal = node.attributes?.find((attribute) => attribute.name === 'data-metrika-goal')
+			?.value?.[0]?.data;
+		if (controls.has(goal)) {
+			assert.ok(protectedForm, `${source}: ${goal} needs the form verification action`);
+			controls.delete(goal);
+		}
+		Object.values(node).forEach((child) => inspect(child, protectedForm));
+	}
+	inspect(fragment);
+	assert.deepEqual([...controls], [], source);
+}
 const aboutGoals = new Map(goalsForTemplate('Promo-2').map((goal) => [goal.eventName, goal.name]));
 assert.equal(
 	aboutGoals.get('promo_2_request_modal_close_design_project'),
@@ -272,7 +331,7 @@ const behavior = (template, domain) =>
 		(goal) => goal.type === 'compound' && goal.status === 'implemented'
 	);
 assert.equal(behavior('Promo-2', 'other.test').length, 0);
-assert.equal(behavior('Promo-1', 'mebelzov.com').length, 0);
+assert.deepEqual(behavior('Promo-1', 'mebelzov.com'), promo1Behavior);
 const zov = behavior('Promo-2', 'mebelzov.com');
 assert.deepEqual(
 	zov.map((goal) => [goal.pages[0].path, goal.eventName, goal.dependsOn.length]),

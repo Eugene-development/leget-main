@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { verifyForm } from '$lib/antibot/human-check';
 	import { notifyError } from '$lib/utils/notify-error';
 	import { editableText } from '$lib/utils/editable-text';
 	// Артикул: 1.Ф.1.1 — см. docs/architecture/component-articles-map.md
@@ -340,7 +341,7 @@
 						</button>
 					</p>
 				{:else}
-					<form onsubmit={handleSubmit} class="mt-7" novalidate>
+					<form use:verifyForm={'promo1-footer-subscription'} onsubmit={handleSubmit} class="mt-7" novalidate>
 						<!-- Honeypot-поле (скрытое) -->
 						<div class="hidden" aria-hidden="true">
 							<label for="checkbot">Оставьте это поле пустым</label>

@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { reportZovGalleryPhotoOpen } from '$lib/yandex-direct/promo2-behavior';
+	import { reportZovGalleryPhotoOpen } from '$lib/yandex-direct/site-behavior';
 	import { reveal } from '$lib/components/templates/Promo-2/reveal';
 	import ContentText from '$lib/components/templates/Promo-2/ContentText.svelte';
 	import { editableText } from '$lib/utils/editable-text';

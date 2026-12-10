@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { verifyForm } from '$lib/antibot/human-check';
 	import { notifyError } from '$lib/utils/notify-error';
 	import { editableText } from '$lib/utils/editable-text';
 	// Артикул: 3.8.3.1 — см. docs/architecture/component-articles-map.md
@@ -153,7 +154,7 @@
 						>
 					</div>
 				{:else}
-					<form aria-busy={loading} onsubmit={handleApply} class="flex flex-col gap-6">
+					<form use:verifyForm={'promo3-vacancy'} aria-busy={loading} onsubmit={handleApply} class="flex flex-col gap-6">
 						<div class="flex flex-col gap-2">
 							<label for="apply-name" class="text-sm font-medium text-surface-300">Ваше имя</label>
 							<input

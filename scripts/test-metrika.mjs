@@ -237,7 +237,7 @@ test('all real template goals, including identically named buttons, can be publi
 	const sources = [
 		'src/lib/utils/service-order-form-id.ts',
 		'src/lib/yandex-direct/form-goals.ts',
-		'src/lib/yandex-direct/promo2-behavior.ts',
+		'src/lib/yandex-direct/site-behavior.ts',
 		'src/lib/yandex-direct/goals.ts'
 	].map((path) => strip(read(path)));
 	const { goalsForTemplate } = await import(

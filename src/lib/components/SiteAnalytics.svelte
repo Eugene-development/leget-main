@@ -8,7 +8,7 @@
 	import { installGoalTracking } from '$lib/yandex-direct/tracking';
 	import { formGoalForReceipt } from '$lib/yandex-direct/form-goals';
 	import { onFormAccepted } from '$lib/utils/form-submission';
-	import { installZovBehavior, isZovDomain } from '$lib/yandex-direct/promo2-behavior';
+	import { installSiteBehavior } from '$lib/yandex-direct/site-behavior';
 	import { afterNavigate, beforeNavigate } from '$app/navigation';
 	import { normalizeGoogleTagId, normalizeYandexCounterId } from '$lib/site-settings/analytics';
 
@@ -33,7 +33,7 @@
 	let visitGate: ReturnType<typeof documentVisitGate> | undefined;
 	let unsubscribeVisit: (() => void) | undefined;
 	let pendingGoals = new AbortController();
-	let behavior: ReturnType<typeof installZovBehavior> | undefined;
+	let behavior: ReturnType<typeof installSiteBehavior> | undefined;
 	onMount(() => {
 		visitGate = documentVisitGate(document);
 		const takeBudget = documentEngagementBudget(document);
@@ -44,7 +44,7 @@
 		}
 
 		function guard(
-			event: Event | null,
+			event: Event,
 			goalTemplate: string,
 			goal: string,
 			deliver: () => void,
@@ -54,7 +54,7 @@
 				deliver();
 				return;
 			}
-			if (event ? !visitGate?.activate(event) : !visitGate?.ready) return;
+			if (!visitGate?.activate(event)) return;
 			// Activate/init synchronously so the first interaction follows the page hit.
 			syncTracking();
 			if (!takeBudget(`${page.url.host}:${yandexId}`, goal)) return;
@@ -77,35 +77,34 @@
 
 		const goalTemplate = () =>
 			template && [1, 2, 3].includes(template) ? `Promo-${template}` : 'Test';
-		if (isZovDomain(page.url.hostname)) {
-			behavior = installZovBehavior(
-				document,
-				() =>
-					trackingEnabled && yandexId
-						? { counterId: yandexId, template: goalTemplate(), url: page.url }
-						: null,
-				async (event, goalTemplate, goal, signal) => {
-					if (!yandexId || !trackingEnabled || signal.aborted) return false;
-					let sent = false;
-					try {
-						await guard(
-							event,
-							goalTemplate,
-							goal,
-							() => {
-								if (signal.aborted) return;
-								send(Number(yandexId), 'reachGoal', goal);
-								sent = true;
-							},
-							signal
-						);
-					} catch {
-						/* Analytics never blocks the UI. */
-					}
-					return sent;
+		behavior = installSiteBehavior(
+			document,
+			() =>
+				trackingEnabled && yandexId
+					? { counterId: yandexId, template: goalTemplate(), url: page.url }
+					: null,
+			async (event, goalTemplate, goal, signal) => {
+				if (!yandexId || !trackingEnabled || signal.aborted) return false;
+				const landing = page.url.pathname;
+				let sent = false;
+				try {
+					await guard(
+						event,
+						goalTemplate,
+						goal,
+						() => {
+							if (signal.aborted || landing !== page.url.pathname) return;
+							send(Number(yandexId), 'reachGoal', goal);
+							sent = true;
+						},
+						signal
+					);
+				} catch {
+					/* Analytics never blocks the UI. */
 				}
-			);
-		}
+				return sent;
+			}
+		);
 		const remove = installGoalTracking(
 			document,
 			() => ({ counterId: yandexId, template: goalTemplate(), enabled: trackingEnabled }),
@@ -115,19 +114,18 @@
 				void guard(event, goalTemplate, goal, deliver);
 			}
 		);
-		function acceptedForm(formId: string) {
+		const removeFormListener = onFormAccepted((formId, { event, goalEligible }) => {
 			const counter = yandexId;
-			if (!trackingEnabled || !counter) return;
+			if (!trackingEnabled || !counter || !goalEligible || event?.isTrusted !== true) return;
 			const template = goalTemplate();
 			const goal = formGoalForReceipt(template, formId);
 			if (!goal) return;
 			try {
-				void guard(null, template, goal, () => send(Number(counter), 'reachGoal', goal));
+				void guard(event, template, goal, () => send(Number(counter), 'reachGoal', goal));
 			} catch {
 				/* Analytics never blocks the UI. */
 			}
-		}
-		const removeFormListener = onFormAccepted(acceptedForm);
+		});
 		return () => {
 			removeFormListener();
 			remove();

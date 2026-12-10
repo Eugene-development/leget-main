@@ -15,7 +15,7 @@ const resolvableSource = source.replace(
 const { outputText } = ts.transpileModule(resolvableSource, {
 	compilerOptions: { target: ts.ScriptTarget.ES2022, module: ts.ModuleKind.ES2022 }
 });
-const { createFormSender, onFormAccepted } = await import(
+const { createFormSender, onFormAccepted, recordFormVerification } = await import(
 	`data:text/javascript;base64,${Buffer.from(outputText).toString('base64')}`
 );
 const accepted = [];
@@ -64,6 +64,51 @@ assert.equal(accepted.length, 2, 'a response without a receipt emits no event');
 unsubscribe();
 console.log(
 	'PASS: single request, double click, network retry, changed data, accepted-pending response, required database receipt.'
+);
+
+const leadReceipts = [];
+const stopLead = onFormAccepted((formId, receipt) => leadReceipts.push({ formId, ...receipt }));
+const sendLead = createFormSender('promo2-lead-catcher');
+let leadKey;
+globalThis.fetch = async (_url, { body }) => {
+	leadKey = body.get('submission_key');
+	throw new Error('receipt lost');
+};
+const submitEvent = { isTrusted: true };
+recordFormVerification(submitEvent, {
+	formId: 'promo2-lead-catcher',
+	ticket: Promise.resolve('old'),
+	signals: '{}',
+	caught: false
+});
+await assert.rejects(sendLead(payload, 'service-request', submitEvent));
+const retryEvent = { isTrusted: true };
+recordFormVerification(retryEvent, {
+	formId: 'promo2-lead-catcher',
+	ticket: Promise.resolve('fresh'),
+	signals: '{"changed":true}',
+	caught: true
+});
+globalThis.fetch = async (_url, { body }) => {
+	assert.equal(body.get('submission_key'), leadKey);
+	assert.equal(body.get('form_ticket'), 'fresh');
+	assert.equal(body.get('human_signals'), '{"changed":true}');
+	assert.equal(body.get('company_fax'), '1');
+	return new Response(JSON.stringify({ success: true, id: 'lead-id', goal_eligible: true }), {
+		status: 202
+	});
+};
+await sendLead(payload, 'service-request', retryEvent);
+assert.deepEqual(leadReceipts, [
+	{
+		formId: 'promo2-lead-catcher',
+		goalEligible: true,
+		event: retryEvent
+	}
+]);
+stopLead();
+console.log(
+	'PASS: protected lead retry keeps the key and carries the trusted submit and server decision.'
 );
 
 // A tenant's edited heading must be captured at submit time, not frozen on component mount.

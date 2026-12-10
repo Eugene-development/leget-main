@@ -209,7 +209,10 @@
 				{/if}
 			</nav>
 			<!-- Галерея -->
-			<div class="min-w-0 lg:col-start-1 lg:row-span-2 lg:row-start-1">
+			<div
+				data-behavior-project-gallery={isEditable ? undefined : ''}
+				class="min-w-0 lg:col-start-1 lg:row-span-2 lg:row-start-1"
+			>
 				<div
 					class="relative aspect-4/3 overflow-hidden rounded-2xl border border-ink-100 bg-surface-raised shadow-sm"
 				>
@@ -218,6 +221,7 @@
 							type="button"
 							aria-label="Увеличить изображение проекта"
 							data-goal-ignore="Просмотр фотографии проекта не является заявкой"
+							data-behavior-project-photo={images[selectedImageIndex]?.url ? '' : undefined}
 							class="block h-full w-full cursor-zoom-in focus-visible:ring-2 focus-visible:ring-link-500 focus-visible:outline-none focus-visible:ring-inset"
 							onclick={() => (isLightboxOpen = true)}
 						>
@@ -268,6 +272,8 @@
 								type="button"
 								onclick={() => (selectedImageIndex = index)}
 								aria-label={`Выбрать изображение ${index + 1}`}
+								aria-pressed={selectedImageIndex === index}
+								data-behavior-project-thumbnail={image.url ? '' : undefined}
 								class="relative aspect-4/3 overflow-hidden rounded-xl border-2 transition-all {selectedImageIndex ===
 								index
 									? 'border-link-500'

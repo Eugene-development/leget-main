@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { verifyForm } from '$lib/antibot/human-check';
 	import { notifyError } from '$lib/utils/notify-error';
 	import { editableText } from '$lib/utils/editable-text';
 	import { withPromoMotion } from '$lib/motion/transition';
@@ -14,6 +15,7 @@
 	import { saveComponentData, type EditContext } from '$lib/utils/page-edit';
 	import { formHeading } from '$lib/utils/form-submission';
 	import { submitServiceRequest } from '$lib/utils/service-request';
+	import { defaultPlans } from './installment-plans';
 	import { revealOnScroll } from './theme';
 	import './theme.css';
 
@@ -33,53 +35,6 @@
 		await saveComponentData(editContext, 'InstallmentPlans', updated);
 		data = updated;
 	}
-
-	const defaultPlans = [
-		{
-			months: '6',
-			unit: 'месяцев',
-			rate: '0%',
-			rateLabel: 'переплата',
-			badge: 'Популярно',
-			badgeColor: 'emerald',
-			featured: false,
-			downPayment: 'от 0%',
-			features: ['Первый взнос от 0%', 'Без скрытых комиссий', 'Быстрое одобрение']
-		},
-		{
-			months: '10',
-			unit: 'месяцев',
-			rate: '0%',
-			rateLabel: 'переплата',
-			badge: 'Оптимально',
-			badgeColor: 'sky',
-			featured: false,
-			downPayment: 'от 10%',
-			features: ['Первый взнос от 10%', 'Без скрытых комиссий', 'Комфортный платёж']
-		},
-		{
-			months: '12',
-			unit: 'месяцев',
-			rate: '0%',
-			rateLabel: 'переплата',
-			badge: 'Рекомендуем',
-			badgeColor: 'white',
-			featured: true,
-			downPayment: 'от 20%',
-			features: ['Первый взнос от 20%', 'Минимальный платёж', 'Лучшие условия']
-		},
-		{
-			months: '24',
-			unit: 'месяца',
-			rate: '~5%',
-			rateLabel: 'годовых',
-			badge: 'Кредит',
-			badgeColor: 'amber',
-			featured: false,
-			downPayment: 'от 20%',
-			features: ['Первый взнос от 20%', 'Низкая ставка', 'Досрочное погашение']
-		}
-	];
 
 	async function updatePlan(index: number, field: string, value: string) {
 		if (!editContext) return;
@@ -260,22 +215,25 @@
 		const plan = plans[selectedPlanIndex];
 
 		try {
-			await submitServiceRequest({
-				formTitle: formHeading(event),
-				serviceType: 'installment',
-				formId: 'promo1-installment',
-				name: fullName,
-				phone,
-				city: cityStore.city,
-				sourceUrl: typeof window === 'undefined' ? null : window.location.href,
-				message: [
-					`Срок: ${plan.months} ${plan.unit}`,
-					`Условия: ${plan.rate} ${plan.rateLabel}, первый взнос ${plan.downPayment}`,
-					`Место работы: ${workplace.trim()}`,
-					`Ежемесячный доход: ${Number(monthlyIncome).toLocaleString('ru-RU')} ₽`
-				].join('\n'),
-				attachments: { passportMain, passportRegistration, clientPhoto }
-			});
+			await submitServiceRequest(
+				{
+					formTitle: formHeading(event),
+					serviceType: 'installment',
+					formId: 'promo1-installment',
+					name: fullName,
+					phone,
+					city: cityStore.city,
+					sourceUrl: typeof window === 'undefined' ? null : window.location.href,
+					message: [
+						`Срок: ${plan.months} ${plan.unit}`,
+						`Условия: ${plan.rate} ${plan.rateLabel}, первый взнос ${plan.downPayment}`,
+						`Место работы: ${workplace.trim()}`,
+						`Ежемесячный доход: ${Number(monthlyIncome).toLocaleString('ru-RU')} ₽`
+					].join('\n'),
+					attachments: { passportMain, passportRegistration, clientPhoto }
+				},
+				event
+			);
 			isSubmitted = true;
 			resetForm();
 			await tick();
@@ -607,7 +565,7 @@
 					</button>
 				</div>
 			{:else}
-				<form class="px-5 py-6 sm:px-8 sm:py-8" onsubmit={submitApplication} novalidate>
+				<form use:verifyForm={'promo1-installment'} class="px-5 py-6 sm:px-8 sm:py-8" onsubmit={submitApplication} novalidate>
 					<div class="grid gap-5 sm:grid-cols-2">
 						<label class="flex flex-col gap-2 sm:col-span-2">
 							<span class="p1-label text-ink-700">ФИО</span>

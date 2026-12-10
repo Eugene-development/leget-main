@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { verifyForm } from '$lib/antibot/human-check';
 	import { editableText } from '$lib/utils/editable-text';
 	// Артикул: 1.5.3.2 — см. docs/architecture/component-articles-map.md
 	import RichText from '$lib/components/RichText.svelte';
@@ -56,18 +57,21 @@
 		}
 		isSubmitting = true;
 		try {
-			await submitServiceRequest({
-				serviceType: 'consultation',
-				formId: 'promo1-contacts-site-consultation',
-				formTitle: formHeading(event),
-				name,
-				phone,
-				objectAddress,
-				visitTime,
-				message,
-				city: cityStore.city,
-				sourceUrl: typeof window !== 'undefined' ? window.location.href : null
-			});
+			await submitServiceRequest(
+				{
+					serviceType: 'consultation',
+					formId: 'promo1-contacts-site-consultation',
+					formTitle: formHeading(event),
+					name,
+					phone,
+					objectAddress,
+					visitTime,
+					message,
+					city: cityStore.city,
+					sourceUrl: typeof window !== 'undefined' ? window.location.href : null
+				},
+				event
+			);
 			submitted = true;
 		} catch {
 			errorMessage = 'Не удалось отправить заявку. Проверьте соединение и попробуйте ещё раз.';
@@ -160,7 +164,7 @@
 						>
 					</div>
 				{:else}
-					<form onsubmit={handleSubmit} aria-busy={isSubmitting} class="space-y-5">
+					<form use:verifyForm={'promo1-contacts-site-consultation'} onsubmit={handleSubmit} aria-busy={isSubmitting} class="space-y-5">
 						<h3 class={ct.title.h3OnLight}>Заявка на встречу</h3>
 						<p class={ct.body.onLight}>Заполните поля, чтобы мы могли связаться с вами.</p>
 						<div class="grid gap-5 sm:grid-cols-2">

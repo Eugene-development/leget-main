@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { verifyForm } from '$lib/antibot/human-check';
 	import { notifyError } from '$lib/utils/notify-error';
 	import { requestText } from './copy';
 	import { onMount } from 'svelte';
@@ -148,7 +149,7 @@
 			>
 		{:else}
 			{#if request.subject}<p class="p2-subject">{request.subject}</p>{/if}
-			<form onsubmit={submit} aria-busy={loading}>
+			<form use:verifyForm={`promo2-modal-${request.kind}`} onsubmit={submit} aria-busy={loading}>
 				<fieldset disabled={loading}>
 					<label for="p2-name"
 						>{requestText(data, 'nameLabel', 'Ваше имя')} <span aria-hidden="true">*</span></label

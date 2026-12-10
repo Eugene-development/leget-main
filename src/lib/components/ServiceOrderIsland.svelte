@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { verifyForm } from '$lib/antibot/human-check';
 	import { notifyError } from '$lib/utils/notify-error';
 	import { fade, fly } from 'svelte/transition';
 	import { cubicOut } from 'svelte/easing';
@@ -69,18 +70,21 @@
 		const session = serviceOrderStore.session;
 
 		try {
-			await submitServiceRequest({
-				formTitle: formHeading(event),
-				serviceType: serviceOrderStore.serviceType,
-				formId: serviceOrderFormId(serviceOrderStore.serviceType),
-				name: serviceOrderStore.serviceType === 'promo' ? undefined : name,
-				phone,
-				message: serviceOrderStore.serviceType === 'countertop-estimate' ? undefined : message,
-				dimensions:
-					serviceOrderStore.serviceType === 'countertop-estimate' ? dimensions : undefined,
-				city: cityStore.city,
-				sourceUrl: typeof window !== 'undefined' ? window.location.href : null
-			});
+			await submitServiceRequest(
+				{
+					formTitle: formHeading(event),
+					serviceType: serviceOrderStore.serviceType,
+					formId: serviceOrderFormId(serviceOrderStore.serviceType),
+					name: serviceOrderStore.serviceType === 'promo' ? undefined : name,
+					phone,
+					message: serviceOrderStore.serviceType === 'countertop-estimate' ? undefined : message,
+					dimensions:
+						serviceOrderStore.serviceType === 'countertop-estimate' ? dimensions : undefined,
+					city: cityStore.city,
+					sourceUrl: typeof window !== 'undefined' ? window.location.href : null
+				},
+				event
+			);
 
 			if (session !== serviceOrderStore.session) return;
 			submitSuccess = true;
@@ -234,7 +238,7 @@
 					</div>
 				{:else}
 					<!-- Form -->
-					<form onsubmit={handleSubmit} class="space-y-6" novalidate>
+					<form use:verifyForm={serviceOrderFormId(serviceOrderStore.serviceType)} onsubmit={handleSubmit} class="space-y-6" novalidate>
 						{#if serviceOrderStore.serviceType === 'promo'}
 							<p class="text-base leading-relaxed text-on-dark">
 								Оставьте ваш телефон и мы пришлём вам промокод.

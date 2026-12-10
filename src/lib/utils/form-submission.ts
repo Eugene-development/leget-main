@@ -4,9 +4,14 @@ export const formAcceptedEvent = 'form_accepted';
 const formRejectedEvent = 'form_rejected';
 const formEvents = new EventTarget();
 
-export function onFormAccepted(listener: (formId: string) => void) {
+type FormReceipt = { formId: string; event?: Event; goalEligible: boolean };
+
+export function onFormAccepted(
+	listener: (formId: string, receipt: Omit<FormReceipt, 'formId'>) => void
+) {
 	function accepted(event: Event) {
-		listener((event as CustomEvent<string>).detail);
+		const { formId, ...receipt } = (event as CustomEvent<FormReceipt>).detail;
+		listener(formId, receipt);
 	}
 	formEvents.addEventListener(formAcceptedEvent, accepted);
 	return () => formEvents.removeEventListener(formAcceptedEvent, accepted);
@@ -27,8 +32,28 @@ export type FormResult = {
 	status: string;
 	mail_status: 'pending' | 'sending' | 'sent' | 'failed';
 	message: string;
+	goal_eligible?: boolean;
 };
 type Pending = { key: string; promise: Promise<FormResult> | null };
+type FormVerification = {
+	formId: string;
+	signals: string;
+	ticket: Promise<string>;
+	caught: boolean;
+};
+const formVerification = new WeakMap<Event, FormVerification>();
+
+export function recordFormVerification(event: SubmitEvent, evidence: FormVerification) {
+	formVerification.set(event, evidence);
+}
+
+const transientFields = new Set([
+	'captcha_token',
+	'submission_key',
+	'human_signals',
+	'form_ticket',
+	'company_fax'
+]);
 
 /** Advertising identifiers only; never read contact fields, messages or credential URLs. */
 export function formAttribution(): Record<string, string> {
@@ -113,13 +138,14 @@ export function createFormSender(formId: string) {
 		}
 		const title = formHeading(event);
 		if (title) body.set('form_title', title);
+		const verification = event && formVerification.get(event);
 		const currentUrl = typeof window !== 'undefined' ? window.location.href : undefined;
 		const sourceUrl = body.get('source_url');
 		if (typeof sourceUrl === 'string') body.set('source_url', formSourceUrl(sourceUrl, currentUrl));
 		else if (currentUrl) body.set('source_url', formSourceUrl(currentUrl, currentUrl));
 		const signature: [string, string][] = [];
 		for (const [key, value] of body.entries()) {
-			if (key === 'captcha_token' || key === 'submission_key') continue;
+			if (transientFields.has(key)) continue;
 			const item =
 				typeof value === 'string'
 					? value
@@ -144,6 +170,11 @@ export function createFormSender(formId: string) {
 			target.startsWith('/forms/') && currentUrl && window.location.href === currentUrl;
 		state.promise = (async () => {
 			try {
+				if (verification && verification.formId === formId && target.startsWith('/forms/')) {
+					body.set('human_signals', verification.signals);
+					body.set('form_ticket', await verification.ticket);
+					body.set('company_fax', verification.caught ? '1' : '');
+				}
 				const response = await fetch(target, {
 					method: 'POST',
 					headers: { Accept: 'application/json' },
@@ -166,7 +197,11 @@ export function createFormSender(formId: string) {
 				}
 				pending.delete(fingerprint);
 				if (canNotify()) {
-					formEvents.dispatchEvent(new CustomEvent(formAcceptedEvent, { detail: formId }));
+					formEvents.dispatchEvent(
+						new CustomEvent<FormReceipt>(formAcceptedEvent, {
+							detail: { formId, event, goalEligible: result.goal_eligible === true }
+						})
+					);
 				}
 				return result as FormResult;
 			} catch (error) {

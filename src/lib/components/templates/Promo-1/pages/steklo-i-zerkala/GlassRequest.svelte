@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { verifyForm } from '$lib/antibot/human-check';
 	import { notifyError } from '$lib/utils/notify-error';
 	import { editableText } from '$lib/utils/editable-text';
 	// Артикул: 1.34.1.1 — см. docs/architecture/component-articles-map.md
@@ -62,15 +63,18 @@
 		loading = true;
 		error = '';
 		try {
-			await submitServiceRequest({
-				serviceType: 'glass-mirrors',
-				formId: 'promo1-glass-mirrors',
-				formTitle: formHeading(event),
-				name,
-				phone,
-				message,
-				city: cityStore.city
-			});
+			await submitServiceRequest(
+				{
+					serviceType: 'glass-mirrors',
+					formId: 'promo1-glass-mirrors',
+					formTitle: formHeading(event),
+					name,
+					phone,
+					message,
+					city: cityStore.city
+				},
+				event
+			);
 			submitted = true;
 			name = '';
 			phone = '';
@@ -151,7 +155,7 @@
 					>
 				</div>
 			{:else}
-				<form onsubmit={handleSubmit} aria-busy={loading} aria-labelledby="glass-form-title">
+				<form use:verifyForm={'promo1-glass-mirrors'} onsubmit={handleSubmit} aria-busy={loading} aria-labelledby="glass-form-title">
 					<EditableField
 						fieldKey="GlassRequest.formTitle"
 						label="Заголовок формы"

@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { verifyForm } from '$lib/antibot/human-check';
 	import RichText from '$lib/components/RichText.svelte';
 	import EditableField from '$lib/components/EditableField.svelte';
 	import { cityStore } from '$lib/stores/city.svelte';
@@ -70,15 +71,18 @@
 		generalError = '';
 
 		try {
-			await submitServiceRequest({
-				formTitle: formHeading(event),
-				serviceType,
-				formId: 'service-hero-' + serviceType,
-				name,
-				phone,
-				city: cityStore.city,
-				sourceUrl: typeof window !== 'undefined' ? window.location.href : null
-			});
+			await submitServiceRequest(
+				{
+					formTitle: formHeading(event),
+					serviceType,
+					formId: 'service-hero-' + serviceType,
+					name,
+					phone,
+					city: cityStore.city,
+					sourceUrl: typeof window !== 'undefined' ? window.location.href : null
+				},
+				event
+			);
 			submitSuccess = true;
 			name = '';
 			phone = '';
@@ -123,7 +127,7 @@
 		</button>
 	</div>
 {:else}
-	<form class="mt-10" onsubmit={handleSubmit} novalidate aria-busy={isSubmitting}>
+	<form use:verifyForm={'service-hero-' + serviceType} class="mt-10" onsubmit={handleSubmit} novalidate aria-busy={isSubmitting}>
 		<div class="flex flex-col items-start gap-3 sm:flex-row">
 			<div class="w-full min-w-0">
 				<label class="sr-only" for={nameId}>Как вас зовут</label>

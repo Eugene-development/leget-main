@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { verifyForm } from '$lib/antibot/human-check';
 	import { notifyError } from '$lib/utils/notify-error';
 	import ContentText from '$lib/components/templates/Promo-2/ContentText.svelte';
 	import { editableText } from '$lib/utils/editable-text';
@@ -104,7 +105,7 @@
 			</div>
 		{/if}
 		{#if !submitted}
-			<form aria-busy={loading} onsubmit={handleSubmit} class="mt-8 space-y-5">
+			<form use:verifyForm={'promo2-contact'} aria-busy={loading} onsubmit={handleSubmit} class="mt-8 space-y-5">
 				<div>
 					<label for="name" class="block text-sm font-medium text-stone-700"
 						><ContentText

@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { verifyForm } from '$lib/antibot/human-check';
 	import { notifyError } from '$lib/utils/notify-error';
 	import { untrack } from 'svelte';
 	import { invalidateAll } from '$app/navigation';
@@ -186,7 +187,7 @@
 								Заявка принята. Менеджер получил параметры кухни и свяжется с вами.
 							</p>
 						{:else}<h2>Уточнить расчёт</h2>
-							<form class="planning-fields ym-hide-content" onsubmit={submit}>
+							<form use:verifyForm={'kitchen-estimate'} class="planning-fields ym-hide-content" onsubmit={submit}>
 								<label
 									>Имя<input
 										class="ym-disable-keys"

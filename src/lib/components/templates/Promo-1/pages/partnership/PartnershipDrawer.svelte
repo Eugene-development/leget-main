@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { verifyForm } from '$lib/antibot/human-check';
 	import { notifyError } from '$lib/utils/notify-error';
 	import { tick } from 'svelte';
 	import SideDrawer from '$lib/components/SideDrawer.svelte';
@@ -96,7 +97,7 @@
 			>
 		</div>
 	{:else}
-		<form onsubmit={submit} class="space-y-6 text-sm text-on-dark" aria-busy={sending}>
+		<form use:verifyForm={'promo1-partnership'} onsubmit={submit} class="space-y-6 text-sm text-on-dark" aria-busy={sending}>
 			<input type="hidden" name="partnership_status" value={status} />
 			<fieldset bind:this={statusFields} disabled={sending} class="space-y-3">
 				<legend class="mb-3 text-base font-semibold text-link-400">Выберите ваш статус</legend>

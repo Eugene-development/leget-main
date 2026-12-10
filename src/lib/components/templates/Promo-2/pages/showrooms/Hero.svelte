@@ -189,7 +189,7 @@
 		content: '';
 		position: absolute;
 		inset: 6px;
-		border-radius: calc(1rem - 6px);
+		border-radius: max(0px, calc(var(--radius-2xl) - 6px));
 		border: 1px solid rgb(255 255 255 / 26%);
 		pointer-events: none;
 	}

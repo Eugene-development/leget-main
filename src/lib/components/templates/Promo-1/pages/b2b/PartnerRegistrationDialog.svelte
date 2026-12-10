@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { verifyForm } from '$lib/antibot/human-check';
 	import { notifyError } from '$lib/utils/notify-error';
 	import { invalidateAll } from '$app/navigation';
 	import { tick } from 'svelte';
@@ -163,7 +164,7 @@
 				Заявка отклонена. {application.review_note ?? 'Вы можете подать её снова.'}
 			</p>
 		{/if}
-		<form onsubmit={submit} class="ym-hide-content mt-4 space-y-4" aria-busy={busy}>
+		<form use:verifyForm={'promo1-b2b-partner-registration'} onsubmit={submit} class="ym-hide-content mt-4 space-y-4" aria-busy={busy}>
 			<fieldset disabled={busy} class="space-y-4">
 				<legend class="sr-only">Сведения о компании</legend>
 				<label class="block">

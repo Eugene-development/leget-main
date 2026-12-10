@@ -3,12 +3,11 @@ import { formAcceptedEvent } from '../utils/form-submission';
 import { formGoals } from './form-goals';
 import { templateGoalName } from './tracking';
 import {
-	isZovDomain,
+	behaviorScenarios,
 	scrollPercent,
-	zovGalleryScenarios,
-	zovScenarios,
-	zovTemplate
-} from './promo2-behavior';
+	type CtaScenario,
+	type GalleryScenario
+} from './site-behavior';
 
 export type GoalType = 'click' | 'compound' | typeof formAcceptedEvent;
 export type GoalPriority = 'high' | 'medium' | 'low';
@@ -291,20 +290,21 @@ export function goalsForTemplate(template: string, domain = ''): GoalDefinition[
 			type: formAcceptedEvent,
 			status: 'implemented',
 			priority: 'high',
-			condition: 'Сервер подтвердил приём этой формы и вернул ID сохранённой заявки.',
+			condition:
+				'Посетитель инициировал отправку. Сервер сохранил заявку и подтвердил проверку антибота.',
 			pages: pagesForButton(button, template)
 		}));
+	const { ctas, galleries } = behaviorScenarios(template, domain);
 	return [
 		...implemented,
 		...acceptedForms,
-		...(template === zovTemplate && isZovDomain(domain)
-			? [...zovScenarios.map(zovGoal), ...zovGalleryScenarios.map(zovGalleryGoal)]
-			: []),
+		...ctas.map(ctaBehaviorGoal),
+		...galleries.map(galleryBehaviorGoal),
 		...(template === 'Promo-1' ? goalDefinitions.filter((goal) => goal.type === 'compound') : [])
 	];
 }
 
-function zovGoal(scenario: (typeof zovScenarios)[number]): GoalDefinition {
+function ctaBehaviorGoal(scenario: CtaScenario): GoalDefinition {
 	return {
 		id: scenario.id,
 		name: `${scenario.name} (JS)`,
@@ -313,18 +313,24 @@ function zovGoal(scenario: (typeof zovScenarios)[number]): GoalDefinition {
 		priority: 'high',
 		eventName: scenario.id,
 		condition: `Просмотр страницы, прокрутка до ${scrollPercent}% доступной глубины и затем открытие формы на этой же странице.`,
-		pages: [
-			{ scope: 'route', label: scenario.page, path: scenario.path, articles: scenario.articles }
-		],
+		pages: scenario.pages.map(({ page, path, articles }) => ({
+			scope: 'route',
+			label: page,
+			path,
+			articles
+		})),
 		dependsOn: [
-			`Просмотр страницы «${scenario.page}»`,
+			scenario.pages.length === 1
+				? `Просмотр страницы «${scenario.pages[0].page}»`
+				: 'Просмотр одной из указанных страниц',
 			`Прокрутка до ${scrollPercent}%`,
 			scenario.action
 		]
 	};
 }
 
-function zovGalleryGoal(scenario: (typeof zovGalleryScenarios)[number]): GoalDefinition {
+function galleryBehaviorGoal(scenario: GalleryScenario): GoalDefinition {
+	const thumbnails = scenario.interaction === 'thumbnail';
 	return {
 		id: scenario.id,
 		name: `${scenario.name} (JS)`,
@@ -332,15 +338,19 @@ function zovGalleryGoal(scenario: (typeof zovGalleryScenarios)[number]): GoalDef
 		status: 'implemented',
 		priority: 'medium',
 		eventName: scenario.id,
-		condition:
-			'Посетитель прокручивает страницу до галереи, вручную листает её и открывает хотя бы одну фотографию.',
-		pages: [
-			{ scope: 'route', label: scenario.page, path: scenario.path, articles: [scenario.article] }
-		],
+		condition: thumbnails
+			? 'Посетитель прокручивает страницу до галереи, выбирает другую фотографию по миниатюре и открывает её.'
+			: 'Посетитель прокручивает страницу до галереи, вручную листает её и открывает хотя бы одну фотографию.',
+		pages: scenario.pages.map(({ page, path, articles }) => ({
+			scope: 'route',
+			label: page,
+			path,
+			articles
+		})),
 		dependsOn: [
-			`Просмотр страницы «${scenario.page}»`,
+			`Просмотр страницы «${scenario.pages[0].page}»`,
 			'Прокрутка страницы до галереи',
-			'Ручное листание галереи',
+			thumbnails ? 'Выбор другой фотографии' : 'Ручное листание галереи',
 			'Открытие фотографии'
 		]
 	};

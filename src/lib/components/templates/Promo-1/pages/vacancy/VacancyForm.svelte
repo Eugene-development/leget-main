@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { verifyForm } from '$lib/antibot/human-check';
 	import { notifyError } from '$lib/utils/notify-error';
 	import { editableText } from '$lib/utils/editable-text';
 	// Артикул: 1.27.3.1 — см. docs/architecture/component-articles-map.md
@@ -230,7 +231,7 @@
 				</button>
 			</div>
 		{:else}
-			<form class="mt-10 flex flex-col gap-4" onsubmit={submit}>
+			<form use:verifyForm={'promo1-vacancy'} class="mt-10 flex flex-col gap-4" onsubmit={submit}>
 				<div class="grid gap-4 sm:grid-cols-2">
 					<label class="flex flex-col gap-2">
 						<span class="p1-label p1-muted">Имя</span>

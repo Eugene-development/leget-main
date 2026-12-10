@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { verifyForm } from '$lib/antibot/human-check';
 	import { notifyError } from '$lib/utils/notify-error';
 	import SideDrawer from '$lib/components/SideDrawer.svelte';
 	import { createFormSender } from '$lib/utils/form-submission';
@@ -135,7 +136,7 @@
 			</button>
 		</div>
 	{:else}
-		<form onsubmit={submit} class="space-y-6 text-sm text-on-dark" aria-busy={sending}>
+		<form use:verifyForm={'promo1-warranty'} onsubmit={submit} class="space-y-6 text-sm text-on-dark" aria-busy={sending}>
 			<p class="text-sm/6 text-on-dark/75">
 				Опишите гарантийный случай и при необходимости приложите фотографии — так мы быстрее
 				разберёмся в ситуации.

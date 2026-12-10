@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { verifyForm } from '$lib/antibot/human-check';
 	import { notifyError } from '$lib/utils/notify-error';
 	import { editableText } from '$lib/utils/editable-text';
 	// Артикул: 1.3.1.1 — см. docs/architecture/component-articles-map.md
@@ -83,7 +84,7 @@
 				Спасибо! Мы свяжемся с вами в ближайшее время.
 			</div>
 		{:else}
-			<form aria-busy={loading} onsubmit={handleSubmit} class="mt-10 space-y-6">
+			<form use:verifyForm={'promo1-contact'} aria-busy={loading} onsubmit={handleSubmit} class="mt-10 space-y-6">
 				<div>
 					<label for="name" class="block text-sm font-medium text-ink-700">Имя</label>
 					<input

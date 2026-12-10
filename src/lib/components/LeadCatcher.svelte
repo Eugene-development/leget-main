@@ -7,6 +7,7 @@
 	import { isValidPhone } from '$lib/utils/phone';
 	import { submitServiceRequest } from '$lib/utils/service-request';
 	import { createLeadCatcherGate, isTopExit } from '$lib/utils/lead-catcher';
+	import { verifyForm } from '$lib/antibot/human-check';
 
 	let {
 		enabled = false,
@@ -125,15 +126,18 @@
 		busy = true;
 		const current = generation;
 		try {
-			await submitServiceRequest({
-				serviceType: 'consultation',
-				formId,
-				formTitle: 'Получите бесплатную консультацию',
-				phone,
-				consent,
-				city: '',
-				sourceUrl: window.location.href
-			});
+			await submitServiceRequest(
+				{
+					serviceType: 'consultation',
+					formId,
+					formTitle: 'Получите бесплатную консультацию',
+					phone,
+					consent,
+					city: '',
+					sourceUrl: window.location.href
+				},
+				event
+			);
 			if (current === generation) {
 				sent = true;
 				await tick();
@@ -202,7 +206,7 @@
 				data-goal-action="close">Закрыть</button
 			>
 		{:else}
-			<form onsubmit={submit} novalidate>
+			<form use:verifyForm={preview ? null : formId} onsubmit={submit} novalidate>
 				<h2 id="lead-catcher-title" class="ds-title-sub pr-8 text-2xl">
 					Получите бесплатную консультацию
 				</h2>

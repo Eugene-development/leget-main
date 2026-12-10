@@ -243,6 +243,13 @@ test('gateway enforces origin/catalog/body bounds and signs only server-owned co
 	assert.equal((await POST(event(accepted))).status, 200);
 	assert.equal((await POST(event({ ...accepted, template: 'Promo-1' }))).status, 422);
 	assert.equal((await POST(event({ ...accepted, goal: 'promo_2_form_accepted' }))).status, 422);
+	const promo1Behavior = { template: 'Promo-1', goal: 'promo_1_behavior_project_gallery' };
+	assert.equal((await POST(event(promo1Behavior))).status, 200);
+	assert.equal((await POST(event({ ...promo1Behavior, template: 'Promo-2' }))).status, 422);
+	assert.equal(
+		(await POST(event({ template: 'Promo-2', goal: 'promo_2_zov_kitchens' }))).status,
+		422
+	);
 	for (const [status, expected] of [
 		[429, 429],
 		[403, 403],
@@ -253,4 +260,122 @@ test('gateway enforces origin/catalog/body bounds and signs only server-owned co
 	}
 	delete env.FORM_CONTEXT_SECRET;
 	assert.equal((await POST(event())).status, 503);
+});
+
+test('form ticket binds a registered form to the server clock, site and trusted IP', async () => {
+	const env = { FORM_CONTEXT_SECRET: secret };
+	const { POST } = loadServerModule(
+		new URL('../src/routes/antibot/form-ticket/+server.ts', import.meta.url),
+		{
+			'$env/dynamic/private': { env },
+			'@sveltejs/kit': { json: (body, init) => Response.json(body, init) },
+			'$lib/server/engagement': signing,
+			'$lib/yandex-direct/form-goals': { formGoals: [{ formId: 'promo1-footer-subscription' }] }
+		}
+	);
+	const url = new URL('https://www.one.test/antibot/form-ticket?form=promo1-footer-subscription');
+	const post = (origin) =>
+		POST({
+			url,
+			request: new Request(url, { method: 'POST', headers: { Origin: origin } }),
+			getClientAddress: () => '192.0.2.1'
+		});
+	assert.equal(post('https://other.test').status, 403);
+	const now = Math.floor(Date.now() / 1000);
+	const response = post(url.origin);
+	assert.equal(response.headers.get('cache-control'), 'no-store');
+	const [payload, signature] = (await response.json()).ticket.split('.');
+	assert.equal(signature, signing.signEngagement(payload, secret, 'leget-form-goal:v2:'));
+	const { opened, ...context } = JSON.parse(Buffer.from(payload, 'base64url'));
+	assert.ok(opened >= now && opened <= Math.floor(Date.now() / 1000));
+	assert.deepEqual(context, {
+		domain: 'one.test',
+		ip: '192.0.2.1',
+		form: 'promo1-footer-subscription'
+	});
+	url.searchParams.set('form', 'unknown');
+	assert.equal(post(url.origin).status, 422);
+	delete env.FORM_CONTEXT_SECRET;
+	assert.equal(post(url.origin).status, 503);
+});
+
+test('form verification records contact evidence and a matching native activation without field values', async (t) => {
+	class Field {
+		constructor(tag, type) {
+			this.tag = tag;
+			this.type = type;
+			this.value = 'private@example.test';
+		}
+		matches(selector) {
+			return selector.split(/,\s*/).includes(this.tag + '[type="' + this.type + '"]');
+		}
+		closest() {
+			return this.type === 'submit' ? this : null;
+		}
+		getBoundingClientRect() {
+			return { left: 0, top: 0, width: 100, height: 40 };
+		}
+		remove() {}
+	}
+	const previousElement = globalThis.Element;
+	globalThis.Element = Field;
+	t.after(() => {
+		if (previousElement === undefined) delete globalThis.Element;
+		else globalThis.Element = previousElement;
+	});
+	t.mock.method(globalThis, 'fetch', async () => Response.json({ ticket: 'opening-proof' }));
+	const evidence = [];
+	const { verifyForm } = loadServerModule(
+		new URL('../src/lib/antibot/human-check.ts', import.meta.url),
+		{
+			'../utils/form-submission': {
+				recordFormVerification(event, proof) {
+					evidence.push({ event, ...proof, signals: JSON.parse(proof.signals) });
+				}
+			}
+		}
+	);
+	const email = new Field('input', 'email');
+	const button = new Field('button', 'submit');
+	const listeners = new Map();
+	const form = {
+		ownerDocument: {
+			createElement: () => {
+				const trap = new Field('input', 'text');
+				trap.value = '';
+				return trap;
+			}
+		},
+		append() {},
+		closest: () => null,
+		contains: (field) => field === email,
+		addEventListener: (type, listener) => listeners.set(type, listener),
+		removeEventListener: (type) => listeners.delete(type)
+	};
+	const action = verifyForm(form, 'promo1-footer-subscription');
+	const dispatch = (type, target, settings = {}) =>
+		listeners.get(type)({
+			type,
+			target,
+			isTrusted: true,
+			timeStamp: 200,
+			...settings
+		});
+	dispatch('paste', email);
+	dispatch('input', email, { inputType: 'insertFromPaste' });
+	dispatch('submit', form, { submitter: button });
+	assert.equal(evidence.at(-1).signals.submit_device, 'unknown');
+	dispatch('click', button, { detail: 0, isTrusted: false });
+	dispatch('submit', form, { submitter: button });
+	assert.equal(evidence.at(-1).signals.submit_device, 'unknown');
+	dispatch('click', button, { detail: 0 });
+	dispatch('submit', form, { submitter: button });
+	const proof = evidence.at(-1);
+	assert.equal(proof.signals.submit_device, 'keyboard');
+	assert.equal(proof.signals.email, true);
+	assert.equal(proof.signals.phone, false);
+	assert.ok(!JSON.stringify(proof.signals).includes(email.value));
+	assert.equal(await proof.ticket, 'opening-proof');
+	action.destroy();
+	assert.equal(listeners.size, 0);
 });
