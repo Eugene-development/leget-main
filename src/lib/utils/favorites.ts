@@ -20,11 +20,16 @@ export function readFavoriteProjectIds(): string[] {
 	}
 }
 
-function writeFavoriteProjectIds(ids: string[]): boolean {
+function writeFavoriteProjectIds(ids: string[], id: string, adding: boolean): boolean {
 	if (typeof window === 'undefined') return false;
 
 	try {
 		window.localStorage.setItem(FAVORITE_PROJECT_IDS_KEY, JSON.stringify(normalizeProjectIds(ids)));
+		try {
+			const key = FAVORITE_PROJECT_IDS_KEY + ':since:' + id;
+			if (adding) window.localStorage.setItem(key, String(Date.now()));
+			else window.localStorage.removeItem(key);
+		} catch { /* Dates are optional for older lists and restricted storage. */ }
 		window.dispatchEvent(new Event(FAVORITES_CHANGED_EVENT));
 		return true;
 	} catch {
@@ -41,7 +46,7 @@ export function toggleFavoriteProject(projectId: string): boolean {
 	const ids = readFavoriteProjectIds();
 	const isFavorite = ids.includes(id);
 	const saved = writeFavoriteProjectIds(
-		isFavorite ? ids.filter((item) => item !== id) : [...ids, id]
+		isFavorite ? ids.filter((item) => item !== id) : [...ids, id], id, !isFavorite
 	);
 
 	return saved ? !isFavorite : isFavorite;
@@ -59,4 +64,12 @@ export function subscribeToFavoriteProjects(listener: (ids: string[]) => void): 
 		window.removeEventListener(FAVORITES_CHANGED_EVENT, sync);
 		window.removeEventListener('storage', sync);
 	};
+}
+
+export function favoriteProjectSavedAt(id: string): number | undefined {
+	try {
+		if (!id || !readFavoriteProjectIds().includes(id)) return;
+		const savedAt = Number(window.localStorage.getItem(FAVORITE_PROJECT_IDS_KEY + ':since:' + id));
+		if (Number.isFinite(savedAt) && savedAt > 0) return savedAt;
+	} catch { /* Optional visit history. */ }
 }

@@ -191,6 +191,10 @@ test('gateway enforces origin/catalog/body bounds and signs only server-owned co
 			'$lib/yandex-direct/button-goals.json': goals,
 			'$lib/yandex-direct/tracking': tracking,
 			'./button-goals.json': goals,
+			'./promo1-interest': loadServerModule(
+				new URL('../src/lib/yandex-direct/promo1-interest.ts', import.meta.url),
+				{}
+			),
 			'./tracking': tracking,
 			'../utils/service-order-form-id': formIds,
 			'node:crypto': crypto,
@@ -246,6 +250,30 @@ test('gateway enforces origin/catalog/body bounds and signs only server-owned co
 	const promo1Behavior = { template: 'Promo-1', goal: 'promo_1_behavior_project_gallery' };
 	assert.equal((await POST(event(promo1Behavior))).status, 200);
 	assert.equal((await POST(event({ ...promo1Behavior, template: 'Promo-2' }))).status, 422);
+	for (const suffix of [
+		'favorite_added',
+		'kitchen_to_facade',
+		'favorite_revisited',
+		'photo_link_copied'
+	]) {
+		const goal = 'promo_2_behavior_' + suffix;
+		assert.equal((await POST(event({ template: 'Promo-2', goal }))).status, 200);
+		assert.equal((await POST(event({ template: 'Promo-1', goal }))).status, 422);
+	}
+	for (const suffix of ['project_opened','countertop_brand_opened','appliance_brand_opened','plumbing_brand_opened','hardware_shop_opened','glass_request_started','project_favorited','favorite_project_revisited','project_3d_viewed']) {
+		const goal = 'promo_1_behavior_' + suffix;
+		assert.equal((await POST(event({template:'Promo-1',goal}))).status,200);
+		assert.equal((await POST(event({template:'Promo-2',goal}))).status,422);
+	}
+	for (const rubric of ['lighting','door','window','tile']) {
+		assert.equal((await POST(event({template:'Promo-1',goal: 'promo_1_behavior_' + rubric + '_brand_opened'}))).status,422);
+	}
+	const navigationGallery = {
+		template: 'Promo-2',
+		goal: 'promo_2_behavior_gallery_after_navigation'
+	};
+	assert.equal((await POST(event(navigationGallery))).status, 200);
+	assert.equal((await POST(event({ ...navigationGallery, template: 'Promo-1' }))).status, 422);
 	assert.equal(
 		(await POST(event({ template: 'Promo-2', goal: 'promo_2_zov_kitchens' }))).status,
 		422

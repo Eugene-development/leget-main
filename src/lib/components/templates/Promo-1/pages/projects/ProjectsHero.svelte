@@ -120,7 +120,7 @@
 				/>
 				<a
 					class="grid focus-visible:ring-2 focus-visible:ring-[var(--p1-field-focus)] focus-visible:outline-none focus-visible:ring-inset lg:grid-cols-[7fr_5fr] lg:gap-10"
-					href={projectHref(latest)}
+					data-catalog-link="project" data-project-id={latest.id} href={projectHref(latest)}
 					aria-label="{FEED_LINK_LABEL}: {projectTitle(latest.value)}"
 				>
 					<!-- `p1-body` на обёртке кадра несущий: заглушка `ImageFallback`

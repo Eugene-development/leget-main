@@ -1,5 +1,5 @@
 import type { ComponentMap } from '../../types';
-import HomeHero from '../pages/home/Hero.svelte';
+import HomeHero from '../pages/home/Hero/index.svelte';
 import HomeStyles from '../pages/home/Styles.svelte';
 import HomeVideo from '../pages/home/Video.svelte';
 import HomeAdvantages from '../pages/home/Advantages.svelte';

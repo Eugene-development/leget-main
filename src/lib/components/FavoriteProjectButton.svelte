@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { reportCatalogAction } from '$lib/yandex-direct/site-behavior';
 	import {
 		readFavoriteProjectIds,
 		subscribeToFavoriteProjects,
@@ -26,7 +27,9 @@
 	function toggle(event: MouseEvent) {
 		event.preventDefault();
 		event.stopPropagation();
+		const selectedBefore = readFavoriteProjectIds().includes(String(projectId));
 		isFavorite = toggleFavoriteProject(projectId);
+		if (!selectedBefore && isFavorite) reportCatalogAction(event, 'favorite');
 	}
 </script>
 

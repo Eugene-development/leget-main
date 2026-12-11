@@ -76,6 +76,8 @@ function mount({
 	enabled = true,
 	antibot = false,
 	path = '/',
+	referrer = 'https://search.example/',
+	navigationType = 'navigate',
 	data = { yandexMetrica: '12345678', googleAnalytics: 'G-ONE12345' },
 	target = {}
 } = {}) {
@@ -95,7 +97,7 @@ function mount({
 		querySelector: () => galleryRail,
 		visibilityState: 'visible',
 		scrollingElement: { scrollTop: 0, scrollHeight: 2000, clientHeight: 1000 },
-		referrer: 'https://search.example/',
+		referrer,
 		getElementById: (id) => scripts.find((script) => script.id === id),
 		createElement: () => ({}),
 		head: { appendChild: (script) => scripts.push(script) },
@@ -118,12 +120,21 @@ function mount({
 		clear: (id) => timers.delete(id)
 	});
 	const site = { templateId };
+	const renderedPage = { licenseId: 'site-1', requestedSlug: path };
 	const page = {
-		data: directSite ? { site } : { pageData: { site } },
+		status: 200,
+		data: directSite ? { site } : { pageData: { site, page: renderedPage } },
 		url: new URL(path, `https://${hostname}`)
 	};
+	target.performance = { getEntriesByType: () => [{ type: navigationType }] };
 	const context = vm.createContext({
 		window: target,
+		Event,
+		Date: class extends Date {
+			static now() {
+				return 10000000 + time;
+			}
+		},
 		AbortController,
 		URL,
 		Element: Button,
@@ -147,9 +158,11 @@ function mount({
 		);
 		return module.exports;
 	}
-	const zov = evaluate(behavior, { './button-goals.json': goals });
+
 	const trackingModule = evaluate(tracking, { './button-goals.json': goals });
 	const source = (path) => readFileSync(new URL('../src/lib/' + path, import.meta.url), 'utf8');
+	const zov = evaluate(behavior, { './button-goals.json': goals, './promo1-interest': evaluate(source('yandex-direct/promo1-interest.ts'), {}) });
+	const favorites = evaluate(source('utils/favorites.ts'), {});
 	const formGoals = evaluate(source('yandex-direct/form-goals.ts'), {
 		'./button-goals.json': goals,
 		'../utils/service-order-form-id': evaluate(source('utils/service-order-form-id.ts'), {}),
@@ -162,7 +175,10 @@ function mount({
 		'$lib/antibot/engagement': {
 			...engagement,
 			documentEngagementBudget: () =>
-				engagement.createEngagementBudget(() => undefined, () => time),
+				engagement.createEngagementBudget(
+					() => undefined,
+					() => time
+				),
 			checkEngagement: (_template, goal, signal) =>
 				target.checkEngagement?.(signal, goal) ?? Promise.resolve(true)
 		},
@@ -172,6 +188,7 @@ function mount({
 			afterNavigate: (fn) => navigations.push(fn),
 			beforeNavigate: (fn) => before.push(fn)
 		},
+		'$lib/utils/favorites': favorites,
 		'$lib/site-settings/analytics': analytics,
 		'$lib/growth/analytics-lifecycle': lifecycle,
 		'$lib/yandex-direct/tracking': trackingModule,
@@ -202,6 +219,19 @@ function mount({
 		sync,
 		doc,
 		gate,
+		navigate(path, event = { type: 'click', isTrusted: true }, type = 'link', commit = () => {}) {
+			const from = { url: page.url };
+			const to = { url: new URL(path, page.url) };
+			let cancelled = false;
+			if (event.target?.dataset?.catalogLink)
+				before.forEach((fn) => fn({ type, event, from, to, cancel: () => (cancelled = true) }));
+			if (cancelled) return;
+			page.url = to.url;
+			renderedPage.requestedSlug = to.url.pathname;
+			commit(renderedPage);
+			doc.scrollingElement.scrollTop = 0;
+			navigations.forEach((fn) => fn({ type, event, from, to }));
+		},
 		advance(ms) {
 			time += ms;
 			for (const [id, timer] of timers)
@@ -214,6 +244,64 @@ function mount({
 			listeners
 				.get(type)
 				?.forEach((fn) => fn({ type, isTrusted, timeStamp: time, target: doc, ...extra })),
+		interest(action, savedAt, isTrusted = true) {
+			const target = Object.assign(new Button(), { ownerDocument: doc, isConnected: true });
+			zov.reportPromo2Interest({ type: 'click', isTrusted, target }, action, savedAt);
+		},
+		catalogAction(event, action) { zov.reportCatalogAction(event, action); },
+		favorites,
+		projectModel(format) {
+			const readComponent = (name, pattern) => {
+				const file = source('components/templates/Promo-1/pages/mebel/' + name + '.svelte');
+				assert.match(file, pattern);
+				const { start, end } = parse(file).instance.content;
+				return file.slice(start, end);
+			};
+			const model = { format, url: `https://models.example/project.${format}` };
+			const props = (value) => Object.assign(() => value, { id: () => 'model' });
+			const state = (value) => value;
+			Object.assign(context, { $state: Object.assign(state, { raw: state }), $bindable: state });
+			context.$props = props({ data: { project: { id: '42' } } });
+			const { start, ready, fail } = evaluate(
+				readComponent('MebelProjectModel', /onready=\{ready\}\s+onclose=\{close\}\s+onerror=\{fail\}/) +
+					'\nexport { start, ready, fail };',
+				{
+					svelte: { tick: async () => {} },
+					'./project-model': { readProjectModel: () => model },
+					'$lib/utils/page-edit': {},
+					'$lib/yandex-direct/site-behavior': zov
+				}
+			);
+			let opened = 0;
+			let load;
+			let reject;
+			doc.body = { style: {} };
+			context.$props = props({ model, title: 'Project', onready: ready, onerror: fail });
+			context.modal = { isConnected: true, showModal: () => opened++ };
+			const { show, mountViewer } = evaluate(
+				readComponent('MebelProjectModelDialog', /<HtmlProjectModel[\s\S]*?onready=\{show\}\s+\{onerror\}[\s\S]*?use:mountViewer/) +
+					'\ndialog = globalThis.modal; export { show, mountViewer };',
+				{
+					svelte: { tick: async () => {} },
+					'./project-glb-viewer': {
+						createGlbViewer(_node, _url, _title, onLoad, onError) {
+							load = onLoad;
+							reject = onError;
+							return { dispose() {} };
+						}
+					}
+				}
+			);
+			return {
+				start: (event) => {
+					start(event);
+					if (format === 'glb') mountViewer({});
+				},
+				success: () => format === 'html' ? show() : load(false),
+				failure: () => format === 'html' ? fail() : reject(),
+				opened: () => opened
+			};
+		},
 		mountGallery() {
 			galleryRail = {
 				ownerDocument: doc,
@@ -566,17 +654,18 @@ test('ZOV cancels a completed scenario when navigating while approval is pending
 	app.destroy();
 });
 
-for (const [path, input] of [
-	['kitchens', 'wheel'],
-	['wardrobes', 'click'],
-	['wardrobes', 'touchmove']
+for (const [path, input, referrer] of [
+	['kitchens', 'wheel', ''],
+	['wardrobes', 'click', ''],
+	['wardrobes', 'touchmove', 'https://search.example/']
 ]) {
 	test(`ZOV ${path} gallery reports page scroll, manual ${input} movement and one photo in order`, async () => {
 		const app = mount({
 			hostname: 'mebelzov.com',
 			templateId: 2,
 			antibot: true,
-			path: `/${path}?yclid=42`
+			path: `/${path}?yclid=42`,
+			referrer
 		});
 		const { rail, photo, arrow, open } = app.mountGallery();
 		const names = () =>
@@ -624,6 +713,97 @@ for (const [path, input] of [
 		app.destroy();
 	});
 }
+
+const navigationGalleryGoal = 'promo_2_behavior_gallery_after_navigation';
+const navigationGalleryHits = (app) =>
+	app.target.ym.a.filter((args) => args[1] === 'reachGoal' && args[2] === navigationGalleryGoal)
+		.length;
+
+for (const [landing, action, referrer] of [
+	['/kitchens', 'scroll', ''],
+	['/wardrobes', 'photo', ''],
+	['/kitchens', 'photo', 'https://mebelzov.com/contacts']
+]) {
+	const navigation = referrer ? 'document navigation' : 'client navigation';
+	test(`Promo-2 gallery after ${navigation} accepts ${action} once on ${landing}`, async () => {
+		const app = mount({
+			hostname: 'mebelzov.com',
+			templateId: 2,
+			antibot: true,
+			path: referrer ? landing : '/about',
+			referrer
+		});
+		if (!referrer) app.navigate(landing);
+		const { rail, arrow, open } = app.mountGallery();
+		open();
+		app.event('wheel');
+		app.doc.scrollingElement.scrollTop = 20;
+		app.event('scroll');
+		open(); // The gallery is still below the viewport.
+		rail.rect = { top: 500, bottom: 900, height: 400 };
+		app.doc.scrollingElement.scrollTop = 100;
+		app.event('scroll');
+		rail.scrollLeft = 100;
+		app.event('scroll', true, { target: rail }); // Autoplay.
+		open(false);
+		await new Promise(setImmediate);
+		assert.equal(navigationGalleryHits(app), 0);
+
+		if (action === 'scroll') {
+			app.event('click', true, { target: arrow });
+			app.event('scroll', true, { target: rail });
+			await new Promise(setImmediate);
+			assert.equal(navigationGalleryHits(app), 0);
+			rail.scrollLeft = 200;
+			app.event('scroll', true, { target: rail });
+		} else {
+			open();
+			await new Promise(setImmediate);
+			assert.equal(navigationGalleryHits(app), 1);
+			app.event('click', true, { target: arrow });
+			rail.scrollLeft = 200;
+			app.event('scroll', true, { target: rail });
+		}
+		await new Promise(setImmediate);
+		assert.equal(navigationGalleryHits(app), 1);
+		open();
+		await new Promise(setImmediate);
+		assert.equal(navigationGalleryHits(app), 1);
+		assert.equal(
+			app.target.ym.a.some((args) => args[2] === `promo_2_zov_${landing.slice(1)}_gallery`),
+			false
+		);
+		app.destroy();
+	});
+}
+
+test('Promo-2 gallery requires a different same-site page and downward scrolling', async () => {
+	for (const [referrer, navigationType, expected] of [
+		['', 'navigate', 0],
+		['https://search.example/results', 'navigate', 0],
+		['https://one.example/kitchens/?utm_source=direct', 'navigate', 0],
+		['https://one.example/favorites', 'reload', 0],
+		['https://one.example/favorites', 'navigate', 1]
+	]) {
+		const app = mount({ templateId: 2, path: '/kitchens', referrer, navigationType });
+		const { rail, open } = app.mountGallery();
+		rail.rect = { top: 500, bottom: 900, height: 400 };
+		rail.scrollWidth = rail.clientWidth; // Opening a single image also qualifies.
+		app.doc.scrollingElement.scrollTop = 200;
+		app.event('wheel');
+		app.doc.scrollingElement.scrollTop = 100;
+		app.event('scroll');
+		open();
+		await new Promise(setImmediate);
+		assert.equal(navigationGalleryHits(app), 0);
+		app.doc.scrollingElement.scrollTop = 300;
+		app.event('scroll');
+		open();
+		await new Promise(setImmediate);
+		assert.equal(navigationGalleryHits(app), expected, referrer);
+		app.destroy();
+	}
+});
 
 test('Promo-1 matches commercial CTAs with the right landing, trusted scroll and engagement approval', async () => {
 	const cases = [
@@ -773,4 +953,203 @@ test('Promo-1 branches reset on navigation and discard approval from the previou
 	await new Promise(setImmediate);
 	assert.equal(sent().length, 1);
 	app.destroy();
+});
+
+test('Promo-2 interest goals distinguish saved, copied, selected and returning visitors', async () => {
+	const values = new Map();
+	const app = mount({
+		templateId: 2,
+		path: '/kitchens',
+		target: {
+			localStorage: {
+				getItem: (key) => values.get(key) ?? null,
+				setItem: (key, value) => values.set(key, value)
+			}
+		}
+	});
+	const names = () =>
+		Array.from(app.target.ym?.a ?? [])
+			.filter((a) => a[1] === 'reachGoal')
+			.map((a) => a[2]);
+	app.interest('favorite', undefined, false);
+	app.navigate('/facades');
+	assert.deepEqual(names(), []);
+	app.navigate('/kitchens');
+	app.mountGallery().open();
+	app.interest('favorite');
+	app.interest('copy');
+	await new Promise((resolve) => setImmediate(resolve));
+	app.navigate('/favorites');
+	app.interest('favorite');
+	app.interest('revisit', 10000000);
+	app.navigate('/facades');
+	await new Promise((resolve) => setImmediate(resolve));
+	app.advance(30 * 60_000);
+	app.navigate('/favorites');
+	app.interest('revisit', undefined);
+	app.interest('revisit', 10000000);
+	assert.deepEqual(names(), [
+		'promo_2_behavior_favorite_added',
+		'promo_2_behavior_photo_link_copied',
+		'promo_2_behavior_favorite_revisited'
+	]);
+});
+
+for (const from of ['/kitchens', '/wardrobes']) {
+	for (const to of ['/facades', '/furniture', '/equipment']) {
+		test(`Promo-2 counts arrival from ${from} at ${to} via gallery link`, () => {
+			const app = mount({ templateId: 2, path: from });
+			const anchor = new Button();
+			anchor.href = new URL(to, app.page.url).href;
+			anchor.closest = (selector) => (selector === 'a[data-gallery-destination]' ? anchor : null);
+			const event = { type: 'click', target: anchor, isTrusted: true };
+			const hits = () =>
+				app.target.ym.a.filter((a) => a[2] === 'promo_2_behavior_kitchen_to_facade').length;
+			app.event('click', true, { target: anchor });
+			assert.equal(hits(), 0);
+			app.navigate(to, { ...event, isTrusted: false });
+			app.navigate(from);
+			app.page.status = 404;
+			app.navigate(to, event);
+			app.page.status = 200;
+			app.navigate(from);
+			assert.equal(hits(), 0);
+			app.navigate(to, event);
+			assert.equal(hits(), 1);
+			app.destroy();
+		});
+	}
+}
+
+const catalogHits = app => Array.from(app.target.ym?.a ?? []).filter(a => a[1] === 'reachGoal').map(a => a[2]);
+function catalogLink(app, to, kind, id = '', isTrusted = true) {
+	const anchor = new Button();
+	anchor.href = new URL(to, app.page.url).href;
+	anchor.dataset = { catalogLink: kind, projectId: id };
+	anchor.closest = selector => selector === 'a[data-catalog-link]' ? anchor : null;
+	return { type: 'click', isTrusted, target: anchor };
+}
+for (const [from,to,kind,suffix] of [
+	['/projects','/mebel/kuhni/p','project','project_opened'],
+	['/mebel/kuhni','/mebel/kuhni/p','project','project_opened'],
+	['/mebel/kuhni/q','/mebel/kuhni/p','project','project_opened'],
+	['/stoleshnica','/stoleshnica/kamen/brand','directory','countertop_brand_opened'],
+	['/stoleshnica/kamen','/stoleshnica/kamen/brand','directory','countertop_brand_opened'],
+	['/bytovaya-tehnika','/bytovaya-tehnika/brand','directory','appliance_brand_opened'],
+	['/santehnika','/santehnika/brand','directory','plumbing_brand_opened'],
+	['/mebel/kuhni/p','/stoleshnica/kamen/brand','tag','countertop_brand_opened'],
+	['/mebel/kuhni/p','/bytovaya-tehnika/brand','tag','appliance_brand_opened'],
+	['/mebel/kuhni/p','/santehnika/brand','tag','plumbing_brand_opened'],
+	['/furnitura','/furnitura/shop','directory','hardware_shop_opened']
+]) {
+	test(`Promo-1 counts one successful catalog transition from ${from} to ${to}`, async () => {
+		const app = mount({path:from});
+		const link = catalogLink(app,to,kind);
+		app.page.status = 404;
+		app.navigate(to,link);
+		app.page.status = 200;
+		app.navigate(from);
+		app.navigate(to,{...link,isTrusted:false});
+		app.navigate(from);
+		app.page.data.pageData.site.header = {data:{disabledRubrics:['/' + to.split('/')[1]]}};
+		app.navigate(to,link);
+		delete app.page.data.pageData.site.header;
+		app.navigate(from);
+		assert.deepEqual(catalogHits(app),[]);
+		app.navigate(to,link);
+		await new Promise(setImmediate);
+		app.navigate(from);
+		app.navigate(to,link);
+		assert.deepEqual(catalogHits(app),['promo_1_behavior_' + suffix]);
+	});
+}
+test('glass description counts manual nonempty input only', () => {
+	const app = mount({path:'/steklo-i-zerkala'});
+	const target = new Button();
+	target.matches = selector => selector === 'textarea[data-catalog-description]';
+	target.value = '';
+	app.event('input',true,{target,inputType:'insertText'});
+	target.value = 'private text';
+	app.event('input',true,{target,inputType:'insertReplacementText'});
+	app.event('input',false,{target,inputType:'insertText'});
+	assert.deepEqual(catalogHits(app),[]);
+	app.event('input',true,{target,inputType:'insertFromPaste'});
+	app.event('input',true,{target,inputType:'insertText'});
+	assert.deepEqual(catalogHits(app),['promo_1_behavior_glass_request_started']);
+	assert.ok(!JSON.stringify(app.target.ym.a).includes(target.value));
+});
+
+test('glass form receipt is independent of the description event', async () => {
+	const app = mount({ path: '/steklo-i-zerkala', antibot: true });
+	const target = new Button();
+	target.matches = (selector) => selector === 'textarea[data-catalog-description]';
+	target.value = 'private text';
+	app.event('input', true, { target, inputType: 'insertText' });
+	await new Promise(setImmediate);
+	assert.deepEqual(catalogHits(app), ['promo_1_behavior_glass_request_started']);
+	app.event('form_accepted', true, {
+		detail: { formId: 'promo1-glass-mirrors', goalEligible: true, event: { isTrusted: true } }
+	});
+	await new Promise(setImmediate);
+	assert.deepEqual(catalogHits(app), [
+		'promo_1_behavior_glass_request_started',
+		'promo_1_form_accepted_glass_mirrors'
+	]);
+});
+
+for (const format of ['html', 'glb']) {
+	test(`Promo-1 ${format} goal requires a loaded model and opened dialog after a click`, async () => {
+		const app = mount({ path: '/mebel/kitchens/p' });
+		const target = Object.assign(new Button(), { ownerDocument: app.doc });
+		const event = { type: 'click', isTrusted: true, target };
+		const model = app.projectModel(format);
+		model.start(event);
+		await new Promise(setImmediate);
+		assert.deepEqual(catalogHits(app), []);
+		model.failure();
+		assert.equal(model.opened(), 0);
+		assert.deepEqual(catalogHits(app), []);
+		model.start(event);
+		await new Promise(setImmediate);
+		await model.success();
+		await new Promise(setImmediate);
+		assert.equal(model.opened(), 1);
+		assert.deepEqual(catalogHits(app), ['promo_1_behavior_project_3d_viewed']);
+	});
+}
+
+test('Promo-1 ignores uncommitted links, mismatched licenses and offline snapshots', () => {
+	const app = mount({ path: '/projects' });
+	const to = '/mebel/kuhni/p';
+	const link = () => catalogLink(app, to, 'project');
+	app.navigate(to, link(), 'goto');
+	app.navigate('/projects');
+	app.navigate(to, link(), 'link', (page) => { page.licenseId = 'different'; });
+	app.navigate('/projects');
+	app.navigate(to, link(), 'link', () => { app.page.data.backendUnavailable = true; });
+	assert.deepEqual(catalogHits(app), []);
+});
+test('favorites preserve old IDs and require an earlier visit and same saved project', async () => {
+	const data = new Map([['leget:favorite-project-ids','["legacy"]']]);
+	const app = mount({path:'/projects',target:{dispatchEvent(){},localStorage:{
+		getItem:k=>data.get(k)??null,setItem:(k,v)=>data.set(k,v),removeItem:k=>data.delete(k)
+	}}});
+	const event = {type:'click',target:Object.assign(new Button(),{ownerDocument:app.doc}),isTrusted:true};
+	assert.equal(app.favorites.toggleFavoriteProject('42'),true);
+	app.catalogAction(event,'favorite');
+	const open = id => {
+		app.navigate('/favorites');
+		const to = '/mebel/kitchens/' + id;
+		app.navigate(to,catalogLink(app,to,'project',id));
+	};
+	await new Promise(setImmediate);
+	open('42');
+	app.advance(30 * 60_000);
+	open('legacy');
+	open('other');
+	assert.deepEqual(catalogHits(app),['promo_1_behavior_project_favorited']);
+	open('42');
+	assert.deepEqual(catalogHits(app),['promo_1_behavior_project_favorited','promo_1_behavior_favorite_project_revisited']);
+	assert.equal(app.favorites.toggleFavoriteProject('42'),false);
+	assert.equal(app.favorites.favoriteProjectSavedAt('42'),undefined);
 });

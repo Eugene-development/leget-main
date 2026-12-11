@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { favoriteProjectSavedAt } from '$lib/utils/favorites';
 	import { onMount, onDestroy } from 'svelte';
 	import { browser } from '$app/environment';
 	import { env } from '$env/dynamic/public';
@@ -22,19 +23,45 @@
 		data = null,
 		enabled = true
 	}: { data?: Record<string, unknown> | null; enabled?: boolean } = $props();
-	type AnalyticsSite = { templateId?: number | null };
+	type AnalyticsSite = {
+		templateId?: number | null;
+		header?: { data?: { disabledRubrics?: unknown } } | null;
+	};
 	const siteData = $derived(
-		page.data as { pageData?: { site?: AnalyticsSite | null }; site?: AnalyticsSite | null }
+		page.data as {
+			pageData?: {
+				site?: AnalyticsSite | null;
+				page?: { licenseId?: string; requestedSlug?: string };
+			};
+			site?: AnalyticsSite | null;
+			backendUnavailable?: boolean;
+		}
 	);
 	// Public pages use renderPage; calculator/university expose site directly.
 	const template = $derived(siteData.pageData?.site?.templateId ?? siteData.site?.templateId);
 	const trackingEnabled = $derived(enabled && !isPrivateAnalyticsUrl(page.url));
+	// Favorites stay private. Only local visit state and the outgoing project link
+	// are read there, then the destination can report the visit goal.
+	const catalogFavorites = $derived(
+		enabled &&
+			template === 1 &&
+			page.url.pathname === '/favorites' &&
+			!isPrivateAnalyticsUrl(new URL('/' + page.url.search, page.url))
+	);
 	const protectedAnalytics = () => env.PUBLIC_ANTIBOT_ENABLED !== 'false';
 	let visitGate: ReturnType<typeof documentVisitGate> | undefined;
 	let unsubscribeVisit: (() => void) | undefined;
 	let pendingGoals = new AbortController();
 	let behavior: ReturnType<typeof installSiteBehavior> | undefined;
+	let navigationFrom: URL | undefined;
 	onMount(() => {
+		const [entry] = window.performance?.getEntriesByType('navigation') ?? [];
+		if (
+			(entry as PerformanceNavigationTiming | undefined)?.type === 'navigate' &&
+			document.referrer
+		) {
+			navigationFrom = new URL(document.referrer);
+		}
 		visitGate = documentVisitGate(document);
 		const takeBudget = documentEngagementBudget(document);
 		syncTracking();
@@ -80,8 +107,19 @@
 		behavior = installSiteBehavior(
 			document,
 			() =>
-				trackingEnabled && yandexId
-					? { counterId: yandexId, template: goalTemplate(), url: page.url }
+				(trackingEnabled || catalogFavorites) && yandexId
+				? {
+						counterId: yandexId,
+						template: goalTemplate(),
+						url: page.url,
+						from: navigationFrom,
+						disabledRubrics: siteData.pageData?.site?.header?.data?.disabledRubrics,
+						licenseId: siteData.pageData?.page?.licenseId,
+						publicPage:
+							page.status === 200 &&
+							!siteData.backendUnavailable &&
+							siteData.pageData?.page?.requestedSlug === page.url.pathname
+					}
 					: null,
 			async (event, goalTemplate, goal, signal) => {
 				if (!yandexId || !trackingEnabled || signal.aborted) return false;
@@ -103,7 +141,8 @@
 					/* Analytics never blocks the UI. */
 				}
 				return sent;
-			}
+			},
+			favoriteProjectSavedAt
 		);
 		const remove = installGoalTracking(
 			document,
@@ -159,6 +198,8 @@
 	// Synchronous teardown runs before pushState and third-party history observers.
 	beforeNavigate((navigation) => {
 		const destination = navigation.to?.url;
+		if (navigation.type === 'link' && destination && !navigation.willUnload)
+			behavior?.catalogDeparture(navigation.event, destination);
 		const privateDestination = Boolean(destination && isPrivateAnalyticsUrl(destination));
 		const target = window as unknown as AnalyticsWindow;
 		const hasLoadedTags =
@@ -272,7 +313,16 @@
 	}
 	$effect(syncTracking);
 	afterNavigate((navigation) => {
-		if (navigation?.from?.url.pathname !== navigation?.to?.url.pathname) behavior?.reset();
+		const from = navigation?.from?.url;
+		if (from && from.pathname !== navigation.to?.url.pathname) {
+			navigationFrom = from;
+			behavior?.reset();
+			behavior?.pageView();
+		}
 		syncTracking();
+		if (navigation?.type === 'link' && from && page.status === 200) {
+			behavior?.catalogArrival(navigation.event, from);
+			behavior?.galleryArrival(navigation.event, from);
+		}
 	});
 </script>

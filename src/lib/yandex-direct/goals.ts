@@ -1,9 +1,11 @@
+import { promo1Interest, catalogDrafts } from './promo1-interest';
 import buttons from './button-goals.json';
 import { formAcceptedEvent } from '../utils/form-submission';
 import { formGoals } from './form-goals';
 import { templateGoalName } from './tracking';
 import {
 	behaviorScenarios,
+	promo2Interest,
 	scrollPercent,
 	type CtaScenario,
 	type GalleryScenario
@@ -300,8 +302,37 @@ export function goalsForTemplate(template: string, domain = ''): GoalDefinition[
 		...acceptedForms,
 		...ctas.map(ctaBehaviorGoal),
 		...galleries.map(galleryBehaviorGoal),
+		...(template === 'Promo-2' ? Object.values(promo2Interest) : template === 'Promo-1' ? Object.values(promo1Interest) : []).map(scenario => interestGoal(scenario, 'implemented')),
+		...(template === 'Promo-1' ? catalogDrafts.map(scenario => interestGoal(scenario, 'draft')) : []),
 		...(template === 'Promo-1' ? goalDefinitions.filter((goal) => goal.type === 'compound') : [])
 	];
+}
+
+function interestGoal(
+	{ id, name, pages, steps }: typeof promo1Interest.glass,
+	status: GoalDefinition['status']
+): GoalDefinition {
+	const routes = new Map<string, GoalDefinition['pages'][number]>();
+	for (const { path, page, articles } of pages) {
+		const previous = routes.get(path);
+		routes.set(path, {
+			scope: 'route',
+			label: page,
+			path,
+			articles: [...new Set([...(previous?.articles ?? []), ...articles])]
+		});
+	}
+	return {
+		id,
+		eventName: id,
+		name: name + ' (JS)',
+		type: 'compound',
+		status,
+		priority: 'medium',
+		condition: steps.join(' → '),
+		dependsOn: steps,
+		pages: [...routes.values()]
+	};
 }
 
 function ctaBehaviorGoal(scenario: CtaScenario): GoalDefinition {
@@ -331,6 +362,7 @@ function ctaBehaviorGoal(scenario: CtaScenario): GoalDefinition {
 
 function galleryBehaviorGoal(scenario: GalleryScenario): GoalDefinition {
 	const thumbnails = scenario.interaction === 'thumbnail';
+	const afterNavigation = scenario.interaction === 'rail-after-navigation';
 	return {
 		id: scenario.id,
 		name: `${scenario.name} (JS)`,
@@ -338,20 +370,30 @@ function galleryBehaviorGoal(scenario: GalleryScenario): GoalDefinition {
 		status: 'implemented',
 		priority: 'medium',
 		eventName: scenario.id,
-		condition: thumbnails
-			? 'Посетитель прокручивает страницу до галереи, выбирает другую фотографию по миниатюре и открывает её.'
-			: 'Посетитель прокручивает страницу до галереи, вручную листает её и открывает хотя бы одну фотографию.',
+		condition: afterNavigation
+			? 'Посетитель переходит с другой страницы сайта в раздел кухонь или шкафов и гардеробных, прокручивает страницу вниз до галереи и вручную листает её или открывает фотографию.'
+			: thumbnails
+				? 'Посетитель прокручивает страницу до галереи, выбирает другую фотографию по миниатюре и открывает её.'
+				: 'Посетитель начинает просмотр с этой страницы, прокручивает её до галереи, вручную листает галерею и открывает фотографию. При переходе с другой страницы сайта действует отдельная цель.',
 		pages: scenario.pages.map(({ page, path, articles }) => ({
 			scope: 'route',
 			label: page,
 			path,
 			articles
 		})),
-		dependsOn: [
-			`Просмотр страницы «${scenario.pages[0].page}»`,
-			'Прокрутка страницы до галереи',
-			thumbnails ? 'Выбор другой фотографии' : 'Ручное листание галереи',
-			'Открытие фотографии'
-		]
+		dependsOn: afterNavigation
+			? [
+					'Переход с другой страницы сайта в раздел кухонь или шкафов и гардеробных',
+					'Прокрутка страницы вниз до галереи',
+					'Ручное листание галереи или открытие фотографии'
+				]
+			: [
+					thumbnails
+						? `Просмотр страницы «${scenario.pages[0].page}»`
+						: `Прямой вход или переход с другого сайта на страницу «${scenario.pages[0].page}»`,
+					'Прокрутка страницы до галереи',
+					thumbnails ? 'Выбор другой фотографии' : 'Ручное листание галереи',
+					'Открытие фотографии'
+				]
 	};
 }

@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { reportPromo2Interest } from '$lib/yandex-direct/site-behavior';
 	import Heart from './Heart.svelte';
 	import {
 		readFavorites,
@@ -22,6 +23,7 @@
 		event.stopPropagation();
 		const result = toggleFavorite(item);
 		selected = result.selected;
+		if (result.saved && result.selected) reportPromo2Interest(event, 'favorite');
 		error = result.saved
 			? ''
 			: 'Не удалось сохранить. Разрешите хранение данных сайта в браузере и попробуйте снова.';

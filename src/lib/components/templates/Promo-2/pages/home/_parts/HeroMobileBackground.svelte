@@ -2,7 +2,8 @@
 	import { onMount } from 'svelte';
 	import ImageFallback, { IMAGE_REVEAL_DURATION_MS } from '$lib/components/ImageFallback.svelte';
 
-	let { poster }: { poster?: string } = $props();
+	let { poster, stopClass = 'right-3 bottom-6' }: { poster?: string; stopClass?: string } =
+		$props();
 	const mobileMedia = '(max-width: 767.98px)';
 	const storage = 'https://storage.yandexcloud.net/leget-main/templates/promo-2/';
 	const previews = [
@@ -168,7 +169,7 @@
 		{/each}
 		<button
 			type="button"
-			class="absolute right-3 bottom-6 z-20 grid size-11 place-items-center rounded-full focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-white"
+			class={`absolute z-20 grid size-11 place-items-center rounded-full focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-white ${stopClass}`}
 			aria-label="Остановить фоновое видео"
 			data-goal-ignore="Остановка декоративного видео"
 			onclick={finishPreview}

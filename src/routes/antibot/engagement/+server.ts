@@ -4,11 +4,15 @@ import { json, type RequestHandler } from '@sveltejs/kit';
 import buttonGoals from '$lib/yandex-direct/button-goals.json';
 import { templateGoalName } from '$lib/yandex-direct/tracking';
 import { formGoals } from '$lib/yandex-direct/form-goals';
-import { behaviorScenarios } from '$lib/yandex-direct/site-behavior';
+import { behaviorScenarios, promo2Interest } from '$lib/yandex-direct/site-behavior';
 import { authApi } from '$lib/server/admin-api';
 import { engagementSession, signEngagement } from '$lib/server/engagement';
 
+import { promo1Interest } from '$lib/yandex-direct/promo1-interest';
+
 const allowed = new Set([
+	...Object.values(promo1Interest).map(({ id }) => `Promo-1:${id}`),
+	...Object.values(promo2Interest).map(({ id }) => `Promo-2:${id}`),
 	...buttonGoals.flatMap((goal) =>
 		goal.templates.map((template) => `${template}:${templateGoalName(template, goal.id)}`)
 	),

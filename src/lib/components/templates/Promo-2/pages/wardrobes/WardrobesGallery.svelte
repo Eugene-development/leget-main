@@ -6,6 +6,7 @@
 	// Артикул: 2.10.2.1 — см. docs/architecture/component-articles-map.md
 	import ProductCatalogModal from '../_shared/ProductCatalogModal.svelte';
 	import GalleryPhotoDialog from '../_shared/GalleryPhotoDialog.svelte';
+	import GallerySectionLinks from '../_shared/GallerySectionLinks.svelte';
 	import GalleryScrollButton from '../_shared/GalleryScrollButton.svelte';
 	import type { CatalogProduct } from '../_shared/product-catalog';
 	import FavoriteButton from '../../favorites/FavoriteButton.svelte';
@@ -285,6 +286,7 @@
 				{/each}
 			</div>
 		</div>
+		<GallerySectionLinks bind:data {editContext} {isEditable} componentType="WardrobesGallery" />
 	</div>
 </section>
 

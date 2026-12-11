@@ -58,10 +58,13 @@ test('kitchens and wardrobes survive navigation, synchronize hearts and can be r
 	const unsubscribe = subscribeFavorites((items) => updates.push(items.map((item) => item.id)));
 	assert.deepEqual(toggleFavorite(kitchen), { saved: true, selected: true });
 	assert.deepEqual(toggleFavorite(wardrobe), { saved: true, selected: true });
-	assert.deepEqual(readFavorites(), [kitchen, wardrobe]);
+	const [savedKitchen, savedWardrobe] = readFavorites();
+	assert.ok(savedKitchen.savedAt > 0 && savedWardrobe.savedAt >= savedKitchen.savedAt);
+	assert.deepEqual(savedKitchen, { ...kitchen, savedAt: savedKitchen.savedAt });
+	assert.deepEqual(savedWardrobe, { ...wardrobe, savedAt: savedWardrobe.savedAt });
 	assert.equal(updates.length, 2);
 	assert.deepEqual(toggleFavorite(kitchen), { saved: true, selected: false });
-	assert.deepEqual(readFavorites(), [wardrobe]);
+	assert.deepEqual(readFavorites(), [savedWardrobe]);
 	// Clearing data in another tab updates all subscribers.
 	win.localStorage.setItem(FAVORITES_KEY, '[]');
 	const event = new Event('storage');
@@ -87,11 +90,12 @@ test('broken and stale browser data cannot break the page or create duplicate ca
 test('a denied write reports failure and retains the existing selection', () => {
 	const win = browser();
 	toggleFavorite(kitchen);
+	const before = readFavorites();
 	win.localStorage.setItem = () => {
 		throw new Error('QuotaExceededError');
 	};
 	assert.deepEqual(toggleFavorite(wardrobe), { saved: false, selected: false });
 	assert.deepEqual(toggleFavorite(kitchen), { saved: false, selected: true });
-	assert.deepEqual(readFavorites(), [kitchen]);
+	assert.deepEqual(readFavorites(), before);
 	delete globalThis.window;
 });

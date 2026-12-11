@@ -1437,7 +1437,13 @@
 		"article": "2.1.1.1",
 		"template": "Promo-2",
 		"page": "/",
-		"source": "templates/Promo-2/pages/home/Hero.svelte"
+		"source": "templates/Promo-2/pages/home/Hero/v1/Hero.svelte"
+	},
+	{
+		"article": "2.1.1.2",
+		"template": "Promo-2",
+		"page": "/",
+		"source": "templates/Promo-2/pages/home/Hero/v2/Hero.svelte"
 	},
 	{
 		"article": "2.1.2.1",

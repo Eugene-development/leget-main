@@ -359,7 +359,7 @@
 					</button>
 				{:else}
 					<a
-						href="{basePath}/{item.slug}"
+						data-catalog-link="directory" href="{basePath}/{item.slug}"
 						class="ms-link"
 						class:pointer-events-none={isEditable && !isEnabled}
 						aria-current={isActive ? 'page' : undefined}
@@ -437,7 +437,7 @@
 						<div class="ms-brands-content">
 							{#each brands as brand (brand.id ?? brand.slug)}
 								<a
-									href="{basePath}/{item.slug}/{brand.slug}"
+									data-catalog-link="directory" href="{basePath}/{item.slug}/{brand.slug}"
 									class="ms-brand-link"
 									aria-current={isActive && brand.slug === data?.activeBrandSlug
 										? 'page'

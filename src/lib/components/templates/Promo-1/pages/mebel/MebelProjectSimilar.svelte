@@ -20,7 +20,7 @@
 	<div class="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
 		{#each projects as project}
 			<a
-				href="/mebel/{categorySlug}/{project.slug}"
+				data-catalog-link="project" data-project-id={project.id} href="/mebel/{categorySlug}/{project.slug}"
 				class="group relative overflow-hidden rounded-2xl bg-surface-raised shadow-sm transition-all duration-300 hover:-translate-y-1 hover:shadow-xl"
 			>
 				<div class="relative aspect-4/3 overflow-hidden">

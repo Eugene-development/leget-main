@@ -30,6 +30,7 @@ const goalDefinitionsSource = readFileSync(
 	new URL('../src/lib/yandex-direct/goals.ts', import.meta.url),
 	'utf8'
 )
+	.replace("import { promo1Interest, catalogDrafts } from './promo1-interest';", readFileSync(new URL('../src/lib/yandex-direct/promo1-interest.ts', import.meta.url), 'utf8'))
 	.replace(
 		"import buttons from './button-goals.json';",
 		`const buttons = ${JSON.stringify(registry)};`
@@ -109,7 +110,8 @@ assert.deepEqual(
 		'promo_1_behavior_countertops',
 		'promo_1_behavior_appliances',
 		'promo_1_behavior_plumbing',
-		'promo_1_behavior_project_gallery'
+		'promo_1_behavior_project_gallery',
+		...['project_opened','countertop_brand_opened','appliance_brand_opened','plumbing_brand_opened','hardware_shop_opened','glass_request_started','project_favorited','favorite_project_revisited','project_3d_viewed'].map(suffix => 'promo_1_behavior_' + suffix)
 	]
 );
 assert.ok(
@@ -117,14 +119,17 @@ assert.ok(
 		({ pages }) => pages.length && pages.every(({ articles }) => articles.length)
 	)
 );
-assert.equal(
-	goalsForTemplate('Promo-2', 'one.example').some(({ type }) => type === 'compound'),
-	false
+for (const { pages, eventName } of promo1Behavior)
+	assert.equal(new Set(pages.map(({ path }) => path)).size, pages.length, eventName);
+const projectOpened = promo1Behavior.find(
+	({ eventName }) => eventName === 'promo_1_behavior_project_opened'
 );
-assert.equal(
-	goalsForTemplate('Promo-2', 'www.mebelzov.com').filter(({ type }) => type === 'compound').length,
-	5
+assert.deepEqual(
+	new Set(projectOpened.pages.find(({ path }) => path === '/mebel/{category}/{project}').articles),
+	new Set(['1.18.2.1', '1.18.4.1'])
 );
+assert.deepEqual(goalsForTemplate('Promo-1').filter(g => g.status === 'draft' && g.id.startsWith('promo_1_behavior_')).map(g => g.id),
+	['lighting','door','window','tile'].map(r => 'promo_1_behavior_' + r + '_brand_opened'));
 for (const source of new Set(formGoals.map(({ button }) => button.source))) {
 	const file = readFileSync(new URL('../src/lib/components/' + source, import.meta.url), 'utf8');
 	const { fragment } = parse(file, { modern: true });
@@ -330,11 +335,23 @@ const behavior = (template, domain) =>
 	goalsForTemplate(template, domain).filter(
 		(goal) => goal.type === 'compound' && goal.status === 'implemented'
 	);
-assert.equal(behavior('Promo-2', 'other.test').length, 0);
+const promo2Behavior = behavior('Promo-2', 'other.test');
+assert.equal(promo2Behavior.length, 5);
+const [navigationGallery] = promo2Behavior;
+assert.equal(navigationGallery.eventName, 'promo_2_behavior_gallery_after_navigation');
+assert.deepEqual(
+	navigationGallery.pages.map(({ path, articles }) => [path, articles]),
+	[
+		['/kitchens', ['2.9.2.1']],
+		['/wardrobes', ['2.10.2.1']]
+	]
+);
+assert.match(navigationGallery.dependsOn[2], /или открытие фотографии/);
 assert.deepEqual(behavior('Promo-1', 'mebelzov.com'), promo1Behavior);
 const zov = behavior('Promo-2', 'mebelzov.com');
+assert.deepEqual(zov.slice(5), promo2Behavior);
 assert.deepEqual(
-	zov.map((goal) => [goal.pages[0].path, goal.eventName, goal.dependsOn.length]),
+	zov.slice(0, 5).map((goal) => [goal.pages[0].path, goal.eventName, goal.dependsOn.length]),
 	[
 		['/', 'promo_2_zov_furniture', 3],
 		['/kitchens', 'promo_2_zov_kitchens', 3],
@@ -344,6 +361,8 @@ assert.deepEqual(
 	]
 );
 assert.deepEqual(behavior('Promo-2', 'www.mebelzov.com'), zov);
+for (const goal of zov.slice(3, 5))
+	assert.match(goal.dependsOn[0], /Прямой вход или переход с другого сайта/);
 for (const goal of zov) {
 	assert.equal(goal.id, goal.eventName);
 	assert.match(goal.name, /\(JS\)$/);

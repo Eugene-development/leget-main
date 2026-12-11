@@ -47,7 +47,7 @@
 			     тёмной секции. -->
 				<a
 					class="p1-body w-full shrink-0 overflow-hidden focus-visible:ring-2 focus-visible:ring-[var(--p1-field-focus)] focus-visible:outline-none focus-visible:ring-inset sm:w-[340px]"
-					href={projectHref(project)}
+					data-catalog-link="project" data-project-id={project.id} href={projectHref(project)}
 					aria-label="{FEED_LINK_LABEL}: {projectTitle(project.value)}"
 				>
 					<ImageFallback
@@ -68,7 +68,7 @@
 						<span class="p1-label p1-body">{project.categoryValue}</span>
 					{/if}
 					<a
-						href={projectHref(project)}
+						data-catalog-link="project" data-project-id={project.id} href={projectHref(project)}
 						class="self-start focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-link-500"
 					>
 						<h3 class="p1-title p1-title-sub mt-2 text-card-title">{projectTitle(project.value)}</h3>
@@ -142,7 +142,7 @@
 					{/if}
 
 					<a
-						href={projectHref(project)}
+						data-catalog-link="project" data-project-id={project.id} href={projectHref(project)}
 						class="p1-accent p1-label mt-auto inline-flex items-center gap-1.5 self-start pt-5 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-link-500"
 					>
 						{FEED_LINK_LABEL}

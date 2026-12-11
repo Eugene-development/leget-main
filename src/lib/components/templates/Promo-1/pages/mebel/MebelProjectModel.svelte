@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { editableText } from '$lib/utils/editable-text';
 	// Артикул: 1.18.6.1 — см. docs/architecture/component-articles-map.md
+	import { reportCatalogAction } from '$lib/yandex-direct/site-behavior';
 	import { tick } from 'svelte';
 	import EditableField from '$lib/components/EditableField.svelte';
 	import RichText from '$lib/components/RichText.svelte';
@@ -23,18 +24,23 @@
 	const uid = $props.id();
 	const model = $derived(readProjectModel(data.project?.meta));
 	const projectKey = $derived(`${data.project?.id ?? ''}:${model?.url ?? ''}`);
-	let session = $state.raw<{ model: ProjectModel; title: string; key: string } | null>(null);
+	let session = $state.raw<{
+		model: ProjectModel;
+		title: string;
+		key: string;
+		event: MouseEvent;
+	} | null>(null);
 	let loading = $state(false),
 		error = $state('');
 	let trigger = $state<HTMLButtonElement>();
 	$effect(() => {
 		if (session && session.key !== projectKey) close();
 	});
-	function start() {
+	function start(event: MouseEvent) {
 		if (!model || session) return;
 		error = '';
 		loading = true;
-		session = { model, title: data.project?.value || '3D-модель проекта', key: projectKey };
+		session = { model, title: data.project?.value || '3D-модель проекта', key: projectKey, event };
 	}
 	function close() {
 		session = null;
@@ -44,6 +50,10 @@
 	function fail() {
 		close();
 		error = 'Не удалось загрузить 3D-модель. Проверьте подключение и повторите попытку.';
+	}
+	function ready() {
+		loading = false;
+		if (session?.key === projectKey) reportCatalogAction(session.event, 'model');
 	}
 	async function save(field: string, value: string) {
 		if (!editContext) return;
@@ -133,7 +143,7 @@
 	<MebelProjectModelDialog
 		model={session.model}
 		title={session.title}
-		onready={() => (loading = false)}
+		onready={ready}
 		onclose={close}
 		onerror={fail}
 	/>

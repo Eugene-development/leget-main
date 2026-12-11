@@ -13,14 +13,23 @@ export interface SmartCaptchaApi {
 		options: {
 			sitekey: string;
 			hl?: 'ru' | 'en';
+			invisible?: boolean;
+			shieldPosition?:
+				| 'top-left'
+				| 'center-left'
+				| 'bottom-left'
+				| 'top-right'
+				| 'center-right'
+				| 'bottom-right';
 			callback: (token: string) => void;
 		}
 	) => number;
+	execute?: (widgetId: number) => void;
 	reset: (widgetId: number) => void;
 	destroy: (widgetId: number) => void;
 	subscribe: (
 		widgetId: number,
-		event: 'network-error' | 'javascript-error' | 'token-expired',
+		event: 'network-error' | 'javascript-error' | 'token-expired' | 'challenge-visible',
 		callback: (error?: unknown) => void
 	) => () => void;
 }

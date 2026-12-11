@@ -491,7 +491,7 @@
 									<li class="max-w-full min-w-0">
 										{#if tag.href}
 											<a
-												href={tag.href}
+												data-catalog-link="tag" href={tag.href}
 												class="inline-block py-1 text-sm wrap-anywhere text-ink-600 no-underline underline-offset-4 transition-colors hover:text-link-700 hover:underline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-link-500"
 												>{tag.name}</a
 											>

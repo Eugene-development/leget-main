@@ -213,7 +213,7 @@
 						</div>
 						{#if shop.slug}
 							<a
-								href="/furnitura/{shop.slug}"
+								data-catalog-link="directory" href="/furnitura/{shop.slug}"
 								class="inline-flex items-center gap-1 text-sm font-medium {g.link} hover:underline"
 							>
 								Подробнее

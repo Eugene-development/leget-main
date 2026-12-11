@@ -1,6 +1,7 @@
 export type FavoriteKind = 'kitchen' | 'wardrobe';
 export interface FavoriteVariant {
 	id: string;
+	savedAt?: number;
 	kind: FavoriteKind;
 	title: string;
 	description: string;
@@ -50,6 +51,7 @@ function normalize(value: unknown): FavoriteVariant[] {
 		}
 		unique.set(item.id, {
 			id: item.id,
+			...(Number.isFinite(item.savedAt) && item.savedAt > 0 ? { savedAt: item.savedAt } : {}),
 			kind: item.kind,
 			title: item.title,
 			description: item.description,
@@ -74,12 +76,14 @@ export function toggleFavorite(item: FavoriteVariant): { saved: boolean; selecte
 	const items = readFavorites();
 	const selected = items.some((entry) => sameFavorite(entry, item));
 	try {
-		window.localStorage.setItem(
-			FAVORITES_KEY,
-			JSON.stringify(
-				normalize(selected ? items.filter((entry) => !sameFavorite(entry, item)) : [...items, item])
-			)
+		const next = normalize(
+			selected
+				? items.filter((entry) => !sameFavorite(entry, item))
+				: [...items, { ...item, savedAt: Date.now() }]
 		);
+		if (!selected && !next.some((entry) => sameFavorite(entry, item)))
+			return { saved: false, selected: false };
+		window.localStorage.setItem(FAVORITES_KEY, JSON.stringify(next));
 		window.dispatchEvent(new Event(CHANGED_EVENT));
 		return { saved: true, selected: !selected };
 	} catch {

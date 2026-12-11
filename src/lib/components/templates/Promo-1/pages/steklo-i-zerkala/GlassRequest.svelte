@@ -221,6 +221,7 @@
 							>
 							<textarea
 								id="glass-message"
+								data-catalog-description
 								name="message"
 								bind:value={message}
 								rows="3"

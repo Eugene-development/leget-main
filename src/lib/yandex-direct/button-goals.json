@@ -2204,6 +2204,7 @@
 			{ "template": "Promo-2", "page": "/facades", "article": "2.5.3.1" },
 			{ "template": "Promo-2", "page": "/furniture", "article": "2.6.4.1" },
 			{ "template": "Promo-2", "page": "/", "article": "2.1.1.1" },
+			{ "template": "Promo-2", "page": "/", "article": "2.1.1.2" },
 			{ "template": "Promo-2", "page": "/kitchens", "article": "2.9.5.1" },
 			{ "template": "Promo-2", "page": "/showrooms", "article": "2.11.2.1" },
 			{ "template": "Promo-2", "page": "/styles", "article": "2.4.3.1" },
@@ -2223,6 +2224,7 @@
 		"serviceType": null,
 		"locations": [
 			{ "template": "Promo-2", "page": "/", "article": "2.1.1.1" },
+			{ "template": "Promo-2", "page": "/", "article": "2.1.1.2" },
 			{ "template": "Promo-2", "page": "/showrooms", "article": "2.11.3.1" },
 			{ "template": "Promo-2", "page": "/yandex-direct", "article": "2.14.1.1" }
 		]
@@ -2368,6 +2370,7 @@
 			{ "template": "Promo-2", "page": "/facades", "article": "2.5.3.1" },
 			{ "template": "Promo-2", "page": "/furniture", "article": "2.6.4.1" },
 			{ "template": "Promo-2", "page": "/", "article": "2.1.1.1" },
+			{ "template": "Promo-2", "page": "/", "article": "2.1.1.2" },
 			{ "template": "Promo-2", "page": "/kitchens", "article": "2.9.5.1" },
 			{ "template": "Promo-2", "page": "/showrooms", "article": "2.11.2.1" },
 			{ "template": "Promo-2", "page": "/styles", "article": "2.4.3.1" },
@@ -2387,6 +2390,7 @@
 		"serviceType": null,
 		"locations": [
 			{ "template": "Promo-2", "page": "/", "article": "2.1.1.1" },
+			{ "template": "Promo-2", "page": "/", "article": "2.1.1.2" },
 			{ "template": "Promo-2", "page": "/showrooms", "article": "2.11.3.1" },
 			{ "template": "Promo-2", "page": "/yandex-direct", "article": "2.14.1.1" }
 		]
@@ -2532,6 +2536,7 @@
 			{ "template": "Promo-2", "page": "/facades", "article": "2.5.3.1" },
 			{ "template": "Promo-2", "page": "/furniture", "article": "2.6.4.1" },
 			{ "template": "Promo-2", "page": "/", "article": "2.1.1.1" },
+			{ "template": "Promo-2", "page": "/", "article": "2.1.1.2" },
 			{ "template": "Promo-2", "page": "/kitchens", "article": "2.9.5.1" },
 			{ "template": "Promo-2", "page": "/showrooms", "article": "2.11.2.1" },
 			{ "template": "Promo-2", "page": "/styles", "article": "2.4.3.1" },
@@ -2551,6 +2556,7 @@
 		"serviceType": null,
 		"locations": [
 			{ "template": "Promo-2", "page": "/", "article": "2.1.1.1" },
+			{ "template": "Promo-2", "page": "/", "article": "2.1.1.2" },
 			{ "template": "Promo-2", "page": "/showrooms", "article": "2.11.3.1" },
 			{ "template": "Promo-2", "page": "/yandex-direct", "article": "2.14.1.1" }
 		]
@@ -2894,7 +2900,7 @@
 		"action": "open",
 		"label": "Открыть форму",
 		"templates": ["Promo-2"],
-		"source": "templates/Promo-2/pages/home/Hero.svelte",
+		"source": "templates/Promo-2/pages/home/Hero/v1/Hero.svelte",
 		"route": "/",
 		"mock": false,
 		"locations": [{ "template": "Promo-2", "page": "/", "article": "2.1.1.1" }]
@@ -2904,10 +2910,30 @@
 		"action": "open",
 		"label": "Открыть форму",
 		"templates": ["Promo-2"],
-		"source": "templates/Promo-2/pages/home/Hero.svelte",
+		"source": "templates/Promo-2/pages/home/Hero/v1/Hero.svelte",
 		"route": "/",
 		"mock": false,
 		"locations": [{ "template": "Promo-2", "page": "/", "article": "2.1.1.1" }]
+	},
+	{
+		"id": "pages_home_hero_v2_open",
+		"action": "open",
+		"label": "Выездной дизайнер (вариант 2)",
+		"templates": ["Promo-2"],
+		"source": "templates/Promo-2/pages/home/Hero/v2/Hero.svelte",
+		"route": "/",
+		"mock": false,
+		"locations": [{ "template": "Promo-2", "page": "/", "article": "2.1.1.2" }]
+	},
+	{
+		"id": "pages_home_hero_v2_showroom_open",
+		"action": "open",
+		"label": "Запись в салон (вариант 2)",
+		"templates": ["Promo-2"],
+		"source": "templates/Promo-2/pages/home/Hero/v2/Hero.svelte",
+		"route": "/",
+		"mock": false,
+		"locations": [{ "template": "Promo-2", "page": "/", "article": "2.1.1.2" }]
 	},
 	{
 		"id": "pages_kitchens_hero_open",

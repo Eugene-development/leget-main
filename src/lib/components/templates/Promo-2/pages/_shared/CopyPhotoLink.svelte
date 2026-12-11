@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { reportPromo2Interest } from '$lib/yandex-direct/site-behavior';
 	import { writeToClipboard } from '$lib/utils/clipboard';
 
 	let { url }: { url: string } = $props();
@@ -7,6 +8,7 @@
 	async function copyLink(event: MouseEvent & { currentTarget: HTMLButtonElement }) {
 		const dialog = event.currentTarget.closest('dialog');
 		const copied = await writeToClipboard(url, dialog ?? undefined);
+		if (copied) reportPromo2Interest(event, 'copy');
 		status = copied ? 'Ссылка скопирована' : 'Не удалось скопировать ссылку';
 	}
 </script>

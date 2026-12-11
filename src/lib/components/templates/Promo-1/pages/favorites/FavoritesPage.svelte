@@ -101,7 +101,7 @@
 							class="p1-card p1-border p1-card-hover relative flex flex-col overflow-hidden rounded-2xl border shadow-sm transition-[transform,box-shadow,background-color] duration-[var(--ds-motion-duration-ui)] ease-ui hover:-translate-y-1 hover:shadow-lg"
 						>
 							<a
-								href={projectHref(project)}
+								data-catalog-link="project" data-project-id={project.id} href={projectHref(project)}
 								class="group block flex-1 focus-visible:ring-2 focus-visible:ring-[var(--p1-field-focus)] focus-visible:outline-none focus-visible:ring-inset"
 								aria-label="Смотреть проект: {projectTitle(project.value)}"
 							>

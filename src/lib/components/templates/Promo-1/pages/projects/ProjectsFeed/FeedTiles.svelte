@@ -49,7 +49,7 @@
 			/>
 			<a
 				class="flex h-full flex-1 flex-col focus-visible:ring-2 focus-visible:ring-[var(--p1-field-focus)] focus-visible:outline-none focus-visible:ring-inset"
-				href={projectHref(project)}
+				data-catalog-link="project" data-project-id={project.id} href={projectHref(project)}
 				aria-label="{FEED_LINK_LABEL}: {projectTitle(project.value)}"
 			>
 				<div class="p1-body overflow-hidden">

@@ -108,6 +108,11 @@ export function componentImageSlots(
 		const field = String(data.stageVersion ?? 'v1') === 'v2' ? 'bgImageV2' : 'bgImage';
 		return [{ path: [field] }];
 	}
+	if (key === '2:/:Hero') {
+		const fields =
+			String(data.heroVersion ?? 'v1') === 'v2' ? ['backgroundImage', 'logoUrl'] : ['logoUrl'];
+		return fields.map((field) => ({ path: [field] }));
+	}
 	return (SLOT_KEYS[key] ?? []).map((field) => ({ path: [field] }));
 }
 

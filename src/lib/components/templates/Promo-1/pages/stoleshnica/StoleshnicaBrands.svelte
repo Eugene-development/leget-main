@@ -41,7 +41,7 @@
 		>
 			{#each brands as brand, i (brand.id ?? brand.href)}
 				<a
-					href={brand.href}
+					data-catalog-link="directory" href={brand.href}
 					class="group flex min-h-20 flex-col items-center justify-center gap-1 rounded-xl bg-surface-raised p-4 shadow-sm transition-all hover:-translate-y-0.5 hover:shadow-md focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-link-600"
 					in:p1_fly={{ y: 10, duration: 400, delay: i * 50, easing: cubicOut }}
 				>

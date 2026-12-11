@@ -39,7 +39,7 @@
 		>
 			{#each brands as brand, i (brand.slug)}
 				<a
-					href="/bytovaya-tehnika/{brand.slug}"
+					data-catalog-link="directory" href="/bytovaya-tehnika/{brand.slug}"
 					class="group flex min-h-28 flex-col items-center justify-center gap-3 rounded-xl bg-surface-raised p-4 shadow-sm transition-all hover:-translate-y-0.5 hover:shadow-md"
 					in:p1_fly={{ y: 10, duration: 400, delay: i * 50, easing: cubicOut }}
 				>

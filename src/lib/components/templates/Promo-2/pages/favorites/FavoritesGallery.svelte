@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { reportPromo2Interest } from '$lib/yandex-direct/site-behavior';
 	import ContentText from '$lib/components/templates/Promo-2/ContentText.svelte';
 	import { editableText } from '$lib/utils/editable-text';
 	// Артикул: 2.16.2.1 — см. docs/architecture/component-articles-map.md
@@ -186,7 +187,8 @@
 						<div class="relative aspect-[4/3] overflow-hidden rounded-sm">
 							<button
 								type="button"
-								onclick={() => {
+								onclick={(event) => {
+									reportPromo2Interest(event, 'revisit', item.savedAt);
 									selectedPhoto = {
 										item,
 										image: new URL(publicMediaUrl(item.image), location.origin).href

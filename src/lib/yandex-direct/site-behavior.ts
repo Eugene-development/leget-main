@@ -1,3 +1,4 @@
+import { catalogTransitions, promo1Interest } from './promo1-interest';
 import buttons from './button-goals.json';
 
 export const zovDomain = 'mebelzov.com';
@@ -75,7 +76,7 @@ export type GalleryScenario = {
 	id: string;
 	name: string;
 	pages: BehaviorPage[];
-	interaction: 'rail' | 'thumbnail';
+	interaction: 'rail' | 'thumbnail' | 'rail-after-navigation';
 };
 
 const promo1Paths = [
@@ -190,6 +191,90 @@ const zovGalleries: GalleryScenario[] = zovGalleryScenarios.map(
 		interaction: 'rail'
 	})
 );
+const promo2NavigationGallery: GalleryScenario = {
+	id: 'promo_2_behavior_gallery_after_navigation',
+	name: 'Просмотр галереи кухонь, шкафов и гардеробных после перехода',
+	pages: zovGalleries.flatMap(({ pages }) => pages),
+	interaction: 'rail-after-navigation'
+};
+
+const furniturePages = promo2NavigationGallery.pages;
+const favoritesPage = { path: '/favorites', page: 'Избранное', articles: ['2.16.2.1'] };
+const photoPages = [...furniturePages, favoritesPage];
+
+export const promo2GalleryDestinations = [
+	{ path: '/facades', page: 'Фасады', articles: [] },
+	{ path: '/furniture', page: 'Фурнитура', articles: [] },
+	{ path: '/equipment', page: 'Комплектация', articles: [] }
+];
+
+export const promo2Interest = {
+	favorite: {
+		id: 'promo_2_behavior_favorite_added',
+		name: 'Сохранил фото кухни или шкафа',
+		pages: photoPages,
+		steps: ['Вручную добавил вариант в избранное', 'Вариант сохранён в браузере']
+	},
+	sections: {
+		// Keep the event ID used by existing counters when updating this goal.
+		id: 'promo_2_behavior_kitchen_to_facade',
+		name: 'Переход из галереи к фасадам, фурнитуре или комплектации',
+		pages: [...furniturePages, ...promo2GalleryDestinations],
+		steps: [
+			'Нажал ссылку под галереей кухонь или шкафов и гардеробных',
+			'Открылась страница «Фасады», «Фурнитура» или «Комплектация»'
+		]
+	},
+	revisit: {
+		id: 'promo_2_behavior_favorite_revisited',
+		name: 'Вернулся к сохранённому варианту',
+		pages: [favoritesPage],
+		steps: [
+			'Сохранил вариант в предыдущем визите',
+			'Открыл его фото в избранном после перерыва в активности от 30 минут'
+		]
+	},
+	copy: {
+		id: 'promo_2_behavior_photo_link_copied',
+		name: 'Скопировал ссылку на фото',
+		pages: photoPages,
+		steps: ['Открыл фотографию', 'Успешно скопировал ссылку кнопкой в окне фотографии']
+	}
+};
+
+type InterestAction = keyof typeof promo2Interest;
+type InterestListener = (
+	event: MouseEvent,
+	action: Exclude<InterestAction, 'sections'>,
+	savedAt?: number
+) => void;
+const interestListeners = new WeakMap<Document, InterestListener>();
+
+export function reportPromo2Interest(
+	event: MouseEvent,
+	action: Exclude<InterestAction, 'sections'>,
+	savedAt?: number
+) {
+	const target = event.target;
+	if (target instanceof Element && target.isConnected)
+		interestListeners.get(target.ownerDocument)?.(event, action, savedAt);
+}
+
+type CatalogAction = 'favorite' | 'model' | 'glass';
+const catalogListeners = new WeakMap<Document, (event: Event, action: CatalogAction) => void>();
+// The favorites route and the project route can mount different SiteAnalytics instances.
+const catalogDepartures = new WeakMap<MouseEvent, {
+	from: string;
+	href: string;
+	counterId: string;
+	licenseId: string;
+	kind: string | undefined;
+	projectId: string | undefined;
+}>();
+
+export function reportCatalogAction(event: Event, action: 'favorite' | 'model') {
+	if (event.target instanceof Element) catalogListeners.get(event.target.ownerDocument)?.(event, action);
+}
 
 export function behaviorScenarios(
 	template: string,
@@ -199,8 +284,13 @@ export function behaviorScenarios(
 	galleries: GalleryScenario[];
 } {
 	if (template === 'Promo-1') return { ctas: promo1Ctas, galleries: promo1Galleries };
-	if (template === zovTemplate && isZovDomain(domain))
-		return { ctas: zovCtas, galleries: zovGalleries };
+	if (template === zovTemplate) {
+		const isZov = isZovDomain(domain);
+		return {
+			ctas: isZov ? zovCtas : [],
+			galleries: isZov ? [...zovGalleries, promo2NavigationGallery] : [promo2NavigationGallery]
+		};
+	}
 	return { ctas: [], galleries: [] };
 }
 
@@ -228,16 +318,38 @@ export function reportZovGalleryPhotoOpen(event: MouseEvent) {
 	if (rail) photoListeners.get(rail.ownerDocument)?.(event, rail);
 }
 
-type BehaviorContext = { url: URL; counterId: string; template: string };
-function resolveLanding({ template, url }: BehaviorContext) {
+type BehaviorContext = {
+	disabledRubrics?: unknown;
+	url: URL;
+	from?: URL;
+	counterId: string;
+	template: string;
+	licenseId?: string;
+	publicPage?: boolean;
+};
+type Landing = {
+	template: string;
+	gallery?: GalleryScenario;
+	cta?: { id: string; buttons: string[] };
+};
+const pagePath = (url: URL) => url.pathname.replace(/\/$/, '') || '/';
+
+function resolveLanding({ template, url, from }: BehaviorContext): Landing {
 	const { ctas, galleries } = behaviorScenarios(template, url.hostname);
-	const path = url.pathname.replace(/\/$/, '') || '/';
-	const gallery = galleries.find((scenario) => matchingPage(scenario.pages, path));
+	const path = pagePath(url);
+	const internalTransition = from?.origin === url.origin && pagePath(from) !== path;
+	const promo2GalleryInteraction = internalTransition ? 'rail-after-navigation' : 'rail';
+	const gallery = galleries.find(
+		({ interaction, pages }) =>
+			(template !== zovTemplate || interaction === promo2GalleryInteraction) &&
+			matchingPage(pages, path)
+	);
+	const landing = { template, gallery };
 	for (const scenario of ctas) {
 		const page = matchingPage(scenario.pages, path);
-		if (page) return { template, gallery, cta: { id: scenario.id, buttons: page.buttons } };
+		if (page) return { ...landing, cta: { id: scenario.id, buttons: page.buttons } };
 	}
-	return { template, gallery };
+	return landing;
 }
 
 type Track = (
@@ -250,14 +362,80 @@ type Track = (
 export function installSiteBehavior(
 	doc: Document,
 	getContext: () => BehaviorContext | null,
-	track: Track
+	track: Track,
+	lookupFavoriteDate: (id: string) => number | undefined = () => undefined
 ) {
 	let controller = new AbortController();
 	let key = '';
 	let landing: ReturnType<typeof resolveLanding> | undefined;
+	// All tabs on this origin share activity and visit steps for this counter.
+	let lastTouch = 0;
+	let lastScope = '';
+	const visitMemory = new Map<string, string>();
+	const visitStorage = {
+		getItem(key: string) {
+			try { return window.localStorage.getItem(key) ?? visitMemory.get(key) ?? null; }
+			catch { return visitMemory.get(key) ?? null; }
+		},
+		setItem(key: string, value: string) {
+			visitMemory.set(key, value);
+			try { window.localStorage.setItem(key, value); } catch { /* Use document memory. */ }
+		}
+	};
+	function visit(context: BehaviorContext, force = false) {
+		const now = Date.now();
+		const scope = context.template === 'Promo-1'
+			? `leget:promo1:interest:${context.licenseId}:${context.counterId}`
+			: `leget:promo2:interest:${context.counterId}`;
+		if (!force && lastScope === scope && now - lastTouch < 1000) return;
+		const last = Number(visitStorage.getItem(scope + ':active'));
+		if (!last || now - last >= 30 * 60_000 || now < last)
+			visitStorage.setItem(scope + ':start', String(now));
+		const start = Number(visitStorage.getItem(scope + ':start'));
+		visitStorage.setItem(scope + ':active', String(now));
+		lastScope = scope;
+		lastTouch = now;
+		return { storage: visitStorage, scope, start };
+	}
+	function interest(event: MouseEvent, action: InterestAction, savedAt?: number) {
+		const page = current(event);
+		const context = getContext();
+		if (page?.template !== zovTemplate || !context) return;
+		const path = pagePath(context.url);
+		const scenario = promo2Interest[action];
+		if (!matchingPage(scenario.pages, path)) return;
+		finishVisitGoal(event, context, scenario.id, action === 'revisit', savedAt);
+	}
+	function finishVisitGoal(event: Event, context: BehaviorContext, goal: string, requiresOldFavorite = false, savedAt?: number) {
+		const state = visit(context, true);
+		if (requiresOldFavorite && (!state || !savedAt || savedAt >= state.start)) return;
+		if (state && Number(state.storage.getItem(state.scope + ':' + goal)) === state.start) return;
+		if (context.template === 'Promo-1' && state && window.navigator?.locks) {
+			const goalKey = state.scope + ':' + goal;
+			const signal = controller.signal;
+			void window.navigator.locks.request(goalKey, async () => {
+				if (signal.aborted || Number(state.storage.getItem(goalKey)) >= state.start) return;
+				if (await track(event, context.template, goal, signal))
+					state.storage.setItem(goalKey, String(state.start));
+			}).catch(() => { /* An unavailable lock must not interrupt the UI. */ });
+			return;
+		}
+		complete(
+			event,
+			context.template,
+			goal,
+			state
+				? () => {
+						state.storage.setItem(state.scope + ':' + goal, String(state.start));
+					}
+				: undefined,
+			state?.start
+		);
+	}
 	let scrollIntentAt = -Infinity;
 	let pageScrolled = false;
 	let gallery: { element: HTMLElement; interacted: boolean } | undefined;
+	let previousScrollTop = doc.scrollingElement?.scrollTop ?? 0;
 	const completed = new Set<string>();
 	let manualScroll: { rail: HTMLElement; left: number; at: number } | undefined;
 	let startTouch: { rail: HTMLElement; x: number; y: number } | undefined;
@@ -269,6 +447,7 @@ export function installSiteBehavior(
 		landing = undefined;
 		scrollIntentAt = -Infinity;
 		pageScrolled = false;
+		previousScrollTop = doc.scrollingElement?.scrollTop ?? 0;
 		completed.clear();
 		gallery = undefined;
 		manualScroll = undefined;
@@ -278,6 +457,9 @@ export function installSiteBehavior(
 	function current(event: Event) {
 		if (!event.isTrusted || doc.visibilityState !== 'visible') return;
 		const context = getContext();
+		if (context && (context.template === zovTemplate ||
+			(context.template === 'Promo-1' && context.publicPage && context.licenseId && event.type !== 'scroll')))
+			visit(context);
 		const currentKey = context
 			? `${context.template}:${context.counterId}:${context.url.origin}${context.url.pathname}`
 			: '';
@@ -305,8 +487,10 @@ export function installSiteBehavior(
 
 	// Native scroll events also fire during autoplay. Arm the step only from a gallery control or gesture.
 	function galleryIntent(event: Event) {
+		const page = current(event);
 		if (
-			current(event)?.gallery?.interaction !== 'rail' ||
+			!page ||
+			page.gallery?.interaction === 'thumbnail' ||
 			!gallery ||
 			!(event.target instanceof Element)
 		)
@@ -317,7 +501,7 @@ export function installSiteBehavior(
 			(event.type === 'click' && event.target.closest('button')?.closest(galleryControls)
 				? event.target.closest(gallerySection)?.querySelector(galleryRail)
 				: null);
-		if (targetRail !== rail || gallery.interacted) return;
+		if (targetRail !== rail) return;
 
 		if (event.type === 'touchstart') {
 			const touch = (event as TouchEvent).touches[0];
@@ -347,12 +531,26 @@ export function installSiteBehavior(
 	}
 
 	// Only the completed scenario checks the engagement budget and emits a goal.
-	function complete(event: MouseEvent, template: string, goal: string) {
-		if (completed.has(goal)) return;
-		completed.add(goal);
+	function complete(
+		event: Event,
+		template: string,
+		goal: string,
+		onSent?: () => void,
+		visitStart?: number
+	) {
+		const completionKey = visitStart ? goal + visitStart : goal;
+		if (completed.has(completionKey)) return;
+		completed.add(completionKey);
 		const signal = controller.signal;
 		void track(event, template, goal, signal).then((sent) => {
-			if (!sent && !signal.aborted) completed.delete(goal);
+			if (!sent && !signal.aborted) completed.delete(completionKey);
+			if (sent && onSent) {
+				try {
+					onSent();
+				} catch {
+					/* Storage may become unavailable. */
+				}
+			}
 		});
 	}
 
@@ -363,35 +561,40 @@ export function installSiteBehavior(
 		if (event.target && event.target !== doc) {
 			const state = gallery;
 			if (
-				galleryScenario?.interaction !== 'rail' ||
+				!galleryScenario ||
+				galleryScenario.interaction === 'thumbnail' ||
 				!state ||
-				state.interacted ||
 				event.target !== state.element ||
 				manualScroll?.rail !== state.element ||
 				event.timeStamp - manualScroll.at > 1800 ||
 				Math.abs(state.element.scrollLeft - manualScroll.left) <= 1
 			)
 				return;
+			manualScroll = undefined;
 			state.interacted = true;
+			if (galleryScenario.interaction === 'rail-after-navigation')
+				complete(event, page.template, galleryScenario.id);
 			return;
 		}
 
 		const root = doc.scrollingElement;
-		if (!root || event.timeStamp - scrollIntentAt > 3000) return;
-		if (galleryScenario && !gallery && root.scrollTop > 0) {
+		if (!root) return;
+		const scrolledDown = root.scrollTop > previousScrollTop;
+		previousScrollTop = root.scrollTop;
+		if (event.timeStamp - scrollIntentAt > 3000) return;
+		const afterNavigation = galleryScenario?.interaction === 'rail-after-navigation';
+		if (galleryScenario && !gallery && root.scrollTop > 0 && (!afterNavigation || scrolledDown)) {
 			const element = doc.querySelector<HTMLElement>(
-				galleryScenario.interaction === 'rail' ? galleryRail : projectGallery
+				galleryScenario.interaction === 'thumbnail' ? projectGallery : galleryRail
 			);
 			if (
 				element &&
-				(galleryScenario.interaction === 'thumbnail' ||
-					element.scrollWidth > element.clientWidth + 1)
+				(galleryScenario.interaction !== 'rail' || element.scrollWidth > element.clientWidth + 1)
 			) {
 				const rect = element.getBoundingClientRect();
 				const visible = Math.min(rect.bottom, root.clientHeight) - Math.max(rect.top, 0);
-				if (rect.height > 0 && visible >= Math.min(rect.height / 4, 120)) {
+				if (rect.height > 0 && visible >= Math.min(rect.height / 4, 120))
 					gallery = { element, interacted: false };
-				}
 			}
 		}
 
@@ -408,8 +611,11 @@ export function installSiteBehavior(
 
 	function photo(event: MouseEvent, rail: HTMLElement) {
 		const page = current(event);
-		if (page?.gallery?.interaction === 'rail' && gallery?.interacted && gallery.element === rail)
-			complete(event, page.template, page.gallery.id);
+		const scenario = page?.gallery;
+		if (!page || !scenario || gallery?.element !== rail) return;
+		const { interaction } = scenario;
+		if (interaction === 'rail-after-navigation' || (interaction === 'rail' && gallery.interacted))
+			complete(event, page.template, scenario.id);
 	}
 
 	function projectPhoto(event: MouseEvent) {
@@ -434,8 +640,104 @@ export function installSiteBehavior(
 		doc.addEventListener(type, galleryIntent, { passive: true, capture: true });
 	doc.addEventListener('click', projectPhoto, true);
 	doc.addEventListener('scroll', scroll, { passive: true, capture: true });
+	function disabled(context: BehaviorContext, path: string) {
+		const rubric = '/' + path.split('/')[1];
+		return Array.isArray(context.disabledRubrics) && context.disabledRubrics.includes(rubric);
+	}
+
+	function catalogAction(event: Event, action: CatalogAction) {
+		const context = getContext();
+		if (current(event)?.template !== 'Promo-1' || !context?.publicPage || !context.licenseId) return;
+		const path = pagePath(context.url);
+		const scenario = promo1Interest[action];
+		if (!matchingPage(scenario.pages, path) || disabled(context, action === 'glass' ? path : '/mebel')) return;
+		finishVisitGoal(event, context, scenario.id);
+	}
+
+	function descriptionInput(event: Event) {
+		const input = event as InputEvent;
+		if (event.target instanceof Element && event.target.matches('textarea[data-catalog-description]') &&
+			['insertText', 'insertFromPaste', 'insertFromDrop', 'insertCompositionText'].includes(input.inputType) &&
+			(event.target as HTMLTextAreaElement).value.trim()) catalogAction(event, 'glass');
+	}
+	doc.addEventListener('input', descriptionInput, true);
+	catalogListeners.set(doc, catalogAction);
+
+	function catalogDeparture(event: MouseEvent, to: URL) {
+		const context = getContext();
+		if (context?.template !== 'Promo-1' || !context.publicPage || !context.licenseId ||
+			!event.isTrusted || to.origin !== context.url.origin ||
+			disabled(context, pagePath(context.url)) || disabled(context, pagePath(to))) return;
+		const link = event.target instanceof Element
+			? event.target.closest<HTMLAnchorElement>('a[data-catalog-link]')
+			: null;
+		if (!link || link.href !== to.href) return;
+		catalogDepartures.set(event, {
+			from: context.url.href,
+			href: link.href,
+			counterId: context.counterId,
+			licenseId: context.licenseId,
+			kind: link.dataset.catalogLink,
+			projectId: link.dataset.projectId
+		});
+	}
+
+	function catalogArrival(event: MouseEvent, from: URL) {
+		const departure = catalogDepartures.get(event);
+		catalogDepartures.delete(event);
+		const context = getContext();
+		if (!departure || context?.template !== 'Promo-1' || !context.publicPage ||
+			departure.from !== from.href || departure.href !== context.url.href ||
+			departure.licenseId !== context.licenseId || departure.counterId !== context.counterId ||
+			!current(event)) return;
+		const origin = pagePath(from);
+		const destination = pagePath(context.url);
+		if (origin === destination || disabled(context, destination)) return;
+		const { kind, projectId } = departure;
+		if (kind === 'project' && origin === '/favorites' && matchingPage([catalogTransitions.project.destination], destination)) {
+			finishVisitGoal(event, context, promo1Interest.revisit.id, true, lookupFavoriteDate(projectId ?? ''));
+			return;
+		}
+		for (const scenario of Object.values(catalogTransitions)) {
+			const expected = scenario === catalogTransitions.project ? 'project' : origin.startsWith('/mebel/') ? 'tag' : 'directory';
+			if (kind === expected && matchingPage(scenario.sources, origin) && matchingPage([scenario.destination], destination)) {
+				finishVisitGoal(event, context, scenario.id);
+				return;
+			}
+		}
+	}
+	// Called after SvelteKit commits the link navigation, using its original user event.
+	function galleryArrival(event: MouseEvent, from: URL) {
+		const context = getContext();
+		const link =
+			event.target instanceof Element
+				? event.target.closest<HTMLAnchorElement>('a[data-gallery-destination]')
+				: null;
+		if (
+			!context ||
+			!link ||
+			from.origin !== context.url.origin ||
+			!matchingPage(furniturePages, pagePath(from)) ||
+			!matchingPage(promo2GalleryDestinations, pagePath(context.url)) ||
+			link.href !== context.url.href
+		)
+			return;
+		interest(event, 'sections');
+	}
+	function pageView() {
+		const context = getContext();
+		if (context && doc.visibilityState === 'visible' &&
+			(context.template === zovTemplate || (context.template === 'Promo-1' && context.publicPage && context.licenseId)))
+			visit(context, true);
+	}
+	pageView();
+	interestListeners.set(doc, interest);
 	photoListeners.set(doc, photo);
 	return {
+		pageView,
+		catalogDeparture,
+		catalogArrival,
+		galleryArrival,
 		click,
 		reset,
 		destroy() {
@@ -444,6 +746,9 @@ export function installSiteBehavior(
 			for (const type of galleryInputEvents) doc.removeEventListener(type, galleryIntent, true);
 			doc.removeEventListener('click', projectPhoto, true);
 			doc.removeEventListener('scroll', scroll, true);
+			doc.removeEventListener('input', descriptionInput, true);
+			if (catalogListeners.get(doc) === catalogAction) catalogListeners.delete(doc);
+			if (interestListeners.get(doc) === interest) interestListeners.delete(doc);
 			if (photoListeners.get(doc) === photo) photoListeners.delete(doc);
 		}
 	};
