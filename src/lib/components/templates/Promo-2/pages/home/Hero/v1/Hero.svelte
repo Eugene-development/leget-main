@@ -11,18 +11,20 @@
 	import { editStore } from '$lib/stores/edit.svelte';
 	import { saveComponentData, type EditContext } from '$lib/utils/page-edit';
 	import { richTextToPlainText } from '$lib/utils/rich-text';
-	import { resolveHeroLogoWidth, resolveHeroVideos } from '../media';
+	import { resolveHeroLogoWidth, resolveHeroMobileLogoWidth, resolveHeroVideos } from '../media';
 
 	let {
 		data = $bindable(),
 		editContext = null,
 		isEditable = false,
-		logoWidthPreview = undefined
+		logoWidthPreview = undefined,
+		mobileLogoWidthPreview = undefined
 	}: {
 		data: Record<string, unknown>;
 		editContext?: EditContext | null;
 		isEditable?: boolean;
 		logoWidthPreview?: number;
+		mobileLogoWidthPreview?: number;
 	} = $props();
 
 	const label = $derived(String(data?.label ?? ''));
@@ -38,6 +40,7 @@
 
 	const logoUrl = $derived(typeof data?.logoUrl === 'string' ? data.logoUrl.trim() : '');
 	const logoWidth = $derived(logoWidthPreview ?? resolveHeroLogoWidth(data));
+	const mobileLogoWidth = $derived(mobileLogoWidthPreview ?? resolveHeroMobileLogoWidth(data));
 
 	async function saveField(field: string, value: string) {
 		if (!editContext) return;
@@ -226,8 +229,9 @@
 						>
 							{#if logoUrl}
 								<span
-									class="mr-[0.25em] inline-block max-w-[40%] align-text-bottom md:max-w-none"
-									style:width={`${logoWidth}px`}
+									class="home-hero-logo mr-[0.25em] inline-block max-w-[40%] align-text-bottom md:max-w-none"
+									style:--home-hero-logo-width={`${logoWidth}px`}
+									style:--home-hero-logo-width-mobile={`${mobileLogoWidth}px`}
 								>
 									<ImageFallback
 										imagePath={['logoUrl']}
@@ -367,7 +371,15 @@
 		display: inline;
 	}
 
+	.home-hero-logo {
+		width: var(--home-hero-logo-width, 80px);
+	}
+
 	@media (width < 768px) {
+		.home-hero-logo {
+			width: var(--home-hero-logo-width-mobile, var(--home-hero-logo-width, 80px));
+		}
+
 		.home-hero {
 			min-height: calc(100svh - var(--header-h, 72px));
 		}

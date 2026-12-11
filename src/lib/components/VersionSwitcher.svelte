@@ -211,12 +211,13 @@
 
 {#if isEditable && editContext}
 	<div
-		class="font-sans-premium z-[100] flex items-center gap-1.5 select-none sm:gap-2 {placement ===
+		class="component-controls font-sans-premium z-[100] flex items-center gap-1.5 select-none sm:gap-2 {placement ===
 		'overlay'
 			? 'component-controls-overlay absolute top-2 left-1/2 -translate-x-1/2 sm:top-6 sm:right-6 sm:left-auto sm:translate-x-0'
 			: 'relative'}"
 	>
 		<ComponentControlsPopover
+			mobileLabel={title && title !== componentType ? title : componentType === 'Hero' ? 'Первый экран' : 'Настроить блок'}
 			label={title || componentType}
 			onClose={() => {
 				isOpen = false;
@@ -262,7 +263,7 @@
 					<!-- Выпадающий список вариантов с анимацией -->
 					{#if isOpen}
 						<div
-							class="absolute top-9 left-0 z-50 flex w-44 flex-col gap-1 rounded-2xl border border-on-dark/10 bg-ink-950/90 p-1.5 shadow-2xl backdrop-blur-2xl sm:top-12"
+							class="version-list absolute top-9 left-0 z-50 flex w-44 flex-col gap-1 rounded-2xl border border-on-dark/10 bg-ink-950/90 p-1.5 shadow-2xl backdrop-blur-2xl sm:top-12"
 							transition:fly={{ y: -10, duration: 200 }}
 						>
 							{#if onLegacyVersion}
@@ -408,7 +409,7 @@
 {/if}
 
 <style>
-	@media (max-width: 639px) {
+	@media (max-width: 767px) {
 		.component-controls-overlay {
 			position: relative;
 			top: auto;
@@ -416,11 +417,17 @@
 			left: auto;
 			transform: none;
 			translate: none;
-			width: fit-content;
-			max-width: calc(100% - 1rem);
-			margin: 0.5rem auto;
+			width: auto;
+			max-width: 100%;
+			margin: 0;
+			padding: .375rem .5rem;
 			flex-wrap: wrap;
-			justify-content: flex-end;
+			justify-content: flex-start;
 		}
+		.component-controls {
+			flex-wrap: wrap;
+			width: 100%;
+		}
+		.component-controls .version-list { position: static; margin-top: .25rem; max-width: 100%; }
 	}
 </style>

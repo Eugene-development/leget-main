@@ -15,6 +15,7 @@
 		resolveHeroBackgroundMedia,
 		resolveHeroLogoPlateOpacity,
 		resolveHeroLogoWidth,
+		resolveHeroMobileLogoWidth,
 		resolveHeroVideos,
 		type HeroBackgroundMedia,
 		type HeroVideoField
@@ -38,12 +39,14 @@
 	);
 
 	const logoWidth = $derived(resolveHeroLogoWidth(data));
+	const mobileLogoWidth = $derived(resolveHeroMobileLogoWidth(data));
 	const backgroundMedia = $derived(resolveHeroBackgroundMedia(data));
 	const logoPlate = $derived(data?.logoPlate !== false);
 	const logoPlateOpacity = $derived(resolveHeroLogoPlateOpacity(data));
 	const heroVideos = $derived(resolveHeroVideos(data));
 
 	let widthDraft = $state<number | undefined>(80);
+	let mobileWidthDraft = $state<number | undefined>(80);
 	let savingLogoSize = $state(false);
 	let logoSizeError = $state('');
 	let savingBackgroundMedia = $state(false);
@@ -64,13 +67,23 @@
 	});
 
 	$effect(() => {
+		mobileWidthDraft = mobileLogoWidth;
+	});
+
+	$effect(() => {
 		plateOpacityDraft = logoPlateOpacity;
 	});
 
 	const logoWidthPreview = $derived(
 		isEditable && widthDraft !== undefined && Number.isFinite(widthDraft)
-			? Math.min(MAX_LOGO_WIDTH, Math.max(MIN_LOGO_WIDTH, widthDraft))
+			? Math.min(MAX_LOGO_WIDTH, Math.max(MIN_LOGO_WIDTH, Math.round(widthDraft)))
 			: logoWidth
+	);
+
+	const mobileLogoWidthPreview = $derived(
+		isEditable && mobileWidthDraft !== undefined && Number.isFinite(mobileWidthDraft)
+			? Math.min(MAX_LOGO_WIDTH, Math.max(MIN_LOGO_WIDTH, Math.round(mobileWidthDraft)))
+			: mobileLogoWidth
 	);
 
 	const logoPlateOpacityPreview = $derived(
@@ -156,22 +169,26 @@
 	async function saveLogoSize() {
 		if (!editContext || savingLogoSize) return;
 		logoSizeError = '';
-		if (
-			widthDraft === undefined ||
-			!Number.isFinite(widthDraft) ||
-			widthDraft < MIN_LOGO_WIDTH ||
-			widthDraft > MAX_LOGO_WIDTH
-		) {
+		const validWidth = (value: number | undefined): value is number =>
+			value !== undefined &&
+			Number.isFinite(value) &&
+			value >= MIN_LOGO_WIDTH &&
+			value <= MAX_LOGO_WIDTH;
+		if (!validWidth(widthDraft) || !validWidth(mobileWidthDraft)) {
 			logoSizeError = `Укажите ширину от ${MIN_LOGO_WIDTH} до ${MAX_LOGO_WIDTH} пикселей.`;
 			return;
 		}
 		savingLogoSize = true;
 		try {
-			const width = Math.round(widthDraft);
-			await saveField('logoWidth', width);
-			widthDraft = width;
+			const desktop = Math.round(widthDraft);
+			const mobile = Math.round(mobileWidthDraft);
+			const updated = { ...data, logoWidth: desktop, mobileLogoWidth: mobile };
+			await saveComponentData(editContext, 'Hero', updated);
+			data = updated;
+			widthDraft = desktop;
+			mobileWidthDraft = mobile;
 		} catch {
-			logoSizeError = 'Не удалось сохранить размер. Повторите попытку.';
+			logoSizeError = 'Не удалось сохранить размеры. Повторите попытку.';
 		} finally {
 			savingLogoSize = false;
 		}
@@ -331,7 +348,7 @@
 			Добавьте логотип в разделе «Изображения» ниже. Высота подстраивается под его пропорции.
 		</p>
 		<label class="flex flex-col gap-2 text-sm">
-			Ширина логотипа, px
+			Ширина логотипа для компьютера, px
 			<input
 				type="number"
 				min={MIN_LOGO_WIDTH}
@@ -351,18 +368,43 @@
 			bind:value={widthDraft}
 			oninput={() => (logoSizeError = '')}
 			disabled={savingLogoSize}
-			aria-label="Ширина логотипа"
+			aria-label="Ширина логотипа для компьютера"
+			class="min-h-11 w-full cursor-pointer accent-link-500 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-link-400"
+		/>
+		<label class="flex flex-col gap-2 text-sm">
+			Ширина логотипа для телефона, px
+			<input
+				type="number"
+				min={MIN_LOGO_WIDTH}
+				max={MAX_LOGO_WIDTH}
+				step="1"
+				bind:value={mobileWidthDraft}
+				oninput={() => (logoSizeError = '')}
+				disabled={savingLogoSize}
+				class="min-h-11 w-full rounded-xl border border-on-dark/20 bg-transparent p-3 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-link-400"
+			/>
+		</label>
+		<input
+			type="range"
+			min={MIN_LOGO_WIDTH}
+			max={MAX_LOGO_WIDTH}
+			step="1"
+			bind:value={mobileWidthDraft}
+			oninput={() => (logoSizeError = '')}
+			disabled={savingLogoSize}
+			aria-label="Ширина логотипа для телефона"
 			class="min-h-11 w-full cursor-pointer accent-link-500 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-link-400"
 		/>
 		{#if logoSizeError}<p role="alert" class="text-sm">{logoSizeError}</p>{/if}
 		<button
 			type="button"
 			onclick={saveLogoSize}
-			disabled={savingLogoSize || widthDraft === logoWidth}
-			data-goal-ignore="Сохранение размера логотипа владельцем сайта"
+			disabled={savingLogoSize ||
+				(widthDraft === logoWidth && mobileWidthDraft === mobileLogoWidth)}
+			data-goal-ignore="Сохранение размеров логотипа владельцем сайта"
 			class="min-h-11 cursor-pointer rounded-xl bg-link-600 px-4 py-3 text-sm font-medium text-on-dark hover:bg-link-500 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-link-400 disabled:cursor-default disabled:opacity-50"
 		>
-			{savingLogoSize ? 'Сохранение…' : 'Сохранить размер'}
+			{savingLogoSize ? 'Сохранение…' : 'Сохранить размеры'}
 		</button>
 
 		{#if selectedVersion === 'v2'}
@@ -461,9 +503,16 @@
 			imageManagerExcludePaths={['mobileImage', 'mobileGalleryImages']}
 		/>
 		{#if selectedVersion === 'v2'}
-			<HeroV2 bind:data {editContext} {isEditable} {logoWidthPreview} {logoPlateOpacityPreview} />
+			<HeroV2
+				bind:data
+				{editContext}
+				{isEditable}
+				{logoWidthPreview}
+				{mobileLogoWidthPreview}
+				{logoPlateOpacityPreview}
+			/>
 		{:else}
-			<HeroV1 bind:data {editContext} {isEditable} {logoWidthPreview} />
+			<HeroV1 bind:data {editContext} {isEditable} {logoWidthPreview} {mobileLogoWidthPreview} />
 		{/if}
 	</div>
 {/if}

@@ -106,22 +106,19 @@
 		<!-- Версия одна, поэтому `versions` задан явно: дефолт свитчера — ['v1','v2'],
 		     и без этого он предложил бы несуществующую вторую. -->
 		{#if isEditable && editContext}
-			<div class="absolute top-2 right-2 z-[100] flex flex-col items-end gap-3 sm:top-6 sm:right-6">
-				<VersionSwitcher
-					placement="inline"
-					bind:data
-					{editContext}
-					{isEditable}
-					componentType="PartnerOffers"
-					versionKey="partnerOffersVersion"
-					versions={['v1']}
-					themeVersions={['v1']}
-					themeDefault="dark"
-					title="Спецпредложения партнёров"
-					bind:selectedVersion
-					settings={autoplaySettings}
-				/>
-			</div>
+			<VersionSwitcher
+				bind:data
+				{editContext}
+				{isEditable}
+				componentType="PartnerOffers"
+				versionKey="partnerOffersVersion"
+				versions={['v1']}
+				themeVersions={['v1']}
+				themeDefault="dark"
+				title="Спецпредложения партнёров"
+				bind:selectedVersion
+				settings={autoplaySettings}
+			/>
 		{/if}
 
 		{#if selectedVersion === 'disabled'}
@@ -147,7 +144,7 @@
 			</div>
 		{/if}
 
-		<div class="w-full {isEditable && editContext ? 'pt-14 sm:pt-0' : ''}">
+		<div class="w-full">
 			<PartnerOffersV1 bind:data {editContext} {isEditable} />
 		</div>
 	</div>

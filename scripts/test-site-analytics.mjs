@@ -805,6 +805,34 @@ test('Promo-2 gallery requires a different same-site page and downward scrolling
 	}
 });
 
+test('Promo-3 separates CTA clicks from interest after a manual scroll on the same page', async () => {
+	for (const [path, button, behavior] of [
+		['/services', 'service_cta', 'behavior_service_interest'],
+		['/yandex-direct', 'campaign_offer', 'behavior_offer_interest']
+	]) {
+		const app = mount({ templateId: 3, path, antibot: true });
+		const hits = () => Array.from(
+			app.target.ym.a.filter((args) => args[1] === 'reachGoal'), (args) => args[2]
+		);
+		app.advance(8000);
+		app.click(button);
+		await new Promise(setImmediate);
+		assert.deepEqual(hits(), ['promo_3_' + button]);
+		app.event('wheel');
+		app.doc.scrollingElement.scrollTop = 400;
+		app.event('scroll');
+		app.advance(1000);
+		app.click(button, false);
+		await new Promise(setImmediate);
+		assert.equal(hits().length, 1);
+		app.click(button);
+		app.click(button);
+		await new Promise(setImmediate);
+		assert.equal(hits().filter((goal) => goal === 'promo_3_' + behavior).length, 1);
+		app.destroy();
+	}
+});
+
 test('Promo-1 matches commercial CTAs with the right landing, trusted scroll and engagement approval', async () => {
 	const cases = [
 		['/', 'pages_home_heromain_v3_heromain_open_1', 'home'],

@@ -98,7 +98,7 @@
 		<circle cx="15" cy="12" r="2" fill="currentColor" />
 		<circle cx="8" cy="18" r="2" fill="currentColor" />
 	</svg>
-	{#if triggerLabel}<span>{triggerLabel}</span>{/if}
+	{#if triggerLabel}<span>{triggerLabel}</span>{:else}<span class="ml-2 md:hidden">Настройки</span>{/if}
 </button>
 
 <SideDrawer bind:open {title}>

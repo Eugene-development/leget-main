@@ -48,8 +48,21 @@ export function resolveHeroBackgroundImage(
 export function resolveHeroLogoWidth(data: Record<string, unknown> | null | undefined): number {
 	const width = Number(data?.logoWidth);
 	return Number.isFinite(width) && width > 0
-		? Math.min(MAX_LOGO_WIDTH, Math.max(MIN_LOGO_WIDTH, width))
+		? Math.min(MAX_LOGO_WIDTH, Math.max(MIN_LOGO_WIDTH, Math.round(width)))
 		: DEFAULT_LOGO_WIDTH;
+}
+
+export function resolveHeroMobileLogoWidth(
+	data: Record<string, unknown> | null | undefined
+): number {
+	const raw = data?.mobileLogoWidth;
+	if (raw !== undefined && raw !== null && raw !== '') {
+		const width = Number(raw);
+		if (Number.isFinite(width) && width > 0) {
+			return Math.min(MAX_LOGO_WIDTH, Math.max(MIN_LOGO_WIDTH, Math.round(width)));
+		}
+	}
+	return resolveHeroLogoWidth(data);
 }
 
 export function resolveHeroLogoPlateOpacity(

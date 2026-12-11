@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { mobileHeaderAction } from '$lib/utils/mobile-header-actions.svelte';
 	import { useImageEditing } from '$lib/utils/image-editing.svelte';
 	const imageEditing = useImageEditing();
 	// Артикулы: 1.М.1.1, 1.М.1.2, 1.М.1.3, 1.М.1.4, 1.М.1.5 — см. docs/architecture/component-articles-map.md
@@ -124,6 +125,7 @@
 	async function handleLogoRemove() {
 		await handleLogoApprove('');
 	}
+	mobileHeaderAction('Меню', () => isEditable && !!editContext, openSettings);
 </script>
 
 <div class="max-w-9xl mx-auto hidden items-center justify-between px-4 py-3 lg:flex lg:px-8">

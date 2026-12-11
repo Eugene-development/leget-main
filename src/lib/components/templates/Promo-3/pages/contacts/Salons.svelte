@@ -160,6 +160,9 @@
 						</div>
 					</div>
 					<a
+						data-metrika-goal="salon_phone"
+						data-goal-action="interact"
+						data-goal-label="Нажатие номера салона"
 						href="tel:{salon.phone.replace(/\D/g, '')}"
 						class="mt-6 flex items-center gap-2 text-sm font-semibold text-accent-500 transition-colors hover:text-accent-400"
 						>{salon.phone}</a

@@ -712,11 +712,14 @@
 {/snippet}
 
 {#snippet goalGroup(type: GoalType, title: string, goals: GoalDefinition[])}
-	<section class="goal-group panel" data-type={type} aria-labelledby={'group-' + type}>
-		<div class="group-header flex flex-wrap items-center justify-between gap-2 px-4 py-3 sm:px-5">
-			<h3 id={'group-' + type} class="text-xl">{title}</h3>
+	<details class="goal-group panel group/goals" data-type={type}>
+		<summary
+			class="group-header flex cursor-pointer list-none items-center gap-3 px-4 py-3 sm:px-5"
+		>
+			<h3 class="min-w-0 flex-1 text-xl">{title}</h3>
 			<span class="status bg-surface-card tabular-nums">{goals.length}</span>
-		</div>
+			{@render chevron('size-5 shrink-0 text-text-secondary group-open/goals:rotate-180')}
+		</summary>
 		{#if type === 'click'}
 			<p class="border-b border-border-light px-4 py-3 text-sm text-text-secondary sm:px-5">
 				Цель «Нажатие отправки» фиксирует клик. Приём заявки проверяется отдельно.
@@ -727,7 +730,7 @@
 				<li class="relative">{@render goalRow(goal)}</li>
 			{/each}
 		</ul>
-	</section>
+	</details>
 {/snippet}
 
 {#snippet goalRow(goal: GoalDefinition)}
@@ -1012,6 +1015,7 @@
 	}
 
 	.filters summary::-webkit-details-marker,
+	.group-header::-webkit-details-marker,
 	.goal-summary::-webkit-details-marker,
 	.location-summary::-webkit-details-marker {
 		display: none;
@@ -1068,11 +1072,14 @@
 	}
 
 	.group-header {
-		border-bottom: 1px solid var(--color-border-light);
 		border-radius: inherit;
+		background: var(--group-fill);
+	}
+
+	.goal-group[open] > .group-header {
+		border-bottom: 1px solid var(--color-border-light);
 		border-bottom-right-radius: 0;
 		border-bottom-left-radius: 0;
-		background: var(--group-fill);
 	}
 
 	.goal-summary {

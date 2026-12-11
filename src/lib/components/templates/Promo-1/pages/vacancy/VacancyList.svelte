@@ -334,9 +334,9 @@
 	{#if isEditable && editContext}
 		<!-- Full-height rail keeps the controls within this section. overflow-clip
 		     above preserves decoration clipping without creating a scroll container. -->
-		<div class="pointer-events-none absolute inset-0 z-[100] p-2 sm:p-6">
+		<div class="relative z-[100] p-2 md:pointer-events-none md:absolute md:inset-0 md:p-6">
 			<div
-				class="pointer-events-auto sticky ml-auto w-fit"
+				class="pointer-events-auto md:sticky md:ml-auto md:w-fit"
 				style="top: calc(var(--header-h, 0px) + 0.75rem)"
 			>
 				<SingleVersionSettings

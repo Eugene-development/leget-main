@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { notifyError } from '$lib/utils/notify-error';
+	import { MediaQuery } from 'svelte/reactivity';
 	import { onMount } from 'svelte';
 	import { replaceState } from '$app/navigation';
 	import { page } from '$app/state';
@@ -22,6 +23,8 @@
 	let failure = $state('');
 	let notice = $state('');
 	let showHistory = $state(false);
+	const mobile = new MediaQuery('(max-width: 767px)');
+	let mobileExpanded = $state(false);
 	let dismissed = $state(false);
 	let confirmAction = $state<{ kind: 'publish' | 'discard' | 'restore'; revision?: string } | null>(
 		null
@@ -38,7 +41,7 @@
 		const previousSpace = root.style.getPropertyValue('--leget-publication-space');
 		const measure = () => {
 			const height = toolbarElement?.getBoundingClientRect().height ?? 0;
-			root.style.setProperty('--leget-publication-space', `${height > 0 ? height + 24 : 0}px`);
+			root.style.setProperty('--leget-publication-space', `${height > 0 && !mobile.current ? height + 24 : 0}px`);
 		};
 		const observer = new ResizeObserver(measure);
 		if (toolbarElement) observer.observe(toolbarElement);
@@ -132,11 +135,23 @@
 	}
 </script>
 
+{#if mobile.current}
+	<button
+		type="button"
+		class="flex min-h-11 w-full items-center justify-between gap-3 border-b border-ink-200 bg-surface-raised px-4 text-left font-sans text-sm text-ink-950"
+		aria-expanded={mobileExpanded}
+		data-goal-ignore="Редактор: настройки публикации на телефоне"
+		onclick={() => (mobileExpanded = !mobileExpanded)}
+	>
+		{active ? 'Черновик страницы' : 'Публикация страницы'}
+		<span aria-hidden="true">{mobileExpanded ? '−' : '+'}</span>
+	</button>
+{/if}
 <aside
 	bind:this={toolbarElement}
-	hidden={dismissed}
+	hidden={mobile.current ? !mobileExpanded : dismissed}
 	aria-label="Публикация страницы"
-	class="fixed right-3 bottom-3 left-3 z-[120] max-h-[calc(100dvh-1.5rem)] overflow-y-auto rounded-xl border border-ink-200 bg-surface-raised p-3 text-ink-950 shadow-[0_6px_24px] shadow-ink-950/15 sm:left-auto sm:w-[420px]"
+	class="border border-ink-200 bg-surface-raised p-3 text-ink-950 md:fixed md:right-3 md:bottom-3 md:z-[120] md:max-h-[calc(100dvh-1.5rem)] md:w-[420px] md:overflow-y-auto md:rounded-xl md:shadow-lg"
 >
 	<div class="flex items-center gap-2">
 		<div class="min-w-0 flex-1">
@@ -149,7 +164,7 @@
 		</div>
 		<button
 			type="button"
-			onclick={() => (dismissed = true)}
+			onclick={() => { if (mobile.current) mobileExpanded = false; else dismissed = true; }}
 			aria-label="Закрыть панель черновика"
 			title="Закрыть панель черновика"
 			data-goal-ignore="Редактор: скрытие панели черновика"

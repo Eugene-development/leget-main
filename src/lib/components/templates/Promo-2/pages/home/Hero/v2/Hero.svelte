@@ -15,6 +15,7 @@
 		resolveHeroBackgroundMedia,
 		resolveHeroLogoPlateOpacity,
 		resolveHeroLogoWidth,
+		resolveHeroMobileLogoWidth,
 		resolveHeroVideos
 	} from '../media';
 	import '../hero.css';
@@ -24,12 +25,14 @@
 		editContext = null,
 		isEditable = false,
 		logoWidthPreview = undefined,
+		mobileLogoWidthPreview = undefined,
 		logoPlateOpacityPreview = undefined
 	}: {
 		data: Record<string, unknown>;
 		editContext?: EditContext | null;
 		isEditable?: boolean;
 		logoWidthPreview?: number;
+		mobileLogoWidthPreview?: number;
 		logoPlateOpacityPreview?: number;
 	} = $props();
 
@@ -48,8 +51,12 @@
 
 	const logoUrl = $derived(typeof data?.logoUrl === 'string' ? data.logoUrl.trim() : '');
 	const logoWidth = $derived(logoWidthPreview ?? resolveHeroLogoWidth(data));
+	const mobileLogoWidth = $derived(mobileLogoWidthPreview ?? resolveHeroMobileLogoWidth(data));
 	const logoPlate = $derived(data?.logoPlate !== false);
 	const logoPlateOpacity = $derived(logoPlateOpacityPreview ?? resolveHeroLogoPlateOpacity(data));
+	const logoPlateBorder = $derived(Math.round(14 + logoPlateOpacity * 0.55));
+	const logoPlateRim = $derived(Math.round(18 + logoPlateOpacity * 0.7));
+	const logoPlateRatio = $derived((logoPlateOpacity / 100).toFixed(2));
 
 	const backgroundMedia = $derived(resolveHeroBackgroundMedia(data));
 	const backgroundImage = $derived(resolveHeroBackgroundImage(data));
@@ -226,8 +233,15 @@
 						class="h2-logo-slot"
 						class:h2-logo-plate={logoPlate}
 						style:--h2-logo-plate-fill={logoPlate ? `${logoPlateOpacity}%` : undefined}
+						style:--h2-logo-plate-border={logoPlate ? `${logoPlateBorder}%` : undefined}
+						style:--h2-logo-plate-rim={logoPlate ? `${logoPlateRim}%` : undefined}
+						style:--h2-logo-plate-ratio={logoPlate ? logoPlateRatio : undefined}
 					>
-						<span class="h2-logo-frame" style:width={`${logoWidth}px`}>
+						<span
+							class="h2-logo-frame"
+							style:--h2-logo-width={`${logoWidth}px`}
+							style:--h2-logo-width-mobile={`${mobileLogoWidth}px`}
+						>
 							<ImageFallback
 								imagePath={['logoUrl']}
 								src={logoUrl}

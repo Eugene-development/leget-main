@@ -143,6 +143,9 @@
 					</ul>
 					<div class="mt-8 flex items-center justify-between border-t border-surface-700/50 pt-6">
 						<a
+							data-metrika-goal="service_cta"
+							data-goal-action="interact"
+							data-goal-label="Нажатие кнопки в карточке услуги"
 							href={service.ctaLink}
 							class="text-sm font-semibold text-accent-500 transition-colors hover:text-accent-400"
 							>{service.ctaText} →</a

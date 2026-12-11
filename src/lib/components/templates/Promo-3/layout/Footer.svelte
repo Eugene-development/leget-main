@@ -76,7 +76,7 @@
 </script>
 
 <footer class="relative border-t border-surface-700/50 bg-surface-900">
-	<div class="absolute top-6 right-6 z-[100]">
+	<div class="md:absolute md:top-6 md:right-6 md:z-[100] max-md:[&:has(button)]:p-2">
 		<LayoutArticleSettings {editContext} {isEditable} type="Footer" title="Футер" />
 	</div>
 	<!-- Gradient divider line -->

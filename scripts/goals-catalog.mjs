@@ -112,6 +112,8 @@ for (const file of [
 			return;
 		}
 		action ||= value('data-goal-action');
+		if (action === 'interact' && !value('data-goal-label')?.trim())
+			errors.push(`${path}: для действия interact нужна явная подпись data-goal-label`);
 		const id = value('data-metrika-goal');
 		if (!id || !/^[a-z0-9_]+$/.test(id)) {
 			errors.push(
@@ -120,7 +122,7 @@ for (const file of [
 			return;
 		}
 		if (
-			!['open', 'submit_click', 'close', 'reset'].includes(value('data-goal-action')) ||
+			!['open', 'submit_click', 'close', 'reset', 'interact'].includes(value('data-goal-action')) ||
 			value('data-goal-action') !== action
 		) {
 			errors.push(`${path}: проверьте data-goal-action для ${id}`);

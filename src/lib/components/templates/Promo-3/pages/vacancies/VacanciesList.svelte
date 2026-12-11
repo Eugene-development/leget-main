@@ -219,6 +219,9 @@
 									</p>
 								</div>
 								<a
+									data-metrika-goal="vacancy_apply"
+									data-goal-action="interact"
+									data-goal-label="Переход к форме отклика"
 									href="#apply"
 									class="inline-flex shrink-0 items-center gap-2 rounded-xl bg-accent-500 px-6 py-3 text-sm font-bold tracking-wide text-surface-900 uppercase transition-all duration-300 hover:bg-accent-400 hover:shadow-xl hover:shadow-accent-500/30"
 								>

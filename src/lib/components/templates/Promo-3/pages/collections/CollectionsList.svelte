@@ -150,6 +150,9 @@
 				>
 				{#each brands as brand}
 					<button
+						data-metrika-goal="collections_filter"
+						data-goal-action="interact"
+						data-goal-label="Переключение фильтра коллекций"
 						onclick={() => toggleBrand(brand)}
 						class="rounded-full border px-4 py-2 text-xs font-semibold tracking-wide transition-all duration-200 {selectedBrands.has(
 							brand
@@ -171,6 +174,9 @@
 			<div class="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
 				{#each filteredCollections as item}
 					<a
+						data-metrika-goal="collection_card"
+						data-goal-action="interact"
+						data-goal-label="Нажатие карточки коллекции"
 						href={item.href}
 						class="group relative flex flex-col overflow-hidden rounded-2xl border border-surface-700/50 bg-surface-800/40 transition-all duration-500 hover:border-accent-500/30 hover:shadow-2xl hover:shadow-accent-500/5"
 					>

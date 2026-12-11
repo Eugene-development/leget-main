@@ -106,6 +106,9 @@
 
 				<div class="mt-10">
 					<a
+						data-metrika-goal="campaign_offer"
+						data-goal-action="interact"
+						data-goal-label="Нажатие кнопки спецпредложения"
 						href={String(data?.buttonHref ?? '/contacts')}
 						class="group inline-flex items-center gap-3 rounded-xl bg-accent-500 px-8 py-4 text-sm font-bold tracking-wide text-surface-900 uppercase transition-all duration-300 hover:bg-accent-400 hover:shadow-2xl hover:shadow-accent-500/30"
 					>

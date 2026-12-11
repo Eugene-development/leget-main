@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { MediaQuery } from 'svelte/reactivity';
 	import type { Snippet } from 'svelte';
 	import {
 		componentControlsScope,
@@ -6,16 +7,23 @@
 	} from '$lib/utils/sticky-component-controls';
 	let {
 		label,
+		mobileLabel = label,
 		children,
 		onClose = () => {}
 	}: {
 		label: string;
+		mobileLabel?: string;
 		children: Snippet;
 		onClose?: () => void;
 	} = $props();
+	const mobile = new MediaQuery('(max-width: 767px)');
+	const inline = $derived(mobile.current);
 	let open = $state(false);
 	let trigger = $state<HTMLButtonElement>();
 	const id = $props.id();
+	$effect(() => {
+		if (trigger && !inline) return stickyComponentControls(trigger)?.destroy;
+	});
 	function close() {
 		open = false;
 		onClose();
@@ -62,7 +70,6 @@
 
 <svelte:window onkeydown={keydown} />
 <button
-	use:stickyComponentControls
 	bind:this={trigger}
 	data-field-toolbar-anchor
 	data-controls-panel={id}
@@ -75,6 +82,7 @@
 		if (open) close();
 		else open = true;
 	}}
+	class:mobile-trigger={inline}
 	class="relative z-[190] flex size-11 shrink-0 cursor-pointer items-center justify-center rounded-xl border border-on-dark/10 bg-ink-950/75 text-on-dark shadow-lg transition-colors hover:border-on-dark/25 hover:bg-ink-900 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-link-500"
 >
 	<svg
@@ -93,8 +101,13 @@
 		/>
 		<circle cx="12" cy="12.5" r="3" />
 	</svg>
+	{#if inline}<span>{mobileLabel}</span>{/if}
 </button>
-{#if open}
+{#if open && inline}
+	<div {id} data-component-controls-panel role="group" aria-label={label} class="mobile-actions">
+		{@render children()}
+	</div>
+{:else if open}
 	<div
 		use:position
 		{id}
@@ -106,3 +119,26 @@
 		{@render children()}
 	</div>
 {/if}
+
+<style>
+	.mobile-trigger {
+		width: auto;
+		max-width: 100%;
+		gap: .5rem;
+		padding-inline: .875rem;
+		font-size: .875rem;
+	}
+	.mobile-trigger span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+	.mobile-actions {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		gap: .5rem;
+		width: 100%;
+		padding: .5rem;
+		border-radius: .75rem;
+		background: var(--ds-ink-950);
+		color: var(--ds-on-dark);
+	}
+	.mobile-actions :global(button) { min-height: 44px; min-width: 44px; }
+</style>

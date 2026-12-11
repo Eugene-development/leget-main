@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { mobileHeaderAction } from '$lib/utils/mobile-header-actions.svelte';
 	import { notifyError } from '$lib/utils/notify-error';
 	import LeadCatcher from '$lib/components/LeadCatcher.svelte';
 	import { leadCatcherPolicy } from '$lib/utils/lead-catcher';
@@ -157,6 +158,7 @@
 			isResetting = false;
 		}
 	}
+	mobileHeaderAction('Баннер', () => isEditable && !!editContext, () => (drawerOpen = true));
 </script>
 
 <div data-field-toolbar-scope bind:this={bannerEl} class="relative">

@@ -275,7 +275,7 @@
 							class="absolute inset-0 bg-primary/0 transition-colors duration-500 peer-[:not([data-image-reveal])]:group-hover:bg-primary/5"
 						></div>
 						<div
-							class="absolute right-0 bottom-0 left-0 translate-y-full bg-white/90 p-6 backdrop-blur-md transition-transform duration-500 group-hover:translate-y-0"
+							class="absolute right-0 bottom-0 left-0 translate-y-full bg-white/90 p-6 backdrop-blur-md transition-transform duration-500 group-hover:translate-y-0 group-hover:delay-[2s]"
 						>
 							<h3 class="mb-2 text-card-title text-primary" style="font-family: var(--font-heading);">
 								{project.title}

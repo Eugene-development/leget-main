@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { MediaQuery } from 'svelte/reactivity';
 	import ContentText from '../ContentText.svelte';
 	import { headerButtonStyle } from '$lib/site-settings/header-button';
 	import { editableText } from '$lib/utils/editable-text';
@@ -25,6 +26,7 @@
 		isEditable?: boolean;
 	} = $props();
 
+	const mobile = new MediaQuery('(max-width: 767px)');
 	const siteName = $derived(editableText(data?.siteName, 'Фабрика'));
 	const showLogo = $derived(data?.logoMode !== 'text' && Boolean(data?.logoUrl));
 	const phone = $derived(topBarPhone(data));
@@ -96,7 +98,11 @@
 		: ''}"
 	style="--top-bar-offset: {showTopBar || isEditable ? 0 : -topBarHeight}px;"
 >
-	<TopBar bind:data bind:height={topBarHeight} {editContext} {isEditable} />
+	<TopBar bind:data bind:height={topBarHeight} {editContext} {isEditable}>
+		{#snippet menuSettings()}
+			{#if mobile.current}<HeaderSettings bind:data {editContext} {isEditable} />{/if}
+		{/snippet}
+	</TopBar>
 
 	<!-- Main Header -->
 	<header
@@ -104,9 +110,11 @@
 			? 'bg-white/95 shadow-soft backdrop-blur-lg'
 			: 'border-b border-border-light bg-white'}"
 	>
+		{#if !mobile.current}
 		<div class="absolute top-3 right-16 z-[100] lg:right-3">
 			<HeaderSettings bind:data {editContext} {isEditable} />
 		</div>
+		{/if}
 		<div
 			class="p2-container mx-auto flex min-h-16 items-center justify-between gap-3 py-2 lg:grid lg:min-h-20 lg:grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] lg:gap-6"
 		>

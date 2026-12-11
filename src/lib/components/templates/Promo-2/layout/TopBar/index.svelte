@@ -1,4 +1,5 @@
 <script lang="ts">
+	import type { Snippet } from 'svelte';
 	import { notifyError } from '$lib/utils/notify-error';
 	import SideDrawer from '$lib/components/SideDrawer.svelte';
 	import ArticleBadge from '$lib/components/ArticleBadge.svelte';
@@ -21,9 +22,10 @@
 	let {
 		data = $bindable(),
 		height = $bindable(40),
+		menuSettings,
 		editContext = null,
 		isEditable = false
-	}: PageComponentProps & { height?: number } = $props();
+	}: PageComponentProps & { height?: number; menuSettings?: Snippet } = $props();
 	const phone = $derived(topBarPhone(data));
 	const email = $derived(topBarEmail(data));
 	const topLinks = $derived(topBarLinks(data));
@@ -108,8 +110,9 @@
 	class="relative {isEditable ? 'block' : 'hidden lg:block'}"
 	data-field-toolbar-scope
 >
-	<View data={viewData} {isEditable} />
+	<div class="hidden md:block"><View data={viewData} {isEditable} /></div>
 	{#if isEditable && editContext}
+		<div class="flex flex-wrap items-center gap-2 bg-surface-raised px-2 py-1 md:contents">
 		<button
 			type="button"
 			onclick={openSettings}
@@ -117,7 +120,7 @@
 			data-goal-ignore="Настройки верхней панели владельцем"
 			aria-label="Настройки верхней панели"
 			title="Настройки верхней панели"
-			class="absolute top-1.5 right-1.5 z-[100] flex h-7 w-7 cursor-pointer items-center justify-center rounded-full border border-on-dark/10 bg-ink-950/80 text-on-dark shadow-lg"
+			class="md:absolute md:top-1.5 md:right-1.5 z-[100] flex min-h-11 gap-2 px-3 text-sm md:h-7 md:min-h-0 md:w-7 md:px-0 cursor-pointer items-center justify-center rounded-full border border-on-dark/10 bg-ink-950/80 text-on-dark shadow-lg"
 		>
 			<svg
 				class="h-3.5 w-3.5"
@@ -138,7 +141,10 @@
 					fill="currentColor"
 				/></svg
 			>
+		<span class="md:hidden">Верхняя панель</span>
 		</button>
+		{@render menuSettings?.()}
+		</div>
 	{/if}
 </div>
 

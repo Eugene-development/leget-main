@@ -3,6 +3,8 @@
 	import ContentBoundary from '$lib/components/ContentBoundary.svelte';
 	import { provideImageEditing } from '$lib/utils/image-editing.svelte';
 	import { auth } from '$lib/stores/auth';
+	import { provideMobileHeaderActions } from '$lib/utils/mobile-header-actions.svelte';
+	import { MediaQuery } from 'svelte/reactivity';
 	import { browser } from '$app/environment';
 	import { usePromotionClock } from '$lib/promotions/clock.svelte';
 	import { promotionDeadline, promotionIsActive } from '$lib/promotions/time';
@@ -421,7 +423,7 @@
 
 	const draftMode = $derived(page.url.searchParams.has('draft'));
 	const sharedPreview = $derived(page.url.searchParams.get('preview') === '1');
-	const isEditable = $derived(
+	const canEdit = $derived(
 		browser &&
 			$auth.isAuthenticated &&
 			isOwner &&
@@ -431,6 +433,11 @@
 					$draftSession?.draft.slug === editContext?.slug)) &&
 			(editContext !== null || slug !== null) // Allow editing if we have a slug as fallback
 	);
+
+	const headerActions = provideMobileHeaderActions();
+	const mobile = new MediaQuery('(max-width: 767px)');
+	let mobileEditing = $state(false);
+	const isEditable = $derived(canEdit && (!mobile.current || mobileEditing));
 
 	const siteTemplateId = $derived(templateId ?? editContext?.templateId);
 	const catalogRubric = $derived(catalogRubricFromSlug(editContext?.templateId, slug));
@@ -594,9 +601,9 @@
 	data-ds-contrast-root
 	data-site-appearance={hasSiteAppearance(headerDataState.siteAppearance) ? '' : undefined}
 >
-	{#if !draftMode}<SiteAnalytics data={headerDataState} enabled={!isEditable} />{/if}
+	{#if !draftMode}<SiteAnalytics data={headerDataState} enabled={!canEdit} />{/if}
 
-	{#if supportsLeadCatcher(siteTemplateId) && headerDataState.leadCatcherEnabled === true && !isEditable && !draftMode && !sharedPreview}
+	{#if supportsLeadCatcher(siteTemplateId) && headerDataState.leadCatcherEnabled === true && !canEdit && !draftMode && !sharedPreview}
 		<LeadCatcher
 			enabled
 			formId={`promo${siteTemplateId}-lead-catcher`}
@@ -605,10 +612,31 @@
 		/>
 	{/if}
 
+	{#if mobile.current && canEdit}
+		<div class="flex items-center justify-between gap-3 border-b border-ink-200 bg-surface-raised px-4 font-sans text-sm text-ink-950">
+			<span>{mobileEditing ? 'Редактирование' : 'Просмотр сайта'}</span>
+			<button
+				type="button"
+				class="min-h-11 font-semibold underline underline-offset-4"
+				data-goal-ignore="Смена режима мобильного редактора владельцем"
+				onclick={() => (mobileEditing = !mobileEditing)}
+			>{mobileEditing ? 'Посмотреть сайт' : 'Редактировать'}</button>
+		</div>
+	{/if}
+
 	{#if browser && isOwner && editContext && !sharedPreview}
 		{#key `${editContext.licenseId}:${editContext.slug}`}
 			<PageDraftToolbar context={editContext} />
 		{/key}
+	{/if}
+
+	{#if mobile.current && isEditable && headerActions.size}
+		<div role="group" aria-label="Настройки шапки" class="flex flex-wrap gap-2 bg-surface-raised px-2 py-1 font-sans">
+			{#each headerActions as [label, open] (label)}
+				<button type="button" class="min-h-11 rounded-xl bg-ink-950 px-3 text-sm text-on-dark"
+					data-goal-ignore="Открытие настроек шапки владельцем" onclick={open}>{label}</button>
+			{/each}
+		</div>
 	{/if}
 
 	<ScrollChrome enabled={Boolean(Header && (PromoStrip || Banner))}>
@@ -627,7 +655,15 @@
 		{/snippet}
 		{#if Header}
 			<!-- У Promo-1 sticky принадлежит общей обёртке вместе с верхними полосами. -->
-			{#if isEditable && editContext && ![1, 2].includes(Number(editContext.templateId))}
+			{#if mobile.current && canEdit && Number(siteTemplateId) === 3}
+				<div class="mobile-promo3-header" class:preview={!isEditable}>
+					<Header bind:data={headerDataState} {editContext} {isEditable} />
+					{#if isEditable}
+						<LayoutImageSettings bind:data={headerDataState} {editContext} {isEditable}
+							slots={[{ path: ['logoUrl'], label: 'Логотип' }]} />
+					{/if}
+				</div>
+			{:else if isEditable && editContext && ![1, 2].includes(Number(editContext.templateId))}
 				<div class="relative">
 					<Header bind:data={headerDataState} {editContext} {isEditable} />
 					<LayoutImageSettings
@@ -748,3 +784,10 @@
 		<div aria-hidden="true" style="height: var(--leget-publication-space, 0px)"></div>
 	{/if}
 </div>
+
+<style>
+	.mobile-promo3-header { position: sticky; top: 0; z-index: 50; }
+	.mobile-promo3-header.preview { height: 0; }
+	.mobile-promo3-header :global(header) { position: relative; }
+	.mobile-promo3-header:not(.preview) :global(header) { background: var(--color-surface-900); }
+</style>

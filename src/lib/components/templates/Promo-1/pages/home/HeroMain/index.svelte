@@ -143,6 +143,14 @@
 		min-height: calc(100dvh - var(--promo-h, 0px) - var(--banner-h, 36px) - var(--header-h, 72px));
 	}
 
+	@media (max-width: 767px) {
+		.hero-wrapper:has(> :global(.component-controls-overlay)) {
+			display: grid;
+			grid-template-columns: minmax(0, 1fr);
+			grid-template-rows: auto 1fr;
+		}
+	}
+
 	.hero-v1-slot {
 		min-height: inherit;
 	}

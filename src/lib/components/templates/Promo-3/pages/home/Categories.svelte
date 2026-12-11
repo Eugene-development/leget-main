@@ -111,6 +111,9 @@
 		<div class="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
 			{#each categories as cat}
 				<a
+					data-metrika-goal="home_category"
+					data-goal-action="interact"
+					data-goal-label="Нажатие категории на главной"
 					href={cat.href}
 					class="group relative overflow-hidden rounded-2xl border border-surface-700/50 bg-surface-800/50 transition-all duration-500 hover:border-accent-500/30 hover:shadow-2xl hover:shadow-accent-500/5"
 				>

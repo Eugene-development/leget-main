@@ -568,9 +568,6 @@
 					</div>
 					<div class="ms-sheet-actions">
 						{#if isEditable && editContext && headerActions}{@render headerActions()}{/if}
-						{#if isEditable && editContext && settings}
-							<div class="ms-settings">{@render settings()}</div>
-						{/if}
 						<button
 							type="button"
 							class="ms-close"
@@ -590,6 +587,9 @@
 				</div>
 
 				<div class="ms-sheet-body">
+					{#if isEditable && editContext && settings}
+						<div class="ms-settings mb-2">{@render settings()}</div>
+					{/if}
 					{@render panel('sheet')}
 				</div>
 			</div>

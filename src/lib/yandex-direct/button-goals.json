@@ -3046,9 +3046,29 @@
 		"locations": [{ "template": "Promo-3", "page": "(layout)", "article": "3.Ф.1.1" }]
 	},
 	{
+		"id": "header_phone",
+		"action": "interact",
+		"label": "Нажатие номера в шапке",
+		"templates": ["Promo-3"],
+		"source": "templates/Promo-3/layout/Header.svelte",
+		"route": null,
+		"mock": false,
+		"locations": [{ "template": "Promo-3", "page": "(layout)", "article": "3.М.1.1" }]
+	},
+	{
 		"id": "layout_header_open_1",
 		"action": "open",
 		"label": "Войти",
+		"templates": ["Promo-3"],
+		"source": "templates/Promo-3/layout/Header.svelte",
+		"route": null,
+		"mock": false,
+		"locations": [{ "template": "Promo-3", "page": "(layout)", "article": "3.М.1.1" }]
+	},
+	{
+		"id": "mobile_header_phone",
+		"action": "interact",
+		"label": "Нажатие номера в мобильном меню",
 		"templates": ["Promo-3"],
 		"source": "templates/Promo-3/layout/Header.svelte",
 		"route": null,
@@ -3064,6 +3084,46 @@
 		"route": null,
 		"mock": false,
 		"locations": [{ "template": "Promo-3", "page": "(layout)", "article": "3.М.1.1" }]
+	},
+	{
+		"id": "brands_filter",
+		"action": "interact",
+		"label": "Переключение фильтра бренда",
+		"templates": ["Promo-3"],
+		"source": "templates/Promo-3/pages/brands/BrandsList.svelte",
+		"route": "/brands",
+		"mock": false,
+		"locations": [{ "template": "Promo-3", "page": "/brands", "article": "3.3.2.1" }]
+	},
+	{
+		"id": "brand_card",
+		"action": "interact",
+		"label": "Нажатие карточки бренда",
+		"templates": ["Promo-3"],
+		"source": "templates/Promo-3/pages/brands/BrandsList.svelte",
+		"route": "/brands",
+		"mock": false,
+		"locations": [{ "template": "Promo-3", "page": "/brands", "article": "3.3.2.1" }]
+	},
+	{
+		"id": "collections_filter",
+		"action": "interact",
+		"label": "Переключение фильтра коллекций",
+		"templates": ["Promo-3"],
+		"source": "templates/Promo-3/pages/collections/CollectionsList.svelte",
+		"route": "/collections",
+		"mock": false,
+		"locations": [{ "template": "Promo-3", "page": "/collections", "article": "3.4.2.1" }]
+	},
+	{
+		"id": "collection_card",
+		"action": "interact",
+		"label": "Нажатие карточки коллекции",
+		"templates": ["Promo-3"],
+		"source": "templates/Promo-3/pages/collections/CollectionsList.svelte",
+		"route": "/collections",
+		"mock": false,
+		"locations": [{ "template": "Promo-3", "page": "/collections", "article": "3.4.2.1" }]
 	},
 	{
 		"id": "pages_contacts_form_reset_1",
@@ -3086,6 +3146,46 @@
 		"locations": [{ "template": "Promo-3", "page": "/contacts", "article": "3.5.4.1" }]
 	},
 	{
+		"id": "salon_phone",
+		"action": "interact",
+		"label": "Нажатие номера салона",
+		"templates": ["Promo-3"],
+		"source": "templates/Promo-3/pages/contacts/Salons.svelte",
+		"route": "/contacts",
+		"mock": false,
+		"locations": [{ "template": "Promo-3", "page": "/contacts", "article": "3.5.2.1" }]
+	},
+	{
+		"id": "home_category",
+		"action": "interact",
+		"label": "Нажатие категории на главной",
+		"templates": ["Promo-3"],
+		"source": "templates/Promo-3/pages/home/Categories.svelte",
+		"route": "/",
+		"mock": false,
+		"locations": [{ "template": "Promo-3", "page": "/", "article": "3.1.2.1" }]
+	},
+	{
+		"id": "materials_cta",
+		"action": "interact",
+		"label": "Нажатие основной кнопки раздела материалов",
+		"templates": ["Promo-3"],
+		"source": "templates/Promo-3/pages/materials/CTA.svelte",
+		"route": "/materials",
+		"mock": false,
+		"locations": [{ "template": "Promo-3", "page": "/materials", "article": "3.6.4.1" }]
+	},
+	{
+		"id": "service_cta",
+		"action": "interact",
+		"label": "Нажатие кнопки в карточке услуги",
+		"templates": ["Promo-3"],
+		"source": "templates/Promo-3/pages/services/ServicesGrid.svelte",
+		"route": "/services",
+		"mock": false,
+		"locations": [{ "template": "Promo-3", "page": "/services", "article": "3.7.2.1" }]
+	},
+	{
 		"id": "pages_vacancies_form_reset_1",
 		"action": "reset",
 		"label": "← К вакансиям",
@@ -3104,6 +3204,26 @@
 		"route": "/vacancies",
 		"mock": false,
 		"locations": [{ "template": "Promo-3", "page": "/vacancies", "article": "3.8.3.1" }]
+	},
+	{
+		"id": "vacancy_apply",
+		"action": "interact",
+		"label": "Переход к форме отклика",
+		"templates": ["Promo-3"],
+		"source": "templates/Promo-3/pages/vacancies/VacanciesList.svelte",
+		"route": "/vacancies",
+		"mock": false,
+		"locations": [{ "template": "Promo-3", "page": "/vacancies", "article": "3.8.2.1" }]
+	},
+	{
+		"id": "campaign_offer",
+		"action": "interact",
+		"label": "Нажатие кнопки спецпредложения",
+		"templates": ["Promo-3"],
+		"source": "templates/Promo-3/pages/yandex-direct/Offer.svelte",
+		"route": "/yandex-direct",
+		"mock": false,
+		"locations": [{ "template": "Promo-3", "page": "/yandex-direct", "article": "3.9.6.1" }]
 	},
 	{
 		"id": "layout_footer_open_1",

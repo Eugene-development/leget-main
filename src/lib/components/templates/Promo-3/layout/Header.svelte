@@ -109,7 +109,7 @@
 		? 'bg-surface-900/95 py-3 shadow-2xl shadow-black/50 backdrop-blur-xl'
 		: 'bg-transparent py-6'}"
 >
-	<div class="absolute top-3 right-3 z-[100]">
+	<div class="absolute top-3 right-3 z-[100] hidden md:block">
 		<LayoutArticleSettings {editContext} {isEditable} type="Header" title="Меню" />
 	</div>
 	<div class="flex items-center justify-between px-10 lg:px-24 xl:px-32">
@@ -170,6 +170,9 @@
 		<div class="hidden items-center gap-4 lg:flex">
 			{#if phone}
 				<a
+					data-metrika-goal="header_phone"
+					data-goal-action="interact"
+					data-goal-label="Нажатие номера в шапке"
 					href="tel:{phone}"
 					class="group flex items-center gap-2 rounded-lg border border-surface-600/50 bg-surface-800/40 px-4 py-2 text-sm font-medium tracking-wide text-surface-200 backdrop-blur-sm transition-all duration-300 hover:border-accent-500/50 hover:bg-surface-800/60 hover:text-white"
 				>
@@ -387,6 +390,9 @@
 			</div>
 			{#if phone}
 				<a
+					data-metrika-goal="mobile_header_phone"
+					data-goal-action="interact"
+					data-goal-label="Нажатие номера в мобильном меню"
 					href="tel:{phone}"
 					class="flex items-center gap-3 rounded-xl border border-surface-700/50 bg-black/20 px-6 py-3 text-lg font-medium text-surface-100 backdrop-blur-xl transition-all hover:bg-black/30 hover:text-accent-400"
 				>

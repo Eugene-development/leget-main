@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { mobileHeaderAction } from '$lib/utils/mobile-header-actions.svelte';
 	import PromoStripV1 from './v1/PromoStrip.svelte';
 	import PromoStripV2 from './v2/PromoStrip.svelte';
 	import SideDrawer from '$lib/components/SideDrawer.svelte';
@@ -114,6 +115,7 @@
 			console.error('Ошибка сохранения версии информационной полосы:', err);
 		}
 	}
+	mobileHeaderAction('Инфополоса', () => isEditable && !!editContext, () => (drawerOpen = true));
 </script>
 
 <div class="relative" data-field-toolbar-scope>
@@ -154,7 +156,7 @@
 		<button
 			type="button"
 			onclick={() => (drawerOpen = true)}
-			class="absolute top-1/2 z-[100] flex h-7 w-7 -translate-y-1/2 items-center justify-center rounded-full border border-on-dark/10 bg-ink-950/80 text-on-dark/80 shadow-lg backdrop-blur-xl transition-all duration-300 hover:border-link-400/40 hover:bg-ink-900 hover:text-on-dark active:scale-95 {isLive &&
+			class="absolute top-1/2 z-[100] hidden md:flex h-7 w-7 -translate-y-1/2 items-center justify-center rounded-full border border-on-dark/10 bg-ink-950/80 text-on-dark/80 shadow-lg backdrop-blur-xl transition-all duration-300 hover:border-link-400/40 hover:bg-ink-900 hover:text-on-dark active:scale-95 {isLive &&
 			selectedVersion === 'v1'
 				? 'right-14 lg:right-16'
 				: 'right-1.5'}"

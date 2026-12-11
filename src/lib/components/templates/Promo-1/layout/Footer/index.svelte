@@ -179,7 +179,7 @@
 	>
 		{#if isEditable && editContext}
 			<!-- Общая панель редактора: варианты + настройки, как у основных компонентов. -->
-			<div class="absolute top-6 right-6 z-[100] flex items-center gap-2 select-none">
+			<div class="relative z-[100] flex flex-wrap p-2 md:absolute md:top-6 md:right-6 md:p-0 items-center gap-2 select-none">
 				<ComponentControlsPopover
 					label="Футер"
 					onClose={() => {
@@ -211,7 +211,7 @@
 
 						{#if isOpen}
 							<div
-								class="absolute top-12 left-0 z-50 flex w-48 flex-col gap-1 rounded-2xl border border-on-dark/10 bg-ink-950/90 p-1.5 shadow-2xl backdrop-blur-2xl"
+								class="md:absolute md:top-12 md:left-0 z-50 flex w-48 flex-col gap-1 rounded-2xl border border-on-dark/10 bg-ink-950/90 p-1.5 shadow-2xl backdrop-blur-2xl"
 								transition:fly={{ y: -10, duration: 200 }}
 							>
 								<button

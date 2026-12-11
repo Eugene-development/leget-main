@@ -169,6 +169,21 @@ const promo1Ctas = [
 	)
 ];
 
+const promo3Ctas: CtaScenario[] = [
+	{
+		id: 'promo_3_behavior_service_interest',
+		name: 'Выбор услуги после изучения страницы',
+		action: 'Нажатие кнопки в карточке услуги',
+		pages: [{ path: '/services', page: 'Услуги', articles: ['3.7.2.1'], buttons: ['promo_3_service_cta'] }]
+	},
+	{
+		id: 'promo_3_behavior_offer_interest',
+		name: 'Интерес к спецпредложению после изучения рекламной страницы',
+		action: 'Нажатие кнопки спецпредложения',
+		pages: [{ path: '/yandex-direct', page: 'Рекламная страница', articles: ['3.9.6.1'], buttons: ['promo_3_campaign_offer'] }]
+	}
+];
+
 const promo1Galleries: GalleryScenario[] = [
 	{
 		name: 'Просмотр фотографий проекта мебели',
@@ -284,6 +299,7 @@ export function behaviorScenarios(
 	galleries: GalleryScenario[];
 } {
 	if (template === 'Promo-1') return { ctas: promo1Ctas, galleries: promo1Galleries };
+	if (template === 'Promo-3') return { ctas: promo3Ctas, galleries: [] };
 	if (template === zovTemplate) {
 		const isZov = isZovDomain(domain);
 		return {

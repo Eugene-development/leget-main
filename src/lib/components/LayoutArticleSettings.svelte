@@ -1,7 +1,9 @@
 <script lang="ts">
+	import { mobileHeaderAction } from '$lib/utils/mobile-header-actions.svelte';
 	import ArticleBadge from '$lib/components/ArticleBadge.svelte';
 	import SideDrawer from '$lib/components/SideDrawer.svelte';
 	import { getLayoutComponentArticle, type EditContext } from '$lib/utils/page-edit';
+	import { MediaQuery } from 'svelte/reactivity';
 	import { stickyComponentControls } from '$lib/utils/sticky-component-controls';
 	import type { Snippet } from 'svelte';
 
@@ -19,20 +21,26 @@
 		children?: Snippet<[EditContext]>;
 	} = $props();
 
+	const mobile = new MediaQuery('(max-width: 767px)');
+	let trigger = $state<HTMLButtonElement>();
+	$effect(() => {
+		if (trigger && !mobile.current) return stickyComponentControls(trigger)?.destroy;
+	});
 	let open = $state(false);
 	const article = $derived(
 		editContext?.templateId != null
 			? getLayoutComponentArticle(editContext.templateId, type, 1)
 			: null
 	);
+	mobileHeaderAction('Меню', () => isEditable && !!editContext && type === 'Header', () => (open = true));
 </script>
 
 {#if isEditable && editContext}
 	<button
-		use:stickyComponentControls
+		bind:this={trigger}
 		data-field-toolbar-anchor
 		type="button"
-		class="flex cursor-pointer items-center justify-center rounded-2xl border border-on-dark/10 bg-ink-950/75 p-2.5 text-on-dark shadow-2xl backdrop-blur-xl transition-colors duration-300 hover:border-on-dark/25 active:scale-95"
+		class="flex max-md:min-h-11 cursor-pointer items-center justify-center rounded-2xl border border-on-dark/10 bg-ink-950/75 p-2.5 text-on-dark shadow-2xl backdrop-blur-xl transition-colors duration-300 hover:border-on-dark/25 active:scale-95"
 		onclick={() => (open = true)}
 		data-goal-ignore="Настройки компонента владельцем сайта"
 		title="Настройки компонента"
@@ -44,6 +52,7 @@
 			<circle cx="15" cy="12" r="2" fill="currentColor" />
 			<circle cx="8" cy="18" r="2" fill="currentColor" />
 		</svg>
+		{#if type === 'Footer'}<span class="ml-2 md:hidden">Подвал</span>{/if}
 	</button>
 
 	<SideDrawer bind:open {title}>

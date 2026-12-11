@@ -169,6 +169,11 @@ const pageNames: Record<string, string> = {
 	'/about': 'О компании',
 	'/contact': 'Обратная связь',
 	'/contacts': 'Контакты',
+	'/brands': 'Бренды',
+	'/collections': 'Коллекции',
+	'/materials': 'Материалы',
+	'/services': 'Услуги',
+	'/yandex-direct': 'Рекламная страница',
 	'/partnership': 'Партнёрство',
 	'/installment': 'Рассрочка',
 	'/vacancy': 'Вакансии',
@@ -214,7 +219,10 @@ function nameParts(button: ButtonGoal, template: string) {
 	const path = primary?.page ?? button.route ?? '(layout)';
 	return {
 		page: path === '/' ? 'home' : path === '(layout)' ? 'весь сайт' : path.slice(1),
-		action: specificActions[button.baseId ?? button.id] ?? actions[button.action],
+		action:
+			button.action === 'interact'
+				? button.label.toLowerCase()
+				: specificActions[button.baseId ?? button.id] ?? actions[button.action],
 		article: primary?.article || 'без артикула'
 	};
 }
@@ -343,7 +351,7 @@ function ctaBehaviorGoal(scenario: CtaScenario): GoalDefinition {
 		status: 'implemented',
 		priority: 'high',
 		eventName: scenario.id,
-		condition: `Просмотр страницы, прокрутка до ${scrollPercent}% доступной глубины и затем открытие формы на этой же странице.`,
+		condition: `Просмотр страницы, прокрутка до ${scrollPercent}% доступной глубины и затем действие на этой же странице — ${scenario.action.toLowerCase()}.`,
 		pages: scenario.pages.map(({ page, path, articles }) => ({
 			scope: 'route',
 			label: page,
