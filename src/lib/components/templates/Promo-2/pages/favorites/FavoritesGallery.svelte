@@ -182,9 +182,9 @@
 			</div>
 		{/if}
 		{#if ready && visibleItems.length > 0}
-			<div class="mt-10 grid gap-x-8 gap-y-12 md:grid-cols-2 xl:grid-cols-4">
+			<div class="mt-10 grid gap-x-8 gap-y-8 md:grid-cols-2 xl:grid-cols-4">
 				{#each visibleItems as item (item.id)}
-					<article>
+					<article class="border-b border-border-light pb-4 sm:pb-5">
 						<div class="relative aspect-[4/3] overflow-hidden rounded-sm">
 							<button
 								type="button"
@@ -237,7 +237,6 @@
 								{item.title}
 							</h3>
 						</div>
-						<p class="mt-2 text-prose text-secondary">{item.description}</p>
 					</article>
 				{/each}
 			</div>

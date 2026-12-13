@@ -1,12 +1,16 @@
 <script lang="ts">
-	let { filled = false, class: className = 'h-5 w-5' }: { filled?: boolean; class?: string } =
-		$props();
+	let {
+		filled = false,
+		class: className = 'h-5 w-5',
+		colorClass = 'text-header-action-outline group-hover/favorite:text-header-action-start group-focus-visible/favorite:text-header-action-start'
+	}: { filled?: boolean; class?: string; colorClass?: string } = $props();
 </script>
 
 <svg
 	class={[
 		className,
-		'text-header-action-outline transition-colors group-hover/favorite:text-header-action-start group-focus-visible/favorite:text-header-action-start',
+		'transition-colors',
+		colorClass,
 		'motion-safe:group-hover/favorite:animate-pulse motion-safe:group-focus-visible/favorite:animate-pulse [animation-duration:650ms]! [animation-iteration-count:1]!'
 	]}
 	viewBox="0 0 24 24"

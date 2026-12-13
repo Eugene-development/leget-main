@@ -121,9 +121,6 @@
 									<h2 class="p1-title p1-title-sub mt-2 text-card-title">
 										{projectTitle(project.value)}
 									</h2>
-									{#if project.shortDescription}
-										<p class="p1-body mt-2 text-prose wrap-anywhere">{project.shortDescription}</p>
-									{/if}
 								</div>
 							</a>
 							<div class="px-5 pb-5">

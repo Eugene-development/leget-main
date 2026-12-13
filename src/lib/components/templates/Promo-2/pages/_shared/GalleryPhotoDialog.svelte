@@ -1,7 +1,8 @@
 <script lang="ts">
 	import { onMount } from 'svelte';
+	import { page } from '$app/state';
 	import ImageFallback from '$lib/components/ImageFallback.svelte';
-	import { galleryImageDownloadUrl } from '$lib/utils/public-media';
+	import { downloadImageWithLogo, resolveSiteLogoUrl } from '$lib/utils/watermark-download';
 	import FavoriteButton from '../../favorites/FavoriteButton.svelte';
 	import type { FavoriteVariant } from '../../favorites/storage';
 	import CopyPhotoLink from './CopyPhotoLink.svelte';
@@ -44,25 +45,14 @@
 		savingPhoto = true;
 		saveError = '';
 		try {
-			const response = await fetch(galleryImageDownloadUrl(image, location.origin), {
+			const fallbackName =
+				item.kind === 'kitchen' ? 'Кухня' : item.kind === 'wardrobe' ? 'Шкаф' : 'Стиль';
+			await downloadImageWithLogo({
+				imageUrl: image,
+				filename: item.title || fallbackName,
+				logoUrl: resolveSiteLogoUrl(page.data),
 				signal: controller.signal
 			});
-			if (!response.ok) throw new Error('Download failed');
-			const blob = await response.blob();
-			if (!blob.type.startsWith('image/')) throw new Error('Invalid image');
-			if (controller.signal.aborted) return;
-			const extension = blob.type.split('/')[1].split('+')[0].replace('jpeg', 'jpg');
-			const filename =
-				item.title.replace(/[\\/:*?"<>|]/g, '-').trim() ||
-				(item.kind === 'kitchen' ? 'Кухня' : item.kind === 'wardrobe' ? 'Шкаф' : 'Стиль');
-			const url = URL.createObjectURL(blob);
-			const link = document.createElement('a');
-			link.href = url;
-			link.download = `${filename}.${extension}`;
-			document.body.appendChild(link);
-			link.click();
-			link.remove();
-			setTimeout(() => URL.revokeObjectURL(url), 60000);
 		} catch {
 			if (!controller.signal.aborted)
 				saveError =

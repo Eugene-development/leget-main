@@ -107,7 +107,11 @@
 	<div class="relative p2-container mx-auto">
 		<div class="grid gap-10 md:gap-14 lg:grid-cols-2 lg:gap-24">
 			<!-- Left: text -->
-			<div class="opacity-0 transition-all duration-700" use:reveal={"animate-fade-up"}>
+			<div
+				class="opacity-0 transition-all duration-1000"
+				use:reveal={"animate-fade-up"}
+				style="animation-duration: calc(var(--ds-motion-duration, 0.8s) * 2)"
+			>
 				<EditableField
 					fieldKey="DesignersForm.label"
 					label="Лейбл"
@@ -140,8 +144,27 @@
 					{/snippet}
 				</EditableField>
 
-				<div class="mt-10 space-y-4">
-					<div class="flex items-center gap-3">
+				<EditableField
+					fieldKey="DesignersForm.description"
+					label="Описание"
+					value={editableText(
+						data?.description,
+						'Расскажите о себе, и мы предложим наиболее подходящие условия сотрудничества.'
+					)}
+					{isEditable}
+					multiline
+					onSave={(v) => saveField('description', v)}
+					class="block"
+				>
+					{#snippet children(displayValue)}
+						<p class="mt-6 max-w-md text-prose text-white/60">
+							<RichText value={displayValue} />
+						</p>
+					{/snippet}
+				</EditableField>
+
+				<ul class="mt-10 space-y-4">
+					<li class="flex items-start gap-3">
 						<div class="flex h-9 w-9 shrink-0 items-center justify-center border border-white/10">
 							<svg
 								class="h-4 w-4 text-accent"
@@ -150,28 +173,23 @@
 								stroke="currentColor"
 								stroke-width="1.5"
 							>
-								<path
-									stroke-linecap="round"
-									stroke-linejoin="round"
-									d="M2.25 6.75c0 8.284 6.716 15 15 15h2.25a2.25 2.25 0 002.25-2.25v-1.372c0-.516-.351-.966-.852-1.091l-4.423-1.106c-.44-.11-.902.055-1.173.417l-.97 1.293c-.282.376-.769.542-1.21.38a12.035 12.035 0 01-7.143-7.143c-.162-.441.004-.928.38-1.21l1.293-.97c.363-.271.527-.734.417-1.173L6.963 3.102a1.125 1.125 0 00-1.091-.852H4.5A2.25 2.25 0 002.25 4.5v2.25z"
-								/>
+								<path stroke-linecap="round" stroke-linejoin="round" d="M4.5 12.75l6 6 9-13.5" />
 							</svg>
 						</div>
-						<EditableField
-							fieldKey="DesignersForm.phone"
-							label="Телефон"
-							value={editableText(data?.phone, '+7 000 000-00-00')}
-							{isEditable}
-							richText={false}
-							onSave={(v) => saveField('phone', v)}
-							class="min-w-0"
-						>
-							{#snippet children(displayValue)}
-								<span class="block text-sm wrap-anywhere text-white/60">{displayValue}</span>
-							{/snippet}
-						</EditableField>
-					</div>
-					<div class="flex items-center gap-3">
+						<span class="block pt-1.5 text-sm leading-relaxed text-white/60">
+							<ContentText
+								bind:data
+								{editContext}
+								{isEditable}
+								componentType="DesignersForm"
+								path={['copy', 'note1']}
+								fallback={'Персональный менеджер свяжется с вами в течение одного рабочего дня'}
+								label="Пункт 1"
+								multiline
+							/>
+						</span>
+					</li>
+					<li class="flex items-start gap-3">
 						<div class="flex h-9 w-9 shrink-0 items-center justify-center border border-white/10">
 							<svg
 								class="h-4 w-4 text-accent"
@@ -180,35 +198,55 @@
 								stroke="currentColor"
 								stroke-width="1.5"
 							>
-								<path
-									stroke-linecap="round"
-									stroke-linejoin="round"
-									d="M21.75 6.75v10.5a2.25 2.25 0 01-2.25 2.25h-15a2.25 2.25 0 01-2.25-2.25V6.75m19.5 0A2.25 2.25 0 0019.5 4.5h-15a2.25 2.25 0 00-2.25 2.25m19.5 0v.243a2.25 2.25 0 01-1.07 1.916l-7.5 4.615a2.25 2.25 0 01-2.36 0L3.32 8.91a2.25 2.25 0 01-1.07-1.916V6.75"
-								/>
+								<path stroke-linecap="round" stroke-linejoin="round" d="M4.5 12.75l6 6 9-13.5" />
 							</svg>
 						</div>
-						<EditableField
-							fieldKey="DesignersForm.email"
-							label="Электронная почта"
-							value={editableText(data?.email, 'info@mysite.com')}
-							{isEditable}
-							richText={false}
-							onSave={(v) => saveField('email', v)}
-							class="min-w-0"
-						>
-							{#snippet children(displayValue)}
-								<span class="block text-sm wrap-anywhere text-white/60">{displayValue}</span>
-							{/snippet}
-						</EditableField>
-					</div>
-				</div>
+						<span class="block pt-1.5 text-sm leading-relaxed text-white/60">
+							<ContentText
+								bind:data
+								{editContext}
+								{isEditable}
+								componentType="DesignersForm"
+								path={['copy', 'note2']}
+								fallback={'Подберём программу сотрудничества для дизайн-студии или частной практики'}
+								label="Пункт 2"
+								multiline
+							/>
+						</span>
+					</li>
+					<li class="flex items-start gap-3">
+						<div class="flex h-9 w-9 shrink-0 items-center justify-center border border-white/10">
+							<svg
+								class="h-4 w-4 text-accent"
+								fill="none"
+								viewBox="0 0 24 24"
+								stroke="currentColor"
+								stroke-width="1.5"
+							>
+								<path stroke-linecap="round" stroke-linejoin="round" d="M4.5 12.75l6 6 9-13.5" />
+							</svg>
+						</div>
+						<span class="block pt-1.5 text-sm leading-relaxed text-white/60">
+							<ContentText
+								bind:data
+								{editContext}
+								{isEditable}
+								componentType="DesignersForm"
+								path={['copy', 'note3']}
+								fallback={'Предоставим образцы материалов, каталоги и 3D-модели для ваших проектов'}
+								label="Пункт 3"
+								multiline
+							/>
+						</span>
+					</li>
+				</ul>
 			</div>
 
 			<!-- Right: form -->
 			<div
-				class="opacity-0 transition-all duration-700"
+				class="opacity-0 transition-all duration-1000"
 				use:reveal={"animate-fade-up"}
-				style="animation-delay: 0.2s"
+				style="animation-duration: calc(var(--ds-motion-duration, 0.8s) * 2); animation-delay: 0.2s"
 			>
 				{#if !formSent}
 					<form use:verifyForm={'promo2-designers'}

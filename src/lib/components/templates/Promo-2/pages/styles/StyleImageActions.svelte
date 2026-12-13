@@ -1,6 +1,9 @@
 <script lang="ts">
 	import { reportPromo2Interest } from '$lib/yandex-direct/site-behavior';
-	import { galleryImageDownloadUrl, publicMediaUrl } from '$lib/utils/public-media';
+	import { writeToClipboard } from '$lib/utils/clipboard';
+	import { publicMediaUrl } from '$lib/utils/public-media';
+	import { downloadImageWithLogo, resolveSiteLogoUrl } from '$lib/utils/watermark-download';
+	import { page } from '$app/state';
 	import Heart from '../../favorites/Heart.svelte';
 	import {
 		favoriteVariant,
@@ -11,54 +14,43 @@
 		type FavoriteVariant
 	} from '../../favorites/storage';
 
-	const SAVED_STYLES_KEY = 'leget:promo2:saved-styles:v1';
-	const SAVED_STYLES_EVENT = 'leget:promo2:saved-styles-changed';
-
 	let {
 		id,
 		title,
 		description,
-		image
+		image,
+		logoUrl = ''
 	}: {
 		id?: string;
 		title: string;
 		description: string;
 		image: string;
+		logoUrl?: string;
 	} = $props();
 
-	const saveKey = $derived(id || image);
 	const favoriteItem = $derived(favoriteVariant('style', { id, title, description, image }));
 
 	let expanded = $state(false);
-	let saved = $state(false);
+	let copied = $state(false);
 	let favorited = $state(false);
 	let downloading = $state(false);
 	let downloadController: AbortController | null = null;
+	let copyTimer: ReturnType<typeof setTimeout> | null = null;
 
-	function readSavedIds(): string[] {
-		if (typeof window === 'undefined') return [];
-		try {
-			const parsed = JSON.parse(window.localStorage.getItem(SAVED_STYLES_KEY) ?? '[]');
-			return Array.isArray(parsed) ? parsed.filter((entry): entry is string => typeof entry === 'string') : [];
-		} catch {
-			return [];
-		}
-	}
-
-	function toggleSaved(event: MouseEvent) {
+	async function copyLink(event: MouseEvent) {
 		event.preventDefault();
 		event.stopPropagation();
-		if (typeof window === 'undefined') return;
-		const ids = readSavedIds();
-		const exists = ids.includes(saveKey);
-		const next = exists ? ids.filter((entry) => entry !== saveKey) : [...ids, saveKey];
-		try {
-			window.localStorage.setItem(SAVED_STYLES_KEY, JSON.stringify(next));
-			saved = !exists;
-			window.dispatchEvent(new Event(SAVED_STYLES_EVENT));
-		} catch {
-			// Игнорируем отказ localStorage в приватном режиме
-		}
+		if (typeof window === 'undefined' || !image) return;
+		const resolved = new URL(publicMediaUrl(image), window.location.origin).href;
+		const ok = await writeToClipboard(resolved);
+		if (!ok) return;
+		reportPromo2Interest(event, 'copy');
+		copied = true;
+		if (copyTimer) clearTimeout(copyTimer);
+		copyTimer = setTimeout(() => {
+			copied = false;
+			copyTimer = null;
+		}, 2000);
 	}
 
 	async function downloadImage(event: MouseEvent) {
@@ -69,24 +61,12 @@
 		downloadController = controller;
 		downloading = true;
 		try {
-			const resolved = new URL(publicMediaUrl(image), window.location.origin).href;
-			const response = await fetch(galleryImageDownloadUrl(resolved, window.location.origin), {
+			await downloadImageWithLogo({
+				imageUrl: image,
+				filename: title || 'Стиль',
+				logoUrl: resolveSiteLogoUrl(page.data, logoUrl),
 				signal: controller.signal
 			});
-			if (!response.ok) throw new Error('Download failed');
-			const blob = await response.blob();
-			if (!blob.type.startsWith('image/')) throw new Error('Invalid image');
-			if (controller.signal.aborted) return;
-			const extension = blob.type.split('/')[1].split('+')[0].replace('jpeg', 'jpg');
-			const filename = title.replace(/[\\/:*?"<>|]/g, '-').trim() || 'Стиль';
-			const blobUrl = URL.createObjectURL(blob);
-			const link = document.createElement('a');
-			link.href = blobUrl;
-			link.download = `${filename}.${extension}`;
-			document.body.appendChild(link);
-			link.click();
-			link.remove();
-			setTimeout(() => URL.revokeObjectURL(blobUrl), 60000);
 		} catch {
 			if (!controller.signal.aborted) {
 				window.open(publicMediaUrl(image), '_blank', 'noopener,noreferrer');
@@ -120,24 +100,9 @@
 		syncFavorites(readFavorites());
 		const unsubscribeFavorites = subscribeFavorites(syncFavorites);
 
-		const syncSaved = () => {
-			saved = readSavedIds().includes(saveKey);
-		};
-		syncSaved();
-		const onStorage = (event: StorageEvent) => {
-			if (event.key === SAVED_STYLES_KEY || event.key === null) syncSaved();
-		};
-		if (typeof window !== 'undefined') {
-			window.addEventListener(SAVED_STYLES_EVENT, syncSaved);
-			window.addEventListener('storage', onStorage);
-		}
-
 		return () => {
 			unsubscribeFavorites();
-			if (typeof window !== 'undefined') {
-				window.removeEventListener(SAVED_STYLES_EVENT, syncSaved);
-				window.removeEventListener('storage', onStorage);
-			}
+			if (copyTimer) clearTimeout(copyTimer);
 			downloadController?.abort();
 		};
 	});
@@ -157,27 +122,32 @@
 		]}
 	>
 		<div class="flex min-w-0 items-center gap-1">
-			<!-- Сохранить -->
+			<!-- Скопировать ссылку -->
 			<button
 				type="button"
-				onclick={toggleSaved}
-				data-goal-ignore="Локальное сохранение стиля без формы"
-				aria-label={saved ? `Убрать из сохранённых: ${title}` : `Сохранить: ${title}`}
-				aria-pressed={saved}
-				title={saved ? 'Сохранено' : 'Сохранить'}
+				onclick={copyLink}
+				data-goal-ignore="Копирование ссылки на изображение стиля без формы"
+				aria-label={copied ? `Ссылка скопирована: ${title}` : `Скопировать ссылку: ${title}`}
+				title={copied ? 'Ссылка скопирована' : 'Скопировать ссылку'}
 				class="flex size-9 shrink-0 cursor-pointer items-center justify-center rounded-full text-primary transition-colors hover:bg-surface-warm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
 			>
 				<svg
 					class="size-[18px]"
 					viewBox="0 0 24 24"
-					fill={saved ? 'currentColor' : 'none'}
+					fill="none"
 					stroke="currentColor"
 					stroke-width="1.75"
 					stroke-linecap="round"
 					stroke-linejoin="round"
 					aria-hidden="true"
 				>
-					<path d="M6 4h12a1 1 0 0 1 1 1v15l-7-4-7 4V5a1 1 0 0 1 1-1Z" />
+					{#if copied}
+						<path d="M20 6 9 17l-5-5" />
+					{:else}
+						<path
+							d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71m2.25 5.82a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"
+						/>
+					{/if}
 				</svg>
 			</button>
 

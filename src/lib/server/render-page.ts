@@ -84,6 +84,8 @@ export interface RenderPageResponse {
 			 * разбор — в `templates/Promo-1/pages/actions/actionCards.ts`.
 			 */
 			actionCards: unknown;
+			/** Логотип сайта (приоритетно из Hero 2.1.1.1 для Promo-2, иначе header/footer) для водяного знака при скачивании. */
+			watermarkLogoUrl?: string | null;
 		};
 		page: {
 			id: string;
@@ -128,13 +130,15 @@ export async function loadRenderPage(event: RequestEvent, slug: string, token?: 
 		const data = await client.request<RenderPageResponse>(RENDER_PAGE_QUERY, { slug });
 
 		event.locals.designSystem = readDesignSystem(data.renderPage.site.header?.data);
-		if (!draftToken && saveSnapshot) await savePublicPage(hostname, slug, data.renderPage);
+		const watermarkLogoUrl = await resolvePageWatermarkLogo(client, data.renderPage, slug, draftToken);
+		const siteWithLogo = watermarkLogoUrl
+			? { ...data.renderPage.site, watermarkLogoUrl }
+			: data.renderPage.site;
+		const pagePayload = { site: siteWithLogo, page: data.renderPage.page };
+		if (!draftToken && saveSnapshot) await savePublicPage(hostname, slug, pagePayload);
 
 		return {
-			pageData: {
-				site: data.renderPage.site,
-				page: data.renderPage.page
-			}
+			pageData: pagePayload
 		};
 	} catch (err) {
 		if (err instanceof ClientError) {
@@ -210,6 +214,58 @@ export async function loadRenderPage(event: RequestEvent, slug: string, token?: 
  * Шаблон без страницы '/404' (и любой сбой при её загрузке) — не повод падать:
  * возвращаем null, +error.svelte покажет нейтральную заглушку.
  */
+const PROMO2_DOWNLOAD_SLUGS = new Set(['/styles', '/kitchens', '/wardrobes', '/favorites']);
+
+function readLogoString(value: unknown): string {
+	return typeof value === 'string' ? value.trim() : '';
+}
+
+function findHeroLogo(componentsData: unknown[]): string {
+	for (const item of componentsData) {
+		const block = item as { type?: string; data?: Record<string, unknown> } | null;
+		if (block?.type === 'Hero') {
+			const url = readLogoString(block.data?.logoUrl);
+			if (url) return url;
+		}
+		if (block?.type === 'StylesGrid') {
+			const url = readLogoString(block.data?._heroLogoUrl);
+			if (url) return url;
+		}
+	}
+	return '';
+}
+
+async function resolvePageWatermarkLogo(
+	client: GraphQLClient,
+	renderPage: RenderPageResponse['renderPage'],
+	slug: string,
+	draftToken: string | null
+): Promise<string | null> {
+	const inlineLogo = findHeroLogo(renderPage.page.componentsData);
+	if (inlineLogo) return inlineLogo;
+
+	if (
+		renderPage.site.templateId === 2 &&
+		slug !== '/' &&
+		!draftToken &&
+		PROMO2_DOWNLOAD_SLUGS.has(renderPage.page.slug)
+	) {
+		try {
+			const home = await client.request<RenderPageResponse>(RENDER_PAGE_QUERY, { slug: '/' });
+			const homeHeroLogo = findHeroLogo(home.renderPage.page.componentsData);
+			if (homeHeroLogo) return homeHeroLogo;
+		} catch {
+			// Если главная недоступна, переходим к логотипу шапки/подвала
+		}
+	}
+
+	const headerLogo = readLogoString(renderPage.site.header?.data?.logoUrl);
+	if (headerLogo) return headerLogo;
+
+	const footerLogo = readLogoString(renderPage.site.footer?.data?.logoUrl);
+	return footerLogo || null;
+}
+
 async function loadNotFoundPage(client: GraphQLClient, slug: string) {
 	// Сам '/404' не существует в шаблоне — второй такой же запрос вернёт ту же
 	// ошибку, поэтому за ним не идём.

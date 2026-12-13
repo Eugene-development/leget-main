@@ -5,6 +5,8 @@
 	// Артикул: 2.4.2.1 — см. docs/architecture/component-articles-map.md
 	import ImageFallback from '$lib/components/ImageFallback.svelte';
 	import StyleImageActions from './StyleImageActions.svelte';
+	import { resolveSiteLogoUrl } from '$lib/utils/watermark-download';
+	import { page } from '$app/state';
 	import { getContext } from 'svelte';
 	import { editStore } from '$lib/stores/edit.svelte';
 	import {
@@ -96,7 +98,7 @@
 			name: 'Прованс',
 			description:
 				'Французский кантри с пастельными тонами, винтажной фурнитурой и домашним теплом',
-			image: 'https://storage.yandexcloud.net/leget-main/templates/promo-2/styles-provence-20261213.webp',
+			image: 'https://storage.yandexcloud.net/leget-main/templates/promo-2/styles-provence-20261213-v2.webp',
 			tags: ['Кантри', 'Винтаж', 'Уют']
 		}
 	];
@@ -105,6 +107,10 @@
 		Array.isArray(data?.styles) && (data.styles as unknown[]).length > 0
 			? (data.styles as typeof defaultStyles)
 			: defaultStyles
+	);
+
+	const heroLogoUrl = $derived(
+		resolveSiteLogoUrl(page.data, typeof data?._heroLogoUrl === 'string' ? data._heroLogoUrl : null)
 	);
 
 	const visibility = getContext<EditableVisibility | null>(EDITABLE_VISIBILITY_CONTEXT);
@@ -236,6 +242,7 @@
 						title={style.name}
 						description={style.description}
 						image={style.image}
+						logoUrl={heroLogoUrl}
 					/>
 				</div>
 

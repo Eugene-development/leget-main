@@ -44,7 +44,7 @@
 	);
 
 	const buttonStyle = $derived(headerButtonStyle(data?.headerButtonColor));
-	const ctaText = $derived(editableText(data?.ctaText, 'Записаться в салон'));
+	const ctaText = $derived(editableText(data?.ctaText, 'Бесплатная консультация'));
 
 	let scrolled = $state(false);
 	let showTopBar = $state(true);
@@ -199,11 +199,12 @@
 					class:ds-header-action={!!buttonStyle}
 					class="showroom-button hidden lg:flex items-center gap-3 rounded-full text-sm font-medium"
 					type="button"
-					data-metrika-goal="layout_header_showroom_open_1"
+					data-metrika-goal="layout_header_consultation_open_1"
 					data-goal-action="open"
+					data-goal-label="Бесплатная консультация"
 					onclick={() => {
 						closeMenu();
-						if (!isEditable) openPromo2Form('showroom');
+						if (!isEditable) openPromo2Form('consultation');
 					}}
 				>
 					<span class="relative z-10"
@@ -322,12 +323,13 @@
 			class:ds-header-action={!!buttonStyle}
 			class="showroom-button flex w-full justify-center items-center gap-3 rounded-full text-sm font-medium"
 			type="button"
-			data-metrika-goal="layout_header_showroom_open_2"
+			data-metrika-goal="layout_header_consultation_open_2"
 			data-goal-action="open"
+			data-goal-label="Бесплатная консультация"
 			onclick={() => {
 				closeMenu();
 				menuButton.focus({ preventScroll: true });
-				if (!isEditable) openPromo2Form('showroom');
+				if (!isEditable) openPromo2Form('consultation');
 			}}
 		>
 			<span class="relative z-10"
@@ -431,40 +433,44 @@
 
 <style>
 	.showroom-button {
+		position: relative;
+		overflow: hidden;
 		min-height: 44px;
 		padding: 5px 5px 5px 18px;
 		letter-spacing: 0.01em;
 	}
 
 	.showroom-button:not(.ds-header-action) {
-		color: #242424;
+		color: #4a4a4a;
 		background: transparent;
 		border: 1px solid #999;
 	}
 
 	.showroom-arrow {
+		position: relative;
+		z-index: 10;
 		width: 32px;
 		height: 32px;
 		padding: 8px;
 		border-radius: 50%;
-		background: #242424;
+		background: #4a4a4a;
 		color: #fff;
 	}
 
 	.showroom-button:focus-visible {
-		outline: 2px solid #242424;
+		outline: 2px solid #4a4a4a;
 		outline-offset: 3px;
 	}
 
 	.showroom-button:not(.ds-header-action):is(:hover, :focus-visible, :active) {
-		background: #242424;
-		border-color: #242424;
+		background: #4a4a4a;
+		border-color: #4a4a4a;
 		color: #fff;
 	}
 
 	.showroom-button:is(:hover, :focus-visible, :active) .showroom-arrow {
 		background: #fff;
-		color: #242424;
+		color: #4a4a4a;
 	}
 
 	@media (prefers-reduced-motion: no-preference) {
@@ -473,8 +479,96 @@
 			transition: background-color 200ms, color 200ms, border-color 200ms, transform 200ms;
 		}
 
+		.showroom-button::after {
+			content: '';
+			position: absolute;
+			inset: -2px;
+			pointer-events: none;
+			z-index: 1;
+			background: linear-gradient(
+				110deg,
+				transparent 22%,
+				rgb(74 74 74 / 0.14) 50%,
+				transparent 78%
+			);
+			transform: translateX(-140%);
+			opacity: 0;
+			animation: showroom-sheen 6s cubic-bezier(0.22, 1, 0.36, 1) 1.5s infinite;
+		}
+
+		.showroom-button.ds-header-action::after {
+			background: linear-gradient(
+				110deg,
+				transparent 22%,
+				rgb(255 255 255 / 0.28) 50%,
+				transparent 78%
+			);
+		}
+
+		.showroom-arrow {
+			animation: showroom-arrow-pulse 6s cubic-bezier(0.22, 1, 0.36, 1) 1.5s infinite;
+		}
+
+		.showroom-arrow path {
+			animation: showroom-arrow-nudge 6s cubic-bezier(0.22, 1, 0.36, 1) 1.5s infinite;
+		}
+
+		.showroom-button:is(:hover, :focus-visible, :active)::after,
+		.showroom-button:is(:hover, :focus-visible, :active) .showroom-arrow,
+		.showroom-button:is(:hover, :focus-visible, :active) .showroom-arrow path {
+			animation: none;
+		}
+
 		.showroom-button:hover .showroom-arrow {
 			transform: rotate(45deg);
+		}
+	}
+
+	@keyframes showroom-sheen {
+		0%,
+		76% {
+			transform: translateX(-140%);
+			opacity: 0;
+		}
+		78% {
+			transform: translateX(-140%);
+			opacity: 1;
+		}
+		94% {
+			transform: translateX(140%);
+			opacity: 1;
+		}
+		96%,
+		100% {
+			transform: translateX(140%);
+			opacity: 0;
+		}
+	}
+
+	@keyframes showroom-arrow-pulse {
+		0%,
+		82%,
+		96%,
+		100% {
+			transform: scale(1);
+		}
+		88% {
+			transform: scale(1.07);
+		}
+	}
+
+	@keyframes showroom-arrow-nudge {
+		0%,
+		82%,
+		97%,
+		100% {
+			transform: translate(0, 0);
+		}
+		88% {
+			transform: translate(2px, -2px);
+		}
+		93% {
+			transform: translate(-0.5px, 0.5px);
 		}
 	}
 

@@ -2242,6 +2242,7 @@
 		"variant": "consultation",
 		"serviceType": null,
 		"locations": [
+			{ "template": "Promo-2", "page": "(layout)", "article": "2.М.1.1" },
 			{ "template": "Promo-2", "page": "/equipment", "article": "2.17.7.1" },
 			{ "template": "Promo-2", "page": "/equipment", "article": "2.17.7.2" },
 			{ "template": "Promo-2", "page": "/equipment", "article": "2.17.7.3" },
@@ -2261,7 +2262,6 @@
 		"variant": "showroom",
 		"serviceType": null,
 		"locations": [
-			{ "template": "Promo-2", "page": "(layout)", "article": "2.М.1.1" },
 			{ "template": "Promo-2", "page": "/facades", "article": "2.5.3.1" },
 			{ "template": "Promo-2", "page": "/furniture", "article": "2.6.4.1" },
 			{ "template": "Promo-2", "page": "/", "article": "2.1.1.1" },
@@ -2409,6 +2409,7 @@
 		"variant": "consultation",
 		"serviceType": null,
 		"locations": [
+			{ "template": "Promo-2", "page": "(layout)", "article": "2.М.1.1" },
 			{ "template": "Promo-2", "page": "/equipment", "article": "2.17.7.1" },
 			{ "template": "Promo-2", "page": "/equipment", "article": "2.17.7.2" },
 			{ "template": "Promo-2", "page": "/equipment", "article": "2.17.7.3" },
@@ -2428,7 +2429,6 @@
 		"variant": "showroom",
 		"serviceType": null,
 		"locations": [
-			{ "template": "Promo-2", "page": "(layout)", "article": "2.М.1.1" },
 			{ "template": "Promo-2", "page": "/facades", "article": "2.5.3.1" },
 			{ "template": "Promo-2", "page": "/furniture", "article": "2.6.4.1" },
 			{ "template": "Promo-2", "page": "/", "article": "2.1.1.1" },
@@ -2576,6 +2576,7 @@
 		"variant": "consultation",
 		"serviceType": null,
 		"locations": [
+			{ "template": "Promo-2", "page": "(layout)", "article": "2.М.1.1" },
 			{ "template": "Promo-2", "page": "/equipment", "article": "2.17.7.1" },
 			{ "template": "Promo-2", "page": "/equipment", "article": "2.17.7.2" },
 			{ "template": "Promo-2", "page": "/equipment", "article": "2.17.7.3" },
@@ -2595,7 +2596,6 @@
 		"variant": "showroom",
 		"serviceType": null,
 		"locations": [
-			{ "template": "Promo-2", "page": "(layout)", "article": "2.М.1.1" },
 			{ "template": "Promo-2", "page": "/facades", "article": "2.5.3.1" },
 			{ "template": "Promo-2", "page": "/furniture", "article": "2.6.4.1" },
 			{ "template": "Promo-2", "page": "/", "article": "2.1.1.1" },
@@ -2752,9 +2752,9 @@
 		"locations": [{ "template": "Promo-2", "page": "(layout)", "article": "2.Ф.1.1" }]
 	},
 	{
-		"id": "layout_header_showroom_open_1",
+		"id": "layout_header_consultation_open_1",
 		"action": "open",
-		"label": "Открыть форму",
+		"label": "Бесплатная консультация",
 		"templates": ["Promo-2"],
 		"source": "templates/Promo-2/layout/Header.svelte",
 		"route": null,
@@ -2762,9 +2762,9 @@
 		"locations": [{ "template": "Promo-2", "page": "(layout)", "article": "2.М.1.1" }]
 	},
 	{
-		"id": "layout_header_showroom_open_2",
+		"id": "layout_header_consultation_open_2",
 		"action": "open",
-		"label": "Открыть форму",
+		"label": "Бесплатная консультация",
 		"templates": ["Promo-2"],
 		"source": "templates/Promo-2/layout/Header.svelte",
 		"route": null,

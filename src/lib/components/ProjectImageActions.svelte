@@ -1,5 +1,7 @@
 <script lang="ts">
+	import { page } from '$app/state';
 	import { publicMediaUrl } from '$lib/utils/public-media';
+	import { downloadImageWithLogo, resolveSiteLogoUrl } from '$lib/utils/watermark-download';
 	import FavoriteProjectButton from './FavoriteProjectButton.svelte';
 
 	let {
@@ -30,19 +32,11 @@
 		error = '';
 		downloading = true;
 		try {
-			const response = await fetch(publicMediaUrl(imageUrl));
-			if (!response.ok) throw new Error('Image request failed');
-			const blob = await response.blob();
-			const objectUrl = URL.createObjectURL(blob);
-			const link = document.createElement('a');
-			const extension =
-				blob.type === 'image/png' ? 'png' : blob.type === 'image/webp' ? 'webp' : 'jpg';
-			link.href = objectUrl;
-			link.download = `project-${projectId}.${extension}`;
-			document.body.appendChild(link);
-			link.click();
-			link.remove();
-			setTimeout(() => URL.revokeObjectURL(objectUrl), 1000);
+			await downloadImageWithLogo({
+				imageUrl,
+				filename: `project-${projectId}`,
+				logoUrl: resolveSiteLogoUrl(page.data)
+			});
 		} catch {
 			error = 'Не удалось скачать изображение. Попробуйте ещё раз.';
 		} finally {
