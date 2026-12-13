@@ -7,6 +7,7 @@
 	import RichText from '$lib/components/RichText.svelte';
 	import EditableField from '$lib/components/EditableField.svelte';
 	import { saveComponentData, type EditContext } from '$lib/utils/page-edit';
+	import { defaultItems } from '../items';
 
 	let {
 		data = $bindable(),
@@ -25,28 +26,7 @@
 		data = updated;
 	}
 
-	const items = $derived(
-		data.items || [
-			{
-				title: 'Точный расчёт',
-				desc: 'Замер с точностью до миллиметра для идеальной подгонки',
-				icon: 'calc',
-				color: 'amber'
-			},
-			{
-				title: 'Профессиональный монтаж',
-				desc: 'Установка с герметизацией стыков и вырезами под технику',
-				icon: 'tools',
-				color: 'sky'
-			},
-			{
-				title: 'Гарантия 2-10 лет',
-				desc: 'Гарантия на материал и работы по установке вашего изделия',
-				icon: 'shield',
-				color: 'emerald'
-			}
-		]
-	);
+	const items = $derived(data.items || defaultItems);
 
 	const colorClasses: Record<string, string> = {
 		amber: 'bg-cat-1-100 text-cat-1-600 group-hover:bg-cat-1-500 p1-hover-on-dark',

@@ -67,13 +67,13 @@
 </script>
 
 <section
-	class="relative -mt-12 bg-surface-warm pt-28 pb-section-sm lg:-mt-20 lg:pt-40 lg:pb-section"
+	class="relative -mt-8 bg-surface-warm pt-20 pb-14 sm:-mt-12 sm:pt-28 sm:pb-20 lg:-mt-20 lg:pt-40 lg:pb-section"
 	bind:this={sectionEl}
 >
 	<div class="p2-container mx-auto">
 		<!-- Header -->
 		<div
-			class="mb-16 text-center opacity-0 transition-all duration-700"
+			class="mb-10 text-center opacity-0 transition-all duration-700 md:mb-16"
 			use:reveal={"animate-fade-up"}
 		>
 			<EditableField
@@ -144,16 +144,16 @@
 		</div>
 
 		<!-- Steps -->
-		<div class="grid gap-8 md:grid-cols-3">
+		<div class="grid gap-5 md:grid-cols-3 md:gap-8">
 			{#each steps as step, i}
 				<div
-					class="group relative flex flex-col gap-6 border border-border-light bg-white p-8 opacity-0 shadow-card transition-all duration-500 hover:-translate-y-1 hover:shadow-elevated lg:p-10"
+					class="group relative flex flex-col gap-4 border border-border-light bg-white p-5 opacity-0 shadow-card transition-all duration-500 hover:-translate-y-1 hover:shadow-elevated sm:p-6 md:gap-6 md:p-8 lg:p-10"
 					use:reveal={"animate-fade-up"}
 					style="animation-delay: {0.15 + i * 0.15}s"
 				>
 					<!-- Step number -->
 					<span
-						class="text-6xl font-light text-border-medium lg:text-7xl"
+						class="text-4xl font-light text-border-medium sm:text-5xl lg:text-7xl"
 						style="font-family: var(--font-heading);"
 					>
 						<ContentText

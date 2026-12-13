@@ -1,4 +1,5 @@
 <script lang="ts">
+	import LessonAnimation from '../animations/LessonAnimation.svelte';
 	import Icon from '../StudyIcon.svelte';
 	import RichTextEditor from '$lib/components/RichTextEditor.svelte';
 	import MediaUpload from './MediaUpload.svelte';
@@ -132,6 +133,16 @@
 								onchange={(value) => (lesson.video_id = value)}
 								{disabled}
 							/>
+							{#if lesson.title}
+								<details>
+									<summary>Предпросмотр анимации урока</summary>
+									<p>
+										Для новых уроков каждый раздел становится кадром. Начните раздел с главной
+										мысли. В конце появится практическое задание.
+									</p>
+									<LessonAnimation {lesson} courseSlug={item.slug} />
+								</details>
+							{/if}
 							{#each lesson.sections as section, j (section)}<div class="editor-section-block">
 									<label
 										>Заголовок раздела<input bind:value={section.title} maxlength="255" /></label

@@ -30,7 +30,7 @@
 	});
 </script>
 
-<section class="relative overflow-hidden bg-surface-warm pt-20 pb-16 lg:pt-28 lg:pb-20">
+<section class="relative overflow-hidden bg-surface-warm pt-12 pb-10 sm:pt-20 sm:pb-16 lg:pt-28 lg:pb-20">
 	<!-- Subtle geometric accents -->
 	<div
 		class="absolute top-0 right-0 h-80 w-80 translate-x-1/3 -translate-y-1/3 border border-border-light opacity-40"
@@ -50,7 +50,7 @@
 					<span
 						class="inline-flex items-center gap-2 text-[11px] tracking-[0.3em] text-secondary uppercase"
 					>
-						<span class="h-px w-6 bg-secondary"></span>
+						<span class="h-px w-6 shrink-0 bg-secondary"></span>
 						<RichText value={displayValue} />
 					</span>
 				{/snippet}

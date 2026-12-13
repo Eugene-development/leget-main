@@ -53,14 +53,14 @@
 </script>
 
 <section
-	class="relative mt-12 bg-surface-warm pt-28 pb-section-sm lg:mt-20 lg:pt-40 lg:pb-section"
+	class="relative mt-8 bg-surface-warm pt-12 pb-12 sm:pt-16 sm:pb-16 lg:mt-20 lg:pt-40 lg:pb-section"
 	bind:this={sectionEl}
 >
 	<div class="p2-container mx-auto">
-		<div class="grid items-center gap-12 lg:grid-cols-2 lg:gap-20">
+		<div class="grid items-center gap-8 sm:gap-12 lg:grid-cols-2 lg:gap-20">
 			<!-- Image -->
-			<div class="relative opacity-0" use:reveal={"animate-fade-up"} style="animation-delay: 0.2s">
-				<div class="relative z-40 overflow-hidden">
+			<div class="relative isolate opacity-0" use:reveal={"animate-fade-up"} style="animation-delay: 0.2s">
+				<div class="relative z-10 overflow-hidden">
 					<ImageFallback
 						imagePath={['image']}
 						loading="lazy"
@@ -68,17 +68,17 @@
 							data?.image ?? 'https://storage.yandexcloud.net/leget-main/templates/promo-2/legacy/zovtop/logo/logo-2-sdgjkbnrklbmnk.jpg'
 						)}
 						alt={String(data?.imageAlt ?? '')}
-						class="h-[400px] w-full object-cover lg:h-[500px]"
+						class="aspect-[4/3] w-full object-cover sm:aspect-auto sm:h-[360px] lg:h-[500px]"
 					/>
 				</div>
 				<!-- Floating Accent -->
 				<div
-					class="absolute -right-4 -bottom-4 h-24 w-24 border border-accent/30 lg:-right-6 lg:-bottom-6 lg:h-32 lg:w-32"
+					class="absolute -right-2 -bottom-2 h-20 w-20 border border-accent/30 sm:-right-4 sm:-bottom-4 sm:h-24 sm:w-24 lg:-right-6 lg:-bottom-6 lg:h-32 lg:w-32"
 				></div>
 			</div>
 
 			<!-- Content -->
-			<div class="opacity-0" use:reveal={"animate-fade-up"} style="animation-delay: 0.4s">
+			<div class="min-w-0 opacity-0" use:reveal={"animate-fade-up"} style="animation-delay: 0.4s">
 				<EditableField
 					fieldKey="HomeDetails.label"
 					label="Лейбл"
@@ -139,17 +139,19 @@
 							>
 								<path stroke-linecap="round" stroke-linejoin="round" d="M4.5 12.75l6 6 9-13.5" />
 							</svg>
-							<ContentText
-								bind:data
-								{editContext}
-								{isEditable}
-								componentType="HomeDetails"
-								path={['items', items.indexOf(item)]}
-								fallback={item}
-								label="Текст"
-								defaults={{ items }}
-								multiline
-							/>
+							<span class="min-w-0 wrap-break-word">
+								<ContentText
+									bind:data
+									{editContext}
+									{isEditable}
+									componentType="HomeDetails"
+									path={['items', items.indexOf(item)]}
+									fallback={item}
+									label="Текст"
+									defaults={{ items }}
+									multiline
+								/>
+							</span>
 						</li>
 					{/each}
 				</ul>

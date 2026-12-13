@@ -4,6 +4,7 @@
 	background: var(--equipment-surface);
 	color: var(--p1-title);
 	padding-block: var(--ds-spacing-section-2xs);
+	overflow-x: clip;
 }
 
 .equipment-v2[data-p1-theme='light']:is(.equipment-hero, .equipment-warm, .equipment-cta) {
@@ -130,7 +131,7 @@
 	padding: 0.85rem 0.5rem;
 	background: var(--equipment-surface);
 	font-family: var(--ds-font-heading);
-	font-size: clamp(var(--ds-font-prose-size), 2.7vw, var(--text-4xl));
+	font-size: clamp(0.9375rem, 2.7vw, var(--text-4xl));
 	text-align: center;
 	overflow-wrap: anywhere;
 }
@@ -160,7 +161,7 @@
 }
 
 .equipment-materials {
-	grid-template-columns: repeat(auto-fit, minmax(min(100%, 13rem), 1fr));
+	grid-template-columns: 1fr;
 }
 
 .equipment-materials > li {
@@ -464,6 +465,22 @@ button.equipment-cta-button:hover svg {
 	outline-offset: 4px;
 }
 
+@media (width < 40rem) {
+	.equipment-title {
+		font-size: clamp(1.75rem, 1.35rem + 2.5vw, 2.5rem);
+	}
+
+	.equipment-hero-copy .equipment-title {
+		font-size: clamp(2rem, 1.45rem + 3.5vw, 2.75rem);
+	}
+}
+
+@media (width >= 36rem) {
+	.equipment-materials {
+		grid-template-columns: repeat(2, minmax(0, 1fr));
+	}
+}
+
 @media (width >= 40rem) {
 	.equipment-brands {
 		grid-template-columns: repeat(3, minmax(0, 1fr));
@@ -475,6 +492,9 @@ button.equipment-cta-button:hover svg {
 }
 
 @media (width >= 64rem) {
+	.equipment-materials {
+		grid-template-columns: repeat(4, minmax(0, 1fr));
+	}
 	.equipment-v2 {
 		padding-block: var(--ds-spacing-section-xs);
 	}

@@ -43,7 +43,7 @@
 </script>
 
 <section
-	class="relative overflow-hidden bg-primary py-section-sm lg:py-section"
+	class="relative overflow-hidden bg-primary py-14 sm:py-20 lg:py-section"
 	bind:this={sectionEl}
 >
 	<!-- Decorative Elements -->
@@ -54,7 +54,7 @@
 		class="absolute top-0 right-0 left-0 h-px bg-linear-to-r from-transparent via-accent/50 to-transparent"
 	></div>
 
-	<div class="relative mx-auto max-w-3xl px-6 text-center xl:px-1">
+	<div class="relative mx-auto max-w-3xl px-4 text-center sm:px-6 xl:px-1">
 		<div class="opacity-0 transition-all duration-700" use:reveal={"animate-fade-up"}>
 			<EditableField
 				fieldKey="ActionsCTA.eyebrow"
@@ -80,7 +80,7 @@
 			>
 				{#snippet children(displayValue)}
 					<h2
-						class="mt-4 text-section-title text-on-primary"
+						class="text-section-title text-on-primary"
 						style="font-family: var(--font-heading);"
 					>
 						<RichText value={displayValue} />
@@ -101,23 +101,24 @@
 				class="mt-6 block"
 			>
 				{#snippet children(displayValue)}
-					<p class="mx-auto mt-6 max-w-lg text-prose text-on-primary">
+					<p class="mx-auto max-w-lg text-prose text-on-primary">
 						<RichText value={displayValue} />
 					</p>
 				{/snippet}
 			</EditableField>
 
-			<div class="mt-10 flex flex-wrap items-center justify-center gap-4">
+			<div class="mt-8 flex flex-col items-stretch justify-center gap-3 sm:mt-10 sm:flex-row sm:flex-wrap sm:items-center sm:gap-4">
 				<EditableField
 					fieldKey="ActionsCTA.ctaText"
 					label="Текст кнопки"
 					value={editableText(data?.ctaText, 'Записаться на консультацию')}
 					{isEditable}
 					onSave={(v) => saveField('ctaText', v)}
+					class="w-full sm:w-auto"
 				>
 					{#snippet children(displayValue)}
 						<button
-							class="group inline-flex cursor-pointer items-center gap-3 rounded-sm border border-primary-accent bg-primary-accent px-8 py-4 text-xs tracking-[0.15em] text-on-primary-accent uppercase transition-all duration-500 hover:border-primary-accent-hover hover:bg-primary-accent-hover focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-primary-accent"
+							class="group inline-flex w-full cursor-pointer items-center justify-center gap-3 rounded-sm border border-primary-accent bg-primary-accent px-5 py-4 text-center text-xs tracking-[0.15em] text-on-primary-accent uppercase transition-all duration-500 hover:border-primary-accent-hover hover:bg-primary-accent-hover focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-primary-accent sm:w-auto sm:px-8"
 							type="button"
 							data-metrika-goal="pages_actions_actionscta_open"
 							data-goal-action="open"
@@ -127,7 +128,7 @@
 						>
 							<RichText value={displayValue} />
 							<svg
-								class="h-4 w-4 transition-transform duration-300 group-hover:translate-x-1"
+								class="h-4 w-4 shrink-0 transition-transform duration-300 group-hover:translate-x-1"
 								fill="none"
 								viewBox="0 0 24 24"
 								stroke="currentColor"
@@ -150,15 +151,16 @@
 					value={String(data?.phone ?? '')}
 					{isEditable}
 					onSave={(v) => saveField('phone', v)}
+					class="w-full sm:w-auto"
 				>
 					{#snippet children(displayValue)}
 						{#if displayValue}
 							<a
 								href="tel:{displayValue}"
-								class="inline-flex items-center gap-2 rounded-sm border border-white/20 px-8 py-4 text-xs tracking-[0.15em] text-on-primary uppercase transition-all duration-500 hover:border-white/50 md:hidden"
+								class="inline-flex w-full items-center justify-center gap-2 rounded-sm border border-white/20 px-5 py-4 text-center text-xs tracking-[0.15em] text-on-primary uppercase transition-all duration-500 hover:border-white/50 sm:w-auto sm:px-8 md:hidden"
 							>
 								<svg
-									class="h-4 w-4"
+									class="h-4 w-4 shrink-0"
 									fill="none"
 									viewBox="0 0 24 24"
 									stroke="currentColor"

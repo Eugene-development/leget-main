@@ -50,20 +50,20 @@
 		</div>
 
 		<!-- Contacts -->
-		<div class="flex shrink-0 flex-wrap items-center gap-x-5 gap-y-2">
+		<div class="flex min-w-0 max-w-full flex-wrap items-center gap-x-5 gap-y-2">
 			{#if phone}
 				<a
 					href={sitePhoneHref(phone)}
-					class="flex items-center gap-1.5 {largeContacts
+					class="flex min-w-0 items-center gap-1.5 {largeContacts
 						? 'text-base'
 						: largeText
 							? 'text-sm'
-							: 'text-xs'} tracking-wide transition-colors duration-300 {dark
+							: 'text-xs'} tracking-wide wrap-anywhere transition-colors duration-300 {dark
 						? 'text-inverse/70 hover:text-accent-light'
 						: 'text-primary hover:text-primary-light'}"
 				>
 					<svg
-						class="h-3.5 w-3.5"
+						class="h-3.5 w-3.5 shrink-0"
 						fill="none"
 						viewBox="0 0 24 24"
 						stroke="currentColor"
@@ -82,16 +82,16 @@
 			{#if email}
 				<a
 					href="mailto:{email}"
-					class="flex items-center gap-1.5 {largeContacts
+					class="flex min-w-0 items-center gap-1.5 {largeContacts
 						? 'text-base'
 						: largeText
 							? 'text-sm'
-							: 'text-xs'} tracking-wide transition-colors duration-300 {dark
+							: 'text-xs'} tracking-wide wrap-anywhere transition-colors duration-300 {dark
 						? 'text-inverse/70 hover:text-accent-light'
 						: 'text-primary hover:text-primary-light'}"
 				>
 					<svg
-						class="h-3.5 w-3.5"
+						class="h-3.5 w-3.5 shrink-0"
 						fill="none"
 						viewBox="0 0 24 24"
 						stroke="currentColor"

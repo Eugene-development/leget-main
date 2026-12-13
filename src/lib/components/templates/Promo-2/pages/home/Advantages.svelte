@@ -110,7 +110,7 @@
 	});
 </script>
 
-<section class="relative overflow-hidden py-section-sm lg:py-section" bind:this={sectionEl}>
+<section class="relative overflow-hidden py-12 sm:py-16 lg:py-section" bind:this={sectionEl}>
 	<!-- Subtle Background Pattern -->
 	<div
 		class="absolute inset-0 opacity-[0.03]"
@@ -118,9 +118,9 @@
 	></div>
 
 	<div class="relative p2-container mx-auto">
-		<div class="grid gap-16 lg:grid-cols-2 lg:gap-20">
+		<div class="grid gap-10 lg:grid-cols-2 lg:gap-20">
 			<!-- Left: Header + Stats -->
-			<div class="opacity-0 transition-all duration-700" use:reveal={"animate-fade-up"}>
+			<div class="min-w-0 opacity-0 transition-all duration-700" use:reveal={"animate-fade-up"}>
 				<EditableField
 					fieldKey="HomeAdvantages.label"
 					label="Лейбл"
@@ -170,10 +170,10 @@
 				</EditableField>
 
 				<!-- Stats -->
-				<div class="mt-12 grid grid-cols-2 gap-8">
+				<div class="mt-8 grid grid-cols-2 gap-x-4 gap-y-6 sm:mt-12 sm:gap-8">
 					{#each stats as stat, i}
 						<div
-							class="opacity-0"
+							class="min-w-0 opacity-0"
 							use:reveal={"animate-fade-up"}
 							style="animation-delay: {0.3 + i * 0.1}s"
 						>
@@ -186,7 +186,7 @@
 							>
 								{#snippet children(displayValue)}
 									<div
-										class="text-3xl font-light text-secondary lg:text-4xl"
+										class="text-2xl font-light text-secondary sm:text-3xl lg:text-4xl"
 										style="font-family: var(--font-heading);"
 									>
 										<RichText value={displayValue} />
@@ -201,7 +201,7 @@
 								onSave={(v) => saveStat(i, 'label', v)}
 							>
 								{#snippet children(displayValue)}
-									<div class="mt-1 text-sm text-muted"><RichText value={displayValue} /></div>
+									<div class="mt-1 text-sm wrap-break-word text-muted"><RichText value={displayValue} /></div>
 								{/snippet}
 							</EditableField>
 						</div>
@@ -210,10 +210,10 @@
 			</div>
 
 			<!-- Right: Advantages List -->
-			<div class="flex flex-col gap-0">
+			<div class="flex min-w-0 flex-col gap-0">
 				{#each advantages as adv, i}
 					<div
-						class="group flex gap-6 rounded-sm border-b border-border-light py-8 opacity-0 transition-colors duration-300 first:border-t hover:bg-surface-warm/50 lg:px-6 xl:px-1"
+						class="group flex gap-4 rounded-sm border-b border-border-light py-5 opacity-0 transition-colors duration-300 first:border-t hover:bg-surface-warm/50 sm:gap-6 sm:py-8 lg:px-6 xl:px-1"
 						use:reveal={"animate-slide-right"}
 						style="animation-delay: {0.2 + i * 0.15}s"
 					>
@@ -231,7 +231,7 @@
 								>
 							{/snippet}
 						</EditableField>
-						<div>
+						<div class="min-w-0 flex-1">
 							<EditableField
 								fieldKey={`HomeAdvantages.advantages.${i}.title`}
 								label={`Преимущество ${i + 1}: заголовок`}
@@ -241,7 +241,7 @@
 							>
 								{#snippet children(displayValue)}
 									<h3
-										class="text-card-title text-primary transition-colors duration-300 group-hover:text-secondary"
+										class="text-card-title wrap-break-word text-primary transition-colors duration-300 group-hover:text-secondary"
 									>
 										<RichText value={displayValue} />
 									</h3>
@@ -256,7 +256,7 @@
 								onSave={(v) => saveAdvantage(i, 'description', v)}
 							>
 								{#snippet children(displayValue)}
-									<p class="mt-2 text-prose text-secondary">
+									<p class="mt-2 text-prose wrap-break-word text-secondary">
 										<RichText value={displayValue} />
 									</p>
 								{/snippet}

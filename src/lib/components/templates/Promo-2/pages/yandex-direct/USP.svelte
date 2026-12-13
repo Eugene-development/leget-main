@@ -72,7 +72,7 @@
 	});
 </script>
 
-<section class="relative overflow-hidden py-section-sm lg:py-section" bind:this={sectionEl}>
+<section class="relative overflow-hidden py-14 md:py-section-sm lg:py-section" bind:this={sectionEl}>
 	<!-- Subtle pattern -->
 	<div
 		class="absolute inset-0 opacity-[0.03]"
@@ -81,7 +81,7 @@
 
 	<div class="relative p2-container mx-auto">
 		<!-- Header -->
-		<div class="mb-16 opacity-0 transition-all duration-700" use:reveal={"animate-fade-up"}>
+		<div class="mb-10 opacity-0 transition-all duration-700 md:mb-16" use:reveal={"animate-fade-up"}>
 			<EditableField
 				fieldKey="USP.label"
 				label="Лейбл"
@@ -138,7 +138,7 @@
 		<div class="flex flex-col gap-0">
 			{#each items as item, i}
 				<div
-					class="group flex gap-6 rounded-sm border-b border-border-light py-8 opacity-0 transition-colors duration-300 first:border-t hover:bg-surface-warm/50 lg:px-6 xl:px-1"
+					class="group flex gap-4 rounded-sm border-b border-border-light py-6 opacity-0 transition-colors duration-300 first:border-t hover:bg-surface-warm/50 sm:gap-6 sm:py-8 lg:px-6 xl:px-1"
 					use:reveal={"animate-slide-right"}
 					style="animation-delay: {0.1 + i * 0.12}s"
 				>
@@ -155,7 +155,7 @@
 							richText={false}
 						/></span
 					>
-					<div>
+					<div class="min-w-0 flex-1">
 						<h3
 							class="text-card-title text-primary transition-colors duration-300 group-hover:text-secondary"
 						>

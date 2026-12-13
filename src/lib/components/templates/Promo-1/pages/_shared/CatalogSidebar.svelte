@@ -1,4 +1,5 @@
 <script lang="ts">
+	import CatalogBrandLogo from './CatalogBrandLogo.svelte';
 	import { notifyError } from '$lib/utils/notify-error';
 	import { editableText } from '$lib/utils/editable-text';
 	import { withPromoMotion } from '$lib/motion/transition';
@@ -34,6 +35,7 @@
 		name?: string;
 		is_enabled?: boolean;
 		brands?: SidebarItem[];
+		logo?: string | null;
 		[key: string]: unknown;
 	}
 
@@ -442,8 +444,11 @@
 									aria-current={isActive && brand.slug === data?.activeBrandSlug
 										? 'page'
 										: undefined}
-									onclick={() => (isSheetOpen = false)}>{labelOf(brand)}</a
+									onclick={() => (isSheetOpen = false)}
 								>
+									<CatalogBrandLogo src={brand.logo} size="menu" />
+									<span class="min-w-0 wrap-anywhere">{labelOf(brand)}</span>
+								</a>
 							{:else}
 								<p class="ms-empty">Бренды скоро появятся</p>
 							{/each}
@@ -639,7 +644,9 @@
 		}
 	}
 	.ms-brand-link {
-		display: block;
+		display: flex;
+		align-items: center;
+		gap: 0.5rem;
 		padding: 0.65rem 0.75rem;
 		border-radius: var(--ds-radius-lg);
 		font-size: var(--text-sm);

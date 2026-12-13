@@ -8,6 +8,7 @@
 		"build": "npm run check:forms && npm run check:goals && npm run check:contrast && vite build",
 		"preview": "vite preview",
 		"prepare": "svelte-kit sync || echo ''",
+		"check:lesson-animations": "node --experimental-strip-types scripts/check-lesson-animations.mjs",
 		"check": "svelte-check --tsconfig ./tsconfig.json",
 		"check:watch": "svelte-check --tsconfig ./tsconfig.json --watch",
 		"check:typography": "node ../../scripts/check-heading-typography.mjs",

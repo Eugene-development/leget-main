@@ -54,7 +54,7 @@
 			const extension = blob.type.split('/')[1].split('+')[0].replace('jpeg', 'jpg');
 			const filename =
 				item.title.replace(/[\\/:*?"<>|]/g, '-').trim() ||
-				(item.kind === 'kitchen' ? 'Кухня' : 'Шкаф');
+				(item.kind === 'kitchen' ? 'Кухня' : item.kind === 'wardrobe' ? 'Шкаф' : 'Стиль');
 			const url = URL.createObjectURL(blob);
 			const link = document.createElement('a');
 			link.href = url;
@@ -83,11 +83,11 @@
 		if (event.target === photoDialog) closePhoto();
 	}}
 	data-goal-ignore="Закрытие просмотра фото по фону без формы"
-	aria-label={`Фото ${item.kind === 'kitchen' ? 'кухни' : 'шкафа'}: ${item.title}`}
-	class="fixed inset-0 m-auto max-h-[95dvh] w-[calc(100%-2rem)] max-w-6xl overflow-y-auto rounded-2xl border-0 bg-surface-warm p-0 text-primary shadow-elevated backdrop:bg-primary/80"
+	aria-label={`Фото ${item.kind === 'kitchen' ? 'кухни' : item.kind === 'wardrobe' ? 'шкафа' : 'стиля'}: ${item.title}`}
+	class="fixed inset-0 m-auto max-h-[95dvh] w-[calc(100%-1.5rem)] max-w-6xl overflow-y-auto overscroll-contain rounded-2xl border-0 bg-surface-warm p-0 text-primary shadow-elevated backdrop:bg-primary/80 sm:w-[calc(100%-2rem)]"
 >
 	<div
-		class="relative flex items-center justify-between gap-4 border-b border-border-light px-4 py-3 sm:px-6"
+		class="sticky top-0 z-10 flex items-center justify-between gap-4 border-b border-border-light bg-surface-warm px-4 py-3 sm:px-6"
 	>
 		<h3 class="min-w-0 text-card-title wrap-anywhere" style="font-family: var(--font-heading);">
 			{item.title}
@@ -127,7 +127,7 @@
 				>
 			</p>
 		{/if}
-		<FavoriteButton {item} />
+		<FavoriteButton {item} inlineError />
 		<CopyPhotoLink url={image} />
 		<button
 			type="button"

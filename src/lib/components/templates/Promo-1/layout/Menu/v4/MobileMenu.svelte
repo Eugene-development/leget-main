@@ -1,34 +1,22 @@
 <script lang="ts">
-	// Мобильная половина версии 1.М.1.4 — см. ./Menu.svelte и ../Mobile.svelte
+	// Общая мобильная навигация 1.М.1.4 и 1.М.1.5 — см. ./Menu.svelte и ../Mobile.svelte
 	import { page } from '$app/stores';
 	import { uiStore } from '$lib/stores/ui.svelte';
 	import { cityStore } from '$lib/stores/city.svelte';
-	import { iconPath } from '../icons';
+
+	import AtelierDirectory from '../v5/Directory.svelte';
+	import Directory from './Directory.svelte';
 	import type { CatalogItem } from '../../catalogItems';
 	import type { ServiceItem } from '../../serviceItems';
-	import type { BannerLink } from '../../bannerLinks';
+	import { b2bLink, type BannerLink } from '../../bannerLinks';
 	import { createClientAccount } from '$lib/stores/client-account.svelte';
 	import { sitePhoneHref } from '$lib/utils/site-phone';
 	import '../../../theme.css';
 
-	// Вариант 4 мобильного меню — полка каталога, как и на десктопе.
-	//
-	// Решение варианта в том, что каталог не прячется в колонку, а лежит
-	// решёткой на виду, — поэтому гармошки здесь нет: разделы раскрыты сразу,
-	// рубрики идут в две колонки, услуги — строками. Иконка рубрики несущая,
-	// а не декоративная: в решётке она работает якорем ячейки.
-	//
-	// Решётка играет линией зазор `gap-px`: контейнер залит цветом разделителя,
-	// ячейки — подложкой оверлея. Приём тот же, что у десктопной половины, и
-	// описан в theme.css как осознанное исключение из «линия — это граница»:
-	// на одну и на две колонки он работает одинаково и не оставляет лишних
-	// кромок по краю полки.
-	// Телефон, почта, «Контакты» и вход приходят в лист с 25.08.2026: строка
-	// шапки переехала из баннера в хэдер, и в ней остались только значки, чей
-	// смысл читается без подписи. Здесь блоки стоят общими (`p1-*`, роли темы
-	// приютившего `<nav>`) — под идиому этой версии они ещё не подогнаны:
-	// эталоном разобран `1.М.1.1`, остальные три идут за ним.
 	let {
+		data = {},
+		atelier = false,
+		informationLinks = [],
 		links = [],
 		visibleCatalogItems = [],
 		visibleServiceItems = [],
@@ -42,6 +30,9 @@
 		onToggleRubric,
 		onToggleService
 	}: {
+		data?: Record<string, unknown>;
+		atelier?: boolean;
+		informationLinks?: BannerLink[];
 		links: { href: string; label: string }[];
 		visibleCatalogItems: CatalogItem[];
 		visibleServiceItems: ServiceItem[];
@@ -56,189 +47,30 @@
 		onToggleService: (href: string, currentEnabled: boolean, e: Event) => void;
 	} = $props();
 
-	type ToggleHandler = (href: string, currentEnabled: boolean, e: Event) => void;
-
+	const extraLinks = $derived(
+		[{ href: '/university', label: 'Универ' }, b2bLink].filter(
+			(extra) => !links.some((link) => link.href === extra.href)
+		)
+	);
+	const Listing = $derived(atelier ? AtelierDirectory : Directory);
+	const information = $derived(
+		informationLinks.filter(
+			(info) =>
+				info.href !== contactsLink?.href &&
+				![...links, ...extraLinks].some((link) => link.href === info.href)
+		)
+	);
 	const account = createClientAccount();
 	const phoneHref = $derived(sitePhoneHref(sitePhone));
 
 	const isLinkActive = (href: string) => $page.url.pathname === href;
 </script>
 
-{#snippet icon(name: string, size = 'h-6 w-6')}
-	<svg
-		class="{size} shrink-0 [stroke-width:var(--ds-icon-stroke)]"
-		fill="none"
-		viewBox="0 0 24 24"
-		stroke="currentColor"
-		aria-hidden="true"
-	>
-		<path stroke-linecap="round" stroke-linejoin="round" d={iconPath(name)} />
-	</svg>
-{/snippet}
-
-{#snippet visibilityToggle(
-	href: string,
-	isEnabled: boolean,
-	onToggle: ToggleHandler,
-	unitLabel: string
-)}
-	<button
-		type="button"
-		onclick={(e) => onToggle(href, isEnabled, e)}
-		class="relative inline-flex h-5 w-9 shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors focus-visible:ring-2 focus-visible:ring-[var(--p1-accent)] focus-visible:ring-offset-2 focus-visible:outline-none {isEnabled
-			? 'p1-accent-bg'
-			: 'bg-[var(--p1-line)]'}"
-		title={isEnabled ? `Скрыть: ${unitLabel}` : `Показать: ${unitLabel}`}
-	>
-		<span
-			class="p1-surface pointer-events-none relative inline-block h-4 w-4 rounded-full shadow-sm transition-transform {isEnabled
-				? 'translate-x-4'
-				: 'translate-x-0'}"
-		></span>
-	</button>
-{/snippet}
-
-<!-- Заголовок полки: метка раздела и счётчик, отдельной ячейкой решётки. -->
-{#snippet shelfHeader(label: string, count: number)}
-	<div class="p1-overlay flex items-center justify-between px-5 py-3">
-		<span class="p1-label p1-muted">{label}</span>
-		<span class="p1-numeric p1-muted text-xs">{count}</span>
-	</div>
-{/snippet}
-
-<!-- Ячейка решётки: иконка-якорь, под ней лестница «рубрика → пояснение». -->
-{#snippet shelfCell(item: CatalogItem)}
-	{@const isComingSoon = item.comingSoon === true}
-	{@const isEnabled = !isComingSoon && !disabledRubrics.includes(item.href)}
-	<div
-		class="p1-overlay p1-accent-wash flex items-start justify-between gap-2 px-4 py-4"
-		class:opacity-50={isComingSoon || (isEditable && !isEnabled)}
-		title={isComingSoon ? 'В разработке' : undefined}
-	>
-		<a
-			href={isComingSoon ? undefined : item.href}
-			role={isComingSoon ? 'link' : undefined}
-			onclick={(e) => {
-				if (isComingSoon) {
-					e.preventDefault();
-					return;
-				}
-				uiStore.closeMenu();
-			}}
-			tabindex={isComingSoon ? -1 : undefined}
-			aria-disabled={isComingSoon}
-			aria-current={isLinkActive(item.href) ? 'page' : undefined}
-			class="p1-title flex flex-1 flex-col gap-1.5 rounded-md transition-colors focus-visible:ring-2 focus-visible:ring-[var(--p1-accent)] focus-visible:outline-none {isComingSoon
-				? 'pointer-events-none'
-				: 'p1-accent-hover'} {isLinkActive(item.href) ? 'p1-accent' : ''}"
-			class:pointer-events-none={!isComingSoon && isEditable && !isEnabled}
-		>
-			{@render icon(item.icon, 'h-6 w-6')}
-			<span class="mt-1 text-lg font-semibold">{item.label}</span>
-			{#if item.desc}
-				<span class="p1-note p1-muted">{item.desc}</span>
-			{/if}
-			{#if isComingSoon}
-				<span class="p1-label p1-muted mt-1">скоро</span>
-			{:else if isEditable && !isEnabled}
-				<span class="p1-label p1-muted mt-1">откл</span>
-			{/if}
-		</a>
-		{#if isEditable && !isComingSoon}
-			{@render visibilityToggle(item.href, isEnabled, onToggleRubric, 'рубрика')}
-		{/if}
-	</div>
-{/snippet}
-
-<!-- Услуги: строкой, иконка слева — узкая колонка десктопной половины. -->
-{#snippet serviceRow(service: ServiceItem)}
-	{@const isComingSoon = service.comingSoon === true}
-	{@const isEnabled = !isComingSoon && !disabledServices.includes(service.href)}
-	<div
-		class="p1-overlay p1-accent-wash flex w-full items-stretch justify-between"
-		class:opacity-50={isComingSoon || (isEditable && !isEnabled)}
-		title={isComingSoon ? 'В разработке' : undefined}
-	>
-		<a
-			href={service.href}
-			onclick={(e) => {
-				if (isComingSoon) {
-					e.preventDefault();
-					return;
-				}
-				uiStore.closeMenu();
-			}}
-			tabindex={isComingSoon ? -1 : undefined}
-			aria-disabled={isComingSoon}
-			aria-current={isLinkActive(service.href) ? 'page' : undefined}
-			class="p1-title flex flex-1 items-start gap-3 px-5 py-3 transition-colors focus-visible:ring-2 focus-visible:ring-[var(--p1-accent)] focus-visible:outline-none {isComingSoon
-				? 'pointer-events-none'
-				: 'p1-accent-hover'} {isLinkActive(service.href) ? 'p1-accent' : ''}"
-			class:pointer-events-none={!isComingSoon && isEditable && !isEnabled}
-		>
-			<span class="mt-0.5">{@render icon(service.icon, 'h-5 w-5')}</span>
-			<span class="flex flex-col gap-0.5">
-				<span class="text-lg font-semibold">{service.label}</span>
-				{#if service.desc}
-					<span class="p1-note p1-muted">{service.desc}</span>
-				{/if}
-			</span>
-		</a>
-		{#if isEditable}
-			<div class="flex items-center pr-4">
-				{#if isComingSoon}
-					<span class="p1-label p1-muted">скоро</span>
-				{:else}
-					{@render visibilityToggle(service.href, isEnabled, onToggleService, 'услуга')}
-				{/if}
-			</div>
-		{/if}
-	</div>
-{/snippet}
-
-<!--
-	Тема объявлена на корне полки, а не на ячейках: роли `p1-*` берут значения из
-	ближайшего `[data-p1-theme]`, и без него `color: var(--p1-body)` становится
-	невалидным и наследуется от родителя. Значение зашито в `light` — меню стоит
-	на `--ds-surface-raised`, светлом во всех пяти системах; входа под тему у
-	layout-компонентов нет, подробнее — в ./Menu.svelte.
--->
-
-<!--
-	Учётная запись и контакты как ячейки полки.
-
-	Что подмыто акцентом, а что нет (28.08.2026, вслед за 1.М.1.1). Подмывку
-	`p1-accent-wash` несут ячейки, по которым ходят: рубрики, услуги и
-	строки-ссылки. Обвязка полки — надзаголовки, город, учётная запись,
-	контакты — остаётся на чистом `p1-overlay`. Правило читается с одного
-	взгляда: подмыто то, что уводит со страницы, бело то, что о ней
-	рассказывает. Красить полку целиком смысла нет — подмывка перестала бы
-	что-либо отличать. Полоса прокрутки у полки погашена по тому же разбору,
-	что в 1.М.1.1: классическая забирала 6px ширины у всех ячеек разом.
-
-	Разделителей своих у блоков нет и быть не должно: полка набрана `gap-px` по
-	залитому контейнеру, и любая собственная граница дала бы вторую линию рядом
-	с зазором. Поэтому каждая строка — ячейка `p1-overlay` с тем же полем
-	`px-5 py-3`, что у услуг, а надзаголовок повторяет `shelfHeader`: метка
-	слева, счётчик справа. Ровно по этой причине блоки нельзя было оставить
-	общими — там борта были свои.
-
-	Кнопки входа берут чеканку чипов города: `rounded-md`, 12px, выбранный —
-	заливкой акцента. Высота поднята до 44: чип города её не держит, но чип —
-	переключатель в ряду, а это главное действие блока.
--->
-{#snippet blockHeader(label: string, count: number)}
-	<div class="p1-overlay flex items-center justify-between px-5 py-3">
-		<span class="p1-label p1-muted">{label}</span>
-		<span class="p1-numeric p1-muted text-xs">{count}</span>
-	</div>
-{/snippet}
-
 {#snippet contactCell(href: string, label: string, path: string, onclick?: () => void)}
 	<a
 		{href}
 		{onclick}
-		class="p1-overlay p1-title p1-accent-hover flex items-center gap-3 px-5 py-3 text-sm transition-colors focus-visible:ring-2 focus-visible:ring-[var(--p1-accent)] focus-visible:outline-none"
+		class="p1-overlay p1-title p1-accent-hover flex items-center gap-3 px-1 py-3 text-sm transition-colors focus-visible:ring-2 focus-visible:ring-[var(--p1-accent)] focus-visible:outline-none"
 	>
 		<svg
 			class="p1-muted size-5 shrink-0 [stroke-width:var(--ds-icon-stroke)]"
@@ -251,14 +83,13 @@
 		>
 			<path d={path} />
 		</svg>
-		<span class="min-w-0 flex-1 truncate">{label}</span>
+		<span class="min-w-0 flex-1 [overflow-wrap:anywhere]">{label}</span>
 	</a>
 {/snippet}
 
 {#snippet accountBlock()}
 	{#if account.client}
-		{@render blockHeader('Кабинет', 1)}
-		<div class="p1-overlay flex items-center gap-3 px-5 py-3">
+		<div class="p1-overlay flex items-center gap-3 px-1 py-3">
 			<svg
 				class="p1-accent size-5 shrink-0 [stroke-width:var(--ds-icon-stroke)]"
 				fill="none"
@@ -278,19 +109,19 @@
 				type="button"
 				onclick={account.logout}
 				disabled={account.isLoggingOut}
-				class="p1-line p1-body shrink-0 cursor-pointer rounded-md border px-3 py-1.5 text-xs font-semibold whitespace-nowrap transition-colors disabled:cursor-default disabled:opacity-60"
+				class="p1-line p1-body min-h-11 shrink-0 cursor-pointer rounded-xl border px-3 text-sm font-semibold whitespace-nowrap transition-colors disabled:cursor-default disabled:opacity-60"
 			>
 				Выйти
 			</button>
 		</div>
 	{:else}
-		<div class="p1-overlay flex gap-2 px-5 py-4">
+		<div class="p1-overlay flex gap-2 py-4">
 			<button
 				data-metrika-goal="layout_menu_v4_mobilemenu_open_1"
 				data-goal-action="open"
 				type="button"
 				onclick={account.openLogin}
-				class="p1-accent-bg h-11 flex-1 cursor-pointer rounded-md text-xs font-semibold text-on-accent transition-colors"
+				class="p1-accent-bg h-11 flex-1 cursor-pointer rounded-xl text-sm font-semibold text-on-accent transition-colors"
 			>
 				Войти
 			</button>
@@ -299,7 +130,7 @@
 				data-goal-action="open"
 				type="button"
 				onclick={account.openRegister}
-				class="p1-line p1-body h-11 flex-1 cursor-pointer rounded-md border text-xs font-semibold transition-colors"
+				class="p1-line p1-body h-11 flex-1 cursor-pointer rounded-xl border text-sm font-semibold transition-colors"
 			>
 				Регистрация
 			</button>
@@ -309,7 +140,6 @@
 
 {#snippet contactsBlock()}
 	{#if sitePhone || email || contactsLink}
-		{@render blockHeader('Контакты', [sitePhone, email, contactsLink].filter(Boolean).length)}
 		{#if sitePhone}
 			{@render contactCell(
 				phoneHref,
@@ -331,73 +161,127 @@
 		{/if}
 	{/if}
 {/snippet}
-
 {#if uiStore.menuOpen}
 	<nav
-		class="p1-border grid grid-cols-1 gap-px border-t bg-[var(--p1-line)]"
+		class:atelier
 		aria-label="Мобильная навигация"
+		class="p1-overlay p1-border mx-auto max-w-3xl border-t px-5 pb-8"
 	>
-		{@render accountBlock()}
-
+		{#if cities.length}
+			<label class="p1-muted flex items-center justify-between gap-4 py-1 text-sm">
+				Город
+				<select
+					class="p1-title min-h-11 max-w-[75%] cursor-pointer border-0 bg-transparent text-base font-semibold"
+					value={cityStore.city}
+					onchange={(e) => cityStore.set(e.currentTarget.value)}
+					data-goal-ignore="Выбор города"
+				>
+					{#each cities as city}
+						<option value={city.label}>{city.label}</option>
+					{/each}
+				</select>
+			</label>
+		{/if}
 		{#each links as link}
-			{#if link.label === 'Услуги'}
-				{@render shelfHeader(link.label, visibleServiceItems.length)}
-				<div class="grid grid-cols-1 gap-px">
-					{#each visibleServiceItems as service (service.href)}
-						{@render serviceRow(service)}
-					{/each}
-				</div>
-			{:else if link.label === 'Каталог'}
-				{@render shelfHeader(link.label, visibleCatalogItems.length)}
-				<div class="grid grid-cols-2 gap-px">
-					{#each visibleCatalogItems as item (item.href)}
-						{@render shelfCell(item)}
-					{/each}
-				</div>
+			{@const catalog = link.label === 'Каталог' || (atelier && link.href === '/catalog')}
+			{#if catalog || link.label === 'Услуги' || (atelier && link.href === '/services')}
+				{@const items = catalog ? visibleCatalogItems : visibleServiceItems}
+				<details
+					class="p1-border group/section border-t open:pb-3"
+					open={items.some(
+						(item) =>
+							$page.url.pathname === item.href || $page.url.pathname.startsWith(item.href + '/')
+					)}
+				>
+					<summary
+						class="flex min-h-14 cursor-pointer list-none items-center justify-between text-lg font-semibold [&::-webkit-details-marker]:hidden {atelier
+							? 'atelier-toggle'
+							: 'p1-title [[open]_&]:text-[var(--p1-accent)]'}"
+					>
+						{link.label}
+						{#if atelier}
+							<svg
+								class="size-5 transition-transform group-open/section:rotate-45 motion-reduce:transition-none"
+								viewBox="0 0 24 24"
+								fill="none"
+								stroke="currentColor"
+								stroke-width="2"
+								aria-hidden="true"><path d="M4 12h16M12 4v16" /></svg
+							>{:else}<svg
+								viewBox="0 0 24 24"
+								fill="none"
+								stroke="currentColor"
+								stroke-width="var(--ds-icon-stroke)"
+								class="size-5 transition-transform group-open/section:rotate-180 motion-reduce:transition-none"
+								aria-hidden="true"><path d="m5 9 7 7 7-7" /></svg
+							>
+						{/if}</summary
+					>
+
+					<Listing
+						{data}
+						mobile
+						{catalog}
+						{items}
+						editable={isEditable}
+						disabled={catalog ? disabledRubrics : disabledServices}
+						onToggle={catalog ? onToggleRubric : onToggleService}
+						close={() => uiStore.closeMenu()}
+					/>
+				</details>
 			{:else}
 				<a
 					href={link.href}
-					onclick={() => uiStore.closeMenu()}
 					aria-current={isLinkActive(link.href) ? 'page' : undefined}
-					class="p1-overlay p1-accent-wash p1-label p1-accent-hover block px-5 py-3.5 transition-colors focus-visible:ring-2 focus-visible:ring-[var(--p1-accent)] focus-visible:outline-none {isLinkActive(
+					onclick={() => uiStore.closeMenu()}
+					class="p1-border flex min-h-14 items-center border-t text-lg font-semibold {isLinkActive(
 						link.href
 					)
 						? 'p1-accent'
-						: 'p1-body'}"
+						: 'p1-title'}">{link.label}</a
 				>
-					{link.label}
-				</a>
 			{/if}
 		{/each}
-
-		<div class="p1-overlay px-5 py-4">
-			<span class="p1-label p1-muted">Город</span>
-			<div class="mt-3 flex flex-wrap gap-2">
-				{#each cities as city}
-					<!--
-						Чип города — цель 44, а не 31.
-
-						Форма и палитра варианта не тронуты: тот же радиус, та же
-						заливка выбранного, та же пластика. Выросла только высота —
-						`min-h-11` вместо `py-1.5`, — и вместе с ней кегль поднят до
-						меры строки этого же листа: на 44px подпись в 12px висела бы
-						в пустой пилюле. Ряд от этого прибавляет около 40px на все
-						шесть городов: они по-прежнему укладываются в три ряда.
-					-->
-					<button
-						type="button"
-						onclick={() => cityStore.set(city.label)}
-						aria-pressed={cityStore.city === city.label}
-						class="flex min-h-11 items-center rounded-md px-4 text-sm font-semibold whitespace-nowrap transition-colors {cityStore.city ===
-						city.label
-							? 'p1-accent-bg text-on-accent'
-							: 'p1-line p1-body border'}"
-					>
-						{city.label}
-					</button>
-				{/each}
-			</div>
+		<div class="p1-border flex gap-6 border-t">
+			{#each extraLinks as link}
+				<a
+					href={link.href}
+					data-goal-ignore="Навигация по разделам сайта"
+					onclick={() => uiStore.closeMenu()}
+					class="p1-body flex min-h-12 items-center font-semibold">{link.label}</a
+				>
+			{/each}
 		</div>
+		{#if atelier && information.length}
+			<details class="p1-border border-t">
+				<summary class="p1-title cursor-pointer py-3 font-semibold">Информация</summary>
+				{#each information as link}
+					<a
+						href={link.href}
+						onclick={() => uiStore.closeMenu()}
+						data-goal-ignore="Информационная ссылка"
+						class="p1-body flex min-h-11 items-center">{link.label}</a
+					>
+				{/each}
+			</details>
+		{/if}
+		{@render accountBlock()}
 		{@render contactsBlock()}
 	</nav>
 {/if}
+
+<style>
+	.atelier {
+		background: var(--atelier-paper);
+		min-height: 100%;
+	}
+	.atelier > a,
+	.atelier-toggle {
+		font: 500 1.75rem/1.1 var(--ds-font-heading);
+		color: var(--ds-ink-950);
+		border-color: var(--atelier-rule);
+	}
+	.atelier-toggle svg {
+		color: var(--atelier-bronze);
+	}
+</style>

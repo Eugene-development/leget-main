@@ -278,13 +278,15 @@
 	}}
 	aria-labelledby={`${uid}-heading`}
 	data-goal-ignore="Редактор товаров владельца сайта"
-	class="fixed inset-0 m-auto max-h-[90dvh] w-[calc(100%-1rem)] max-w-5xl overflow-y-auto rounded-2xl border border-border-light bg-surface-warm p-0 text-primary shadow-elevated backdrop:bg-primary/70"
+	class="fixed inset-0 m-auto max-h-[90dvh] w-[calc(100%-1rem)] max-w-5xl overflow-y-auto overscroll-contain rounded-2xl border border-border-light bg-surface-warm p-0 text-primary shadow-elevated backdrop:bg-primary/70"
 >
-	<header class="flex items-center justify-between gap-4 border-b border-border-light p-5 sm:px-7">
-		<div>
+	<header
+		class="sticky top-0 z-10 flex items-center justify-between gap-4 border-b border-border-light bg-surface-warm p-4 sm:px-7 sm:py-5"
+	>
+		<div class="min-w-0">
 			<h2
 				id={`${uid}-heading`}
-				class="text-card-title"
+				class="text-card-title wrap-break-word"
 				style="font-family: var(--font-heading)"
 			>
 				{copy.heading}
@@ -329,7 +331,7 @@
 				class="border-b border-border-light p-5 md:border-r md:border-b-0"
 				aria-label={copy.list}
 			>
-				<div class="mb-4 flex items-center justify-between gap-3">
+				<div class="mb-4 flex flex-wrap items-center justify-between gap-3">
 					<p class="text-sm text-secondary">Всего: {products.length}</p>
 					<button
 						type="button"
@@ -372,7 +374,7 @@
 			<div class="min-w-0 p-5 sm:p-7">
 				{#if form}
 					<form onsubmit={save} class="space-y-5" aria-label={form.id ? copy.edit : copy.create}>
-						<fieldset disabled={busy} class="space-y-5 disabled:opacity-60">
+						<fieldset disabled={busy} class="min-w-0 space-y-5 disabled:opacity-60">
 							<div>
 								<label for={`${uid}-title`} class="mb-2 block text-sm font-medium">Название</label
 								><input

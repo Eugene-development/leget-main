@@ -4,6 +4,7 @@
 	import type { PageComponentProps } from '$lib/components/templates/types';
 	import V1 from './v1/EquipmentPlumbing.svelte';
 	import V2 from './v2/EquipmentPlumbing.svelte';
+	import V3 from './v3/EquipmentPlumbing.svelte';
 
 	let {
 		data = $bindable(),
@@ -24,13 +25,15 @@
 			{isEditable}
 			componentType="EquipmentPlumbing"
 			resetId={componentId}
-			versions={['v1', 'v2']}
-			themeVersions={['v2']}
+			versions={['v1', 'v2', 'v3']}
+			themeVersions={['v2', 'v3']}
 			themeDefault="light"
 			title="Сантехника"
 			bind:selectedVersion
 		/>
-		{#if selectedVersion === 'v2'}
+		{#if selectedVersion === 'v3'}
+			<V3 bind:data {editContext} {isEditable} />
+		{:else if selectedVersion === 'v2'}
 			<V2 bind:data {editContext} {isEditable} />
 		{:else}
 			<V1 bind:data {editContext} {isEditable} />

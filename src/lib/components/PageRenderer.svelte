@@ -237,6 +237,11 @@
 		'ContactCTA',
 		'ContactAddress',
 		'ContactsHero',
+		'ConsultationHero',
+		'DesignProjectHero',
+		'MeasurementHero',
+		'FurnitureProjectHero',
+		'AssemblyHero',
 		'Direction',
 		'PartnerOffers',
 		'ProjectsFeed',
@@ -290,6 +295,13 @@
 		'VacancyForm'
 	]);
 
+	const promo1StoleshnicaComponentsWithSwitcher = new Set([
+		'StoleshnicaMaterials',
+		'StoleshnicaBenefits',
+		'StoleshnicaBrands',
+		'StoleshnicaServices'
+	]);
+
 	const promo2ActionsComponentsWithSwitcher = new Set(['Hero']);
 	const promo2HomeComponentsWithSwitcher = new Set(['Hero']);
 	const promo2FacadesComponentsWithSwitcher = new Set(['FacadesCatalog']);
@@ -305,7 +317,9 @@
 
 	function componentHasOwnSwitcher(type: string): boolean {
 		return (
-			(Number(editContext?.templateId) === 1 && promo1ComponentsWithSwitcher.has(type)) ||
+			(Number(editContext?.templateId) === 1 &&
+				(promo1ComponentsWithSwitcher.has(type) ||
+					(slug === '/stoleshnica' && promo1StoleshnicaComponentsWithSwitcher.has(type)))) ||
 			(Number(editContext?.templateId) === 2 &&
 				(slug === '/' || slug === null || slug === 'home') &&
 				promo2HomeComponentsWithSwitcher.has(type)) ||

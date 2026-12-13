@@ -45,7 +45,7 @@
 
 <section
 	bind:this={sectionEl}
-	class="relative flex min-h-[calc(100vh-64px)] items-center justify-center overflow-hidden bg-primary text-white lg:min-h-[calc(100vh-120px)]"
+	class="relative flex min-h-hero-fold items-center justify-center overflow-hidden bg-primary text-white"
 >
 	<div class="absolute inset-0 z-0">
 		<ImageFallback
@@ -62,8 +62,8 @@
 		></div>
 	</div>
 
-	<div class="relative z-10 p2-container mx-auto text-center">
-		<div class="mb-6 opacity-0" class:animate-fade-up={visible} style="animation-delay: 0.3s">
+	<div class="relative z-10 p2-container mx-auto py-14 text-center sm:py-20 sm:pb-28">
+		<div class="mb-4 opacity-0 sm:mb-6" class:animate-fade-up={visible} style="animation-delay: 0.3s">
 			<EditableField
 				fieldKey="Hero.label"
 				label="Лейбл"
@@ -90,7 +90,7 @@
 			>
 				{#snippet children(displayValue)}
 					<h1
-						class="mb-6 text-page-title text-white uppercase"
+						class="mb-4 text-page-title text-white uppercase sm:mb-6"
 						style="font-family: var(--font-heading);"
 					>
 						<RichText value={displayValue} />
@@ -120,9 +120,9 @@
 			</EditableField>
 		</div>
 
-		<div class="mt-10 opacity-0" class:animate-fade-up={visible} style="animation-delay: 0.9s">
+		<div class="mt-8 opacity-0 sm:mt-10" class:animate-fade-up={visible} style="animation-delay: 0.9s">
 			<button
-				class="group inline-flex items-center gap-3 rounded-sm border border-white bg-white px-8 py-4 text-xs tracking-[0.15em] text-primary uppercase transition-all duration-500 hover:bg-transparent hover:text-white"
+				class="group inline-flex w-full items-center justify-center gap-3 rounded-sm border border-white bg-white px-5 py-4 text-center text-xs tracking-[0.15em] text-primary uppercase transition-all duration-500 hover:bg-transparent hover:text-white sm:w-auto sm:px-8"
 				type="button"
 				data-metrika-goal="pages_kitchens_hero_open"
 				data-goal-action="open"
@@ -142,7 +142,7 @@
 					{/snippet}
 				</EditableField>
 				<svg
-					class="h-4 w-4 transition-transform duration-300 group-hover:translate-x-1"
+					class="h-4 w-4 shrink-0 transition-transform duration-300 group-hover:translate-x-1"
 					fill="none"
 					viewBox="0 0 24 24"
 					stroke="currentColor"
@@ -156,7 +156,7 @@
 
 	<!-- Scroll Indicator -->
 	<div
-		class="absolute bottom-10 left-1/2 -translate-x-1/2 opacity-0"
+		class="absolute bottom-10 left-1/2 hidden -translate-x-1/2 opacity-0 sm:block"
 		class:animate-fade-up={visible}
 		style="animation-delay: 1.3s"
 	>

@@ -59,7 +59,7 @@
 	}
 </script>
 
-<section class="bg-stone-50 px-6 py-20">
+<section class="bg-stone-50 px-4 py-12 sm:px-6 sm:py-20">
 	<div class="mx-auto max-w-2xl">
 		<EditableField
 			fieldKey="ContactForm.title"
@@ -76,7 +76,9 @@
 
 		{#if data?.email || isEditable}
 			<p class="mt-2 text-prose text-stone-500">
-				<a href="mailto:{data.email}" class="hover:text-stone-900"
+				<a
+					href="mailto:{data.email}"
+					class="inline-flex min-h-11 items-center break-all hover:text-stone-900"
 					><ContentText
 						bind:data
 						{editContext}
@@ -124,7 +126,7 @@
 						type="text"
 						bind:value={name}
 						required
-						class="mt-1 block w-full rounded-xl border border-stone-200 px-4 py-2.5 text-stone-900 shadow-sm focus:border-stone-400 focus:outline-none"
+						class="mt-1 block min-h-11 w-full rounded-xl border border-stone-200 px-4 py-2.5 text-base text-stone-900 shadow-sm focus:border-stone-400 focus:outline-none sm:text-sm"
 					/>
 				</div>
 				<div>
@@ -145,7 +147,7 @@
 						type="tel"
 						bind:value={phone}
 						required
-						class="mt-1 block w-full rounded-xl border border-stone-200 px-4 py-2.5 text-stone-900 shadow-sm focus:border-stone-400 focus:outline-none"
+						class="mt-1 block min-h-11 w-full rounded-xl border border-stone-200 px-4 py-2.5 text-base text-stone-900 shadow-sm focus:border-stone-400 focus:outline-none sm:text-sm"
 					/>
 				</div>
 				<div>
@@ -165,7 +167,7 @@
 						id="message"
 						bind:value={message}
 						rows="4"
-						class="mt-1 block w-full rounded-xl border border-stone-200 px-4 py-2.5 text-stone-900 shadow-sm focus:border-stone-400 focus:outline-none"
+						class="mt-1 block w-full rounded-xl border border-stone-200 px-4 py-2.5 text-base text-stone-900 shadow-sm focus:border-stone-400 focus:outline-none sm:text-sm"
 					></textarea>
 				</div>
 				<button

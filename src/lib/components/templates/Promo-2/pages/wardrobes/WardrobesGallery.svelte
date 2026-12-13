@@ -146,7 +146,7 @@
 	});
 </script>
 
-<section data-zov-gallery bind:this={sectionEl} class="bg-white py-section-sm lg:py-section">
+<section data-zov-gallery bind:this={sectionEl} class="bg-white py-14 sm:py-20 lg:py-section">
 	<div class="p2-container mx-auto">
 		<div class="mb-10 text-center">
 			<div class="opacity-0 transition-all duration-700" use:reveal={"animate-fade-up"}>
@@ -210,8 +210,13 @@
 				/>{isEditable ? ' Добавьте товары через «Управлять шкафами».' : ''}
 			</p>
 		{/if}
-		{#if items.length > 3}
-			<div data-zov-gallery-controls class="mb-6 flex flex-wrap items-center justify-between gap-4">
+		{#if items.length > 1}
+			<div
+				data-zov-gallery-controls
+				class="mb-4 flex items-center justify-between gap-2 sm:mb-6 sm:gap-4 {items.length <= 3
+					? 'lg:hidden'
+					: ''}"
+			>
 				{#if canScrollLeft}
 					<GalleryScrollButton direction="left" {isEditable} onclick={scrollLeft}>
 						<ContentText
@@ -244,40 +249,45 @@
 				data-zov-gallery-rail
 				bind:this={scrollContainer}
 				onscroll={() => (canScrollLeft = scrollContainer.scrollLeft > 1)}
-				class="no-scrollbar -mx-6 flex snap-x snap-mandatory scroll-pl-6 gap-8 overflow-x-auto scroll-smooth px-6 pb-12 lg:mx-0 lg:scroll-pl-0 lg:px-0"
+				class="no-scrollbar -mx-4 flex snap-x snap-mandatory scroll-pl-4 gap-4 overflow-x-auto scroll-smooth px-4 pb-6 sm:-mx-6 sm:scroll-pl-6 sm:gap-6 sm:px-6 md:pb-12 lg:mx-0 lg:scroll-pl-0 lg:gap-8 lg:px-0"
 			>
 				{#each items as project, i (project.id)}
 					<div
-						class="group relative aspect-[4/3] min-w-[85vw] snap-start overflow-hidden rounded-2xl opacity-0 shadow-soft transition-all duration-500 hover:-translate-y-2 hover:shadow-elevated md:min-w-[45vw] lg:min-w-[calc(50%-16px)]"
+						class="group relative flex min-w-[82vw] snap-start flex-col overflow-hidden rounded-2xl bg-white opacity-0 shadow-soft transition-all duration-500 hover:-translate-y-2 hover:shadow-elevated sm:min-w-[75vw] md:min-w-[45vw] lg:block lg:aspect-[4/3] lg:min-w-[calc(50%-16px)]"
 						use:reveal={"animate-fade-up"}
 						style="animation-delay: {0.1 + i * 0.1}s"
 					>
-						<ImageFallback
-							imageRole="preview"
-							loading="lazy"
-							src={project.image}
-							alt={project.title}
-							class="peer h-full w-full object-cover transition-transform duration-700 group-hover:scale-105"
-						/>
-						<div class="absolute top-4 right-4 z-20">
-							<FavoriteButton item={favoriteVariant('wardrobe', project)} />
+						<div class="relative aspect-[4/3] w-full shrink-0 overflow-hidden lg:h-full">
+							<ImageFallback
+								imageRole="preview"
+								loading="lazy"
+								src={project.image}
+								alt={project.title}
+								class="peer h-full w-full object-cover transition-transform duration-700 group-hover:scale-105"
+							/>
+							<div class="absolute top-3 right-3 z-20 sm:top-4 sm:right-4">
+								<FavoriteButton item={favoriteVariant('wardrobe', project)} />
+							</div>
+							{#if !isEditable}
+								<button
+									type="button"
+									onclick={(event) => openPhoto(event, project)}
+									data-goal-ignore="Просмотр фотографии шкафа без формы"
+									aria-label={`Открыть фото: ${project.title}`}
+									class="absolute inset-0 z-10 cursor-zoom-in focus-visible:outline-2 focus-visible:-outline-offset-4 focus-visible:outline-accent lg:rounded-2xl"
+								></button>
+							{/if}
+							<div
+								class="pointer-events-none absolute inset-0 bg-primary/0 transition-colors duration-500 peer-[:not([data-image-reveal])]:group-hover:bg-primary/5"
+							></div>
 						</div>
-						{#if !isEditable}
-							<button
-								type="button"
-								onclick={(event) => openPhoto(event, project)}
-								data-goal-ignore="Просмотр фотографии шкафа без формы"
-								aria-label={`Открыть фото: ${project.title}`}
-								class="absolute inset-0 z-10 cursor-zoom-in rounded-2xl focus-visible:outline-2 focus-visible:-outline-offset-4 focus-visible:outline-accent"
-							></button>
-						{/if}
 						<div
-							class="absolute inset-0 bg-primary/0 transition-colors duration-500 peer-[:not([data-image-reveal])]:group-hover:bg-primary/5"
-						></div>
-						<div
-							class="absolute right-0 bottom-0 left-0 translate-y-full bg-white/90 p-6 backdrop-blur-md transition-transform duration-500 group-hover:translate-y-0 group-hover:delay-[2s]"
+							class="flex-1 bg-white p-4 sm:p-5 lg:absolute lg:right-0 lg:bottom-0 lg:left-0 lg:z-20 lg:translate-y-full lg:bg-white/90 lg:p-6 lg:backdrop-blur-md lg:transition-transform lg:duration-500 lg:group-hover:translate-y-0 lg:group-hover:delay-[2s]"
 						>
-							<h3 class="mb-2 text-card-title text-primary" style="font-family: var(--font-heading);">
+							<h3
+								class="mb-1.5 text-card-title text-primary lg:mb-2"
+								style="font-family: var(--font-heading);"
+							>
 								{project.title}
 							</h3>
 							<p class="text-sm text-secondary">{project.description}</p>

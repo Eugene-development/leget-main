@@ -54,7 +54,7 @@
 		onToggleService: (href: string, currentEnabled: boolean, e: Event) => void;
 	} = $props();
 
-	// Скошенная лента v5 на узком экране использует компактный список v1.
+	// v4 и v5 используют общие контакты и личный кабинет.
 	type MenuVersion = 'v1' | 'v2' | 'v3' | 'v4' | 'v5';
 
 	// Версия читается выражением, а не эффектом: на сервере эффекты не идут, и
@@ -82,6 +82,7 @@
 <!-- Слой под шапкой перекрывает страницу сразу и прокручивает все варианты меню. -->
 <div
 	id="p1-mobile-menu"
+	class:atelier-menu={version === 'v5'}
 	data-p1-theme="light"
 	data-ds-contrast-root
 	class="p1-overlay fixed inset-x-0 bottom-0 z-[149] overflow-y-auto overscroll-contain [scrollbar-width:none] lg:hidden [&::-webkit-scrollbar]:hidden"
@@ -89,8 +90,11 @@
 	style="top: var(--p1-sheet-top, 3.5rem);"
 	use:portal
 >
-	{#if version === 'v4'}
+	{#if version === 'v4' || version === 'v5'}
 		<MobileMenuV4
+			{data}
+			atelier={version === 'v5'}
+			{informationLinks}
 			{links}
 			{visibleCatalogItems}
 			{visibleServiceItems}

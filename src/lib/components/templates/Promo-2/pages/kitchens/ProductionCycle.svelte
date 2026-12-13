@@ -43,11 +43,11 @@
 	});
 </script>
 
-<section bind:this={sectionEl} class="relative py-section-sm lg:py-section">
+<section bind:this={sectionEl} class="relative py-14 sm:py-20 lg:py-section">
 	<div class="p2-container mx-auto">
 		<!-- Section Header -->
 		<div
-			class="mb-16 text-center opacity-0 transition-all duration-700"
+			class="mb-10 text-center opacity-0 transition-all duration-700 md:mb-16"
 			use:reveal={"animate-fade-up"}
 		>
 			<EditableField
@@ -102,14 +102,14 @@
 			</EditableField>
 		</div>
 
-		<div class="flex flex-col gap-32">
+		<div class="flex flex-col gap-14 md:gap-20 lg:gap-32">
 			<!-- Step 1: Проектирование -->
 			<div
-				class="flex flex-col items-center gap-16 opacity-0 transition-all duration-700 lg:flex-row"
+				class="flex flex-col items-center gap-6 opacity-0 transition-all duration-700 sm:gap-8 lg:flex-row lg:gap-16"
 				use:reveal={"animate-slide-right"}
 				style="animation-delay: 0.1s"
 			>
-				<div class="order-2 lg:order-1 lg:w-1/2">
+				<div class="order-2 w-full lg:order-1 lg:w-1/2">
 					<EditableField
 						fieldKey="ProductionCycle.designLabel"
 						label="Проектирование: подпись"
@@ -158,7 +158,7 @@
 					</EditableField>
 					<div class="h-px w-24 bg-accent"></div>
 				</div>
-				<div class="order-1 lg:order-2 lg:w-1/2">
+				<div class="order-1 w-full lg:order-2 lg:w-1/2">
 					<div class="relative aspect-[4/3] overflow-hidden rounded-2xl shadow-elevated">
 						<ImageFallback
 							imagePath={['designImage']}
@@ -176,11 +176,11 @@
 
 			<!-- Step 2: Производство -->
 			<div
-				class="flex flex-col items-center gap-16 opacity-0 transition-all duration-700 lg:flex-row"
+				class="flex flex-col items-center gap-6 opacity-0 transition-all duration-700 sm:gap-8 lg:flex-row lg:gap-16"
 				use:reveal={"animate-slide-right"}
 				style="animation-delay: 0.2s"
 			>
-				<div class="lg:w-1/2">
+				<div class="w-full lg:w-1/2">
 					<div class="relative aspect-[4/3] overflow-hidden rounded-2xl shadow-elevated">
 						<ImageFallback
 							imagePath={['productionImage']}
@@ -194,7 +194,7 @@
 						/>
 					</div>
 				</div>
-				<div class="lg:w-1/2">
+				<div class="w-full lg:w-1/2">
 					<EditableField
 						fieldKey="ProductionCycle.productionLabel"
 						label="Производство: подпись"
@@ -247,15 +247,15 @@
 
 			<!-- Steps 3 & 4: Упаковка & Доставка -->
 			<div
-				class="relative grid grid-cols-1 gap-16 py-12 opacity-0 transition-all duration-700 md:grid-cols-2"
+				class="relative grid grid-cols-1 gap-8 py-8 opacity-0 transition-all duration-700 md:grid-cols-2 md:gap-12 md:py-12"
 				use:reveal={"animate-fade-up"}
 				style="animation-delay: 0.3s"
 			>
 				<div
-					class="absolute inset-0 -z-10 -mx-6 rounded-3xl bg-surface-warm px-6 lg:-mx-12 lg:px-12"
+					class="absolute inset-0 -z-10 -mx-4 rounded-2xl bg-surface-warm px-4 sm:-mx-6 sm:rounded-3xl sm:px-6 lg:-mx-12 lg:px-12"
 				></div>
 
-				<div class="p-8 lg:p-12">
+				<div class="p-2 sm:p-6 lg:p-12">
 					<EditableField
 						fieldKey="ProductionCycle.packagingLabel"
 						label="Упаковка: подпись"
@@ -304,7 +304,7 @@
 					</EditableField>
 				</div>
 
-				<div class="p-8 lg:p-12">
+				<div class="p-2 sm:p-6 lg:p-12">
 					<EditableField
 						fieldKey="ProductionCycle.deliveryLabel"
 						label="Доставка: подпись"
@@ -356,11 +356,11 @@
 
 			<!-- Step 5: Сборка -->
 			<div
-				class="flex flex-col items-center gap-16 opacity-0 transition-all duration-700 lg:flex-row"
+				class="flex flex-col items-center gap-6 opacity-0 transition-all duration-700 sm:gap-8 lg:flex-row lg:gap-16"
 				use:reveal={"animate-slide-right"}
 				style="animation-delay: 0.4s"
 			>
-				<div class="order-2 lg:order-1 lg:w-1/2">
+				<div class="order-2 w-full lg:order-1 lg:w-1/2">
 					<EditableField
 						fieldKey="ProductionCycle.assemblyLabel"
 						label="Сборка: подпись"
@@ -409,7 +409,7 @@
 					</EditableField>
 					<div class="h-px w-24 bg-accent"></div>
 				</div>
-				<div class="order-1 lg:order-2 lg:w-1/2">
+				<div class="order-1 w-full lg:order-2 lg:w-1/2">
 					<div class="relative aspect-[4/3] overflow-hidden rounded-2xl shadow-elevated">
 						<ImageFallback
 							imagePath={['assemblyImage']}

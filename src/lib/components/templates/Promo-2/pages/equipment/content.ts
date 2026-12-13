@@ -13,6 +13,8 @@ export const equipmentDefaults = {
 		heading: 'Бытовая техника',
 		description:
 			'Духовой шкаф, варочная панель, вытяжка, холодильник и посудомоечная машина — соберём комплект техники разных брендов. Учтём размеры встраивания и расположение приборов ещё при проектировании мебели.',
+		image:
+			'https://storage.yandexcloud.net/leget-main/templates/promo-2/kitchen-actions-banner-2-8-4-1-20261109.webp',
 		brandsLabel: 'Бренды для вашей кухни',
 		brands: ['Bosch', 'Electrolux', 'Gorenje', 'Haier', 'Kuppersberg', 'MAUNFELD'],
 		note: 'Бренды и модели подбираем при согласовании комплектации.'

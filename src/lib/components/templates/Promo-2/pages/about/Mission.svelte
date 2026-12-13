@@ -59,7 +59,7 @@
 </script>
 
 <section
-	class="relative overflow-hidden py-section-sm lg:py-section"
+	class="relative overflow-hidden py-14 sm:py-20 lg:py-section"
 	class:p1-surface={theme === 'dark'}
 	data-p1-theme={theme}
 	bind:this={sectionEl}
@@ -71,7 +71,7 @@
 	></div>
 
 	<div class="relative p2-container mx-auto">
-		<div class="grid gap-16 lg:grid-cols-2 lg:gap-20">
+		<div class="grid gap-10 lg:grid-cols-2 lg:gap-20">
 			<!-- Left: Mission -->
 			<div class="opacity-0 transition-all duration-700" use:reveal={"animate-fade-up"}>
 				<EditableField
@@ -150,7 +150,7 @@
 			<div class="flex flex-col justify-center">
 				{#each stats as stat, i}
 					<div
-						class="p1-border group flex gap-6 rounded-sm border-b py-8 opacity-0 transition-colors duration-300 first:border-t hover:bg-(--p1-card-hover) lg:px-6 xl:px-1"
+						class="p1-border group flex gap-6 rounded-sm border-b py-5 opacity-0 transition-colors duration-300 first:border-t hover:bg-(--p1-card-hover) sm:py-6 lg:px-6 lg:py-8 xl:px-1"
 						use:reveal={"animate-slide-right"}
 						style="animation-delay: {0.2 + i * 0.15}s"
 					>

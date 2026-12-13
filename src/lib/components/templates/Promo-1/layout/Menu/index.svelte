@@ -128,11 +128,15 @@
 	mobileHeaderAction('Меню', () => isEditable && !!editContext, openSettings);
 </script>
 
-<div class="max-w-9xl mx-auto hidden items-center justify-between px-4 py-3 lg:flex lg:px-8">
+<div
+	class:gap-4={selectedVersion === 'v4' || selectedVersion === 'v5'}
+	class="max-w-9xl mx-auto hidden items-center justify-between px-4 py-3 lg:flex lg:px-8"
+>
 	{@render logo(selectedVersion === 'v3')}
-	<div class="relative flex items-center gap-2">
+	<div class:relative={selectedVersion !== 'v5'} class="flex items-center gap-2">
 		{#if selectedVersion === 'v5'}
 			<MenuV5
+				{data}
 				{links}
 				{visibleCatalogItems}
 				{visibleServiceItems}
@@ -188,7 +192,10 @@
 			/>
 		{/if}
 	</div>
-	{@render actions(selectedVersion === 'v3', openSettings)}
+	{@render actions(
+		selectedVersion === 'v3' || selectedVersion === 'v4' || selectedVersion === 'v5',
+		openSettings
+	)}
 </div>
 
 {#if isEditable && editContext}
@@ -318,7 +325,7 @@
 						data-goal-ignore="Выбор оформления шапки сайта"
 						onclick={() => selectVersion('v5')}
 					>
-						Вариант 5 · Скошенные вкладки
+						Вариант 5 · Интерьерное ателье
 					</button>
 				</div>
 			</section>

@@ -29,7 +29,13 @@ walk(renderer.instance, (node) => {
 	}
 });
 const expected = new Map([
-	['VersionSwitcher', declarations.get('promo1ComponentsWithSwitcher')],
+	[
+		'VersionSwitcher',
+		new Set([
+			...declarations.get('promo1ComponentsWithSwitcher'),
+			...declarations.get('promo1StoleshnicaComponentsWithSwitcher')
+		])
+	],
 	['SingleVersionSettings', declarations.get('promo1ComponentsWithEmbeddedSingleVersionSettings')]
 ]);
 const actual = new Map([...expected.keys()].map((name) => [name, new Set()]));

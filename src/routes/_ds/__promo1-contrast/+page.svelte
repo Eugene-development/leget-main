@@ -37,7 +37,7 @@
 	});
 </script>
 
-<SiteAppearance {value} designSystem={system} />
+<SiteAppearance {value} designSystem={system} inline />
 <header style="position:relative;z-index:10000;background:white;color:black;padding:10px">
 	<label
 		>Блок <input

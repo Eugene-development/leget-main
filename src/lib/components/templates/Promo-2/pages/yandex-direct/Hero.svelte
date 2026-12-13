@@ -38,7 +38,7 @@
 	});
 </script>
 
-<section class="relative min-h-[90vh] overflow-hidden bg-surface" id="yd-hero">
+<section class="relative min-h-[75svh] overflow-hidden bg-surface md:min-h-[90svh]" id="yd-hero">
 	<!-- Background Image -->
 	<div class="absolute inset-0">
 		<ImageFallback
@@ -49,7 +49,7 @@
 				? 'scale-105'
 				: ''}"
 		/>
-		<div class="absolute inset-0 bg-linear-to-r from-white/95 via-white/70 to-white/10"></div>
+		<div class="absolute inset-0 bg-linear-to-r from-white/95 via-white/85 to-white/70 md:via-white/70 md:to-white/10"></div>
 		<div class="absolute inset-0 bg-linear-to-t from-white/50 via-transparent to-transparent"></div>
 	</div>
 
@@ -76,7 +76,7 @@
 	</div>
 
 	<!-- Content -->
-	<div class="relative z-10 flex min-h-[90vh] items-center pt-40 pb-32">
+	<div class="relative z-10 flex min-h-[75svh] items-center pt-24 pb-20 sm:pt-32 sm:pb-24 md:min-h-[90svh] lg:pt-40 lg:pb-32">
 		<div class="p2-container mx-auto w-full">
 			<div class="max-w-2xl">
 				<!-- Label -->
@@ -86,7 +86,7 @@
 					style="animation-delay: 0.3s"
 				>
 					<span
-						class="inline-flex items-center gap-2 border border-secondary/30 bg-white/70 px-4 py-2 text-[11px] tracking-[0.25em] text-secondary uppercase backdrop-blur-sm"
+						class="inline-flex items-center gap-2 border border-secondary/30 bg-white/70 px-3.5 py-2 text-[11px] tracking-[0.15em] text-secondary uppercase backdrop-blur-sm sm:px-4 sm:tracking-[0.25em]"
 					>
 						<EditableField
 							fieldKey="Hero.badge"
@@ -147,7 +147,7 @@
 
 				<!-- Mini features -->
 				<div
-					class="mt-6 flex flex-wrap gap-6 opacity-0"
+					class="mt-6 flex flex-wrap gap-x-6 gap-y-3 opacity-0 sm:gap-6"
 					class:animate-fade-up={heroVisible}
 					style="animation-delay: 0.8s"
 				>
@@ -170,7 +170,7 @@
 
 				<!-- CTA Buttons -->
 				<div
-					class="mt-10 flex flex-wrap items-center gap-4 opacity-0"
+					class="mt-8 flex flex-col items-stretch gap-3 opacity-0 sm:mt-10 sm:flex-row sm:flex-wrap sm:items-center sm:gap-4"
 					class:animate-fade-up={heroVisible}
 					style="animation-delay: 0.9s"
 				>
@@ -180,10 +180,11 @@
 						value={editableText(data?.primaryButton, 'Рассчитать стоимость')}
 						{isEditable}
 						onSave={(v) => saveField('primaryButton', v)}
+						class="w-full sm:w-auto"
 					>
 						{#snippet children(displayValue)}
 							<button
-								class="group inline-flex items-center gap-3 rounded-sm border border-primary bg-primary px-8 py-4 text-xs tracking-[0.15em] text-inverse uppercase transition-all duration-500 hover:border-secondary hover:bg-secondary"
+								class="group inline-flex w-full items-center justify-center gap-3 rounded-sm border border-primary bg-primary px-5 py-4 text-center text-xs tracking-[0.15em] text-inverse uppercase transition-all duration-500 hover:border-secondary hover:bg-secondary sm:w-auto sm:px-8"
 								type="button"
 								data-metrika-goal="pages_yandex_direct_hero_open"
 								data-goal-action="open"
@@ -193,7 +194,7 @@
 							>
 								<RichText value={displayValue} />
 								<svg
-									class="h-4 w-4 transition-transform duration-300 group-hover:translate-x-1"
+									class="h-4 w-4 shrink-0 transition-transform duration-300 group-hover:translate-x-1"
 									fill="none"
 									viewBox="0 0 24 24"
 									stroke="currentColor"
@@ -215,14 +216,15 @@
 						value={editableText(data?.secondaryButton, 'Позвонить')}
 						{isEditable}
 						onSave={(v) => saveField('secondaryButton', v)}
+						class="w-full sm:w-auto"
 					>
 						{#snippet children(displayValue)}
 							<a
 								href={String(data?.secondaryHref ?? 'tel:+70000000000')}
-								class="group inline-flex items-center gap-3 rounded-sm border border-border-medium bg-white/60 px-8 py-4 text-xs tracking-[0.15em] text-primary uppercase backdrop-blur-sm transition-all duration-500 hover:border-secondary hover:text-secondary"
+								class="group inline-flex w-full items-center justify-center gap-3 rounded-sm border border-border-medium bg-white/60 px-5 py-4 text-center text-xs tracking-[0.15em] text-primary uppercase backdrop-blur-sm transition-all duration-500 hover:border-secondary hover:text-secondary sm:w-auto sm:px-8"
 							>
 								<svg
-									class="h-4 w-4"
+									class="h-4 w-4 shrink-0"
 									fill="none"
 									viewBox="0 0 24 24"
 									stroke="currentColor"
@@ -245,7 +247,7 @@
 
 	<!-- Scroll Indicator -->
 	<div
-		class="absolute bottom-10 left-1/2 -translate-x-1/2 opacity-0"
+		class="absolute bottom-10 left-1/2 hidden -translate-x-1/2 opacity-0 sm:block"
 		class:animate-fade-in={heroVisible}
 		style="animation-delay: 1.3s"
 	>

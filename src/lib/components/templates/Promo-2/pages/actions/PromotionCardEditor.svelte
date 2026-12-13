@@ -31,7 +31,7 @@
 	let saving = $state(false);
 	let saveError = $state('');
 	const dialogInput =
-		'min-h-11 w-full rounded-sm border border-ink-300 bg-surface-raised px-3 py-2 text-sm text-ink-900 focus:border-link-600 focus:ring-link-600';
+		'min-h-11 w-full rounded-sm border border-ink-300 bg-surface-raised px-3 py-2 text-base text-ink-900 focus:border-link-600 focus:ring-link-600 sm:text-sm';
 
 	function mountDialog(dialog: HTMLDialogElement) {
 		dialog.showModal();
@@ -79,7 +79,7 @@
 		event.preventDefault();
 		if (!saving) onClose();
 	}}
-	class="m-auto max-h-[90dvh] w-[calc(100%-2rem)] max-w-md overflow-y-auto rounded-xl border border-ink-200 bg-surface-raised p-5 text-ink-900 shadow-elevated backdrop:bg-scrim/60 sm:p-6"
+	class="m-auto max-h-[90dvh] w-[calc(100%-2rem)] max-w-md overflow-y-auto overscroll-contain rounded-xl border border-ink-200 bg-surface-raised p-5 text-ink-900 shadow-elevated backdrop:bg-scrim/60 sm:p-6"
 >
 	<form onsubmit={saveManagement} aria-busy={saving}>
 		<h2 id={dialogId} class="text-xl">
@@ -91,9 +91,9 @@
 			</p>
 		{/if}
 		{#if mode !== 'remove'}
-			<fieldset disabled={saving} class="mt-5 grid gap-4">
+			<fieldset disabled={saving} class="mt-5 grid min-w-0 gap-4">
 				{#if mode === 'add'}
-					<label class="grid gap-1.5 text-sm font-medium">
+					<label class="grid min-w-0 gap-1.5 text-sm font-medium">
 						Название
 						<input
 							type="text"
@@ -104,7 +104,7 @@
 						/>
 					</label>
 				{/if}
-				<label class="grid gap-1.5 text-sm font-medium">
+				<label class="grid min-w-0 gap-1.5 text-sm font-medium">
 					Категория
 					<select class={dialogInput} bind:value={categoryInput}>
 						{#if !categories.some((filter) => filter.key === categoryInput)}
@@ -115,7 +115,7 @@
 						{/each}
 					</select>
 				</label>
-				<label class="grid gap-1.5 text-sm font-medium">
+				<label class="grid min-w-0 gap-1.5 text-sm font-medium">
 					Дата окончания
 					<input
 						type="date"

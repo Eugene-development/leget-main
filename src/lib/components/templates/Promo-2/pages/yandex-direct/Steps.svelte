@@ -74,10 +74,10 @@
 	});
 </script>
 
-<section class="relative overflow-hidden py-section-sm lg:py-section" bind:this={sectionEl}>
+<section class="relative overflow-hidden py-14 md:py-section-sm lg:py-section" bind:this={sectionEl}>
 	<div class="p2-container mx-auto">
 		<!-- Header -->
-		<div class="mb-16 opacity-0 transition-all duration-700" use:reveal={"animate-fade-up"}>
+		<div class="mb-10 opacity-0 transition-all duration-700 md:mb-16" use:reveal={"animate-fade-up"}>
 			<EditableField
 				fieldKey="Steps.label"
 				label="Лейбл"
@@ -115,13 +115,13 @@
 		<div class="grid gap-0 sm:grid-cols-2 lg:grid-cols-4">
 			{#each steps as step, i}
 				<div
-					class="group relative border-b border-border-light py-10 opacity-0 transition-colors duration-300 hover:bg-surface-warm/50 sm:border-r sm:last:border-r-0 lg:border-b-0 lg:px-8 lg:first:pl-0 lg:last:pr-0"
+					class="group relative border-b border-border-light py-7 opacity-0 transition-colors duration-300 hover:bg-surface-warm/50 sm:px-6 sm:py-8 sm:odd:border-r sm:odd:pl-0 sm:even:pr-0 lg:border-r lg:border-b-0 lg:px-8 lg:py-10 lg:first:pl-0 lg:last:border-r-0 lg:last:pr-0"
 					use:reveal={"animate-fade-up"}
 					style="animation-delay: {0.1 + i * 0.12}s"
 				>
 					<!-- Step number -->
 					<div
-						class="mb-6 text-5xl font-light text-border-medium transition-colors duration-300 group-hover:text-accent lg:text-6xl"
+						class="mb-4 text-4xl font-light text-border-medium transition-colors duration-300 group-hover:text-accent sm:mb-6 sm:text-5xl lg:text-6xl"
 						style="font-family: var(--font-heading);"
 					>
 						<ContentText

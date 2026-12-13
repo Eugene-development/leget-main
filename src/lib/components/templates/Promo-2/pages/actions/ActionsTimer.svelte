@@ -71,10 +71,10 @@
 	});
 </script>
 
-<section class="relative bg-surface pt-16 pb-24 lg:pt-24 lg:pb-32" bind:this={sectionEl}>
+<section class="relative bg-surface py-14 lg:pt-24 lg:pb-32" bind:this={sectionEl}>
 	<div class="p2-container mx-auto">
 		<div
-			class="relative flex flex-col items-center gap-16 opacity-0 transition-all duration-700 lg:flex-row lg:justify-between lg:gap-24"
+			class="relative flex flex-col items-center gap-10 opacity-0 transition-all duration-700 lg:flex-row lg:justify-between lg:gap-24"
 			use:reveal={"animate-fade-up"}
 		>
 			<!-- Text content -->
@@ -130,17 +130,18 @@
 					{/snippet}
 				</EditableField>
 
-				<div class="mt-10">
+				<div class="mt-8 sm:mt-10">
 					<EditableField
 						fieldKey="ActionsTimer.ctaText"
 						label="Текст кнопки"
 						value={editableText(data?.ctaText, 'Консультация по акциям')}
 						{isEditable}
 						onSave={(v) => saveField('ctaText', v)}
+						class="inline-block w-full sm:w-auto"
 					>
 						{#snippet children(displayValue)}
 							<button
-								class="group inline-flex cursor-pointer items-center gap-3 rounded-sm bg-primary px-8 py-4 text-xs tracking-[0.15em] text-white uppercase transition-all duration-500 hover:bg-secondary"
+								class="group inline-flex w-full cursor-pointer items-center justify-center gap-3 rounded-sm bg-primary px-5 py-4 text-center text-xs tracking-[0.15em] text-white uppercase transition-all duration-500 hover:bg-secondary sm:w-auto sm:px-8"
 								type="button"
 								data-metrika-goal="pages_actions_actionstimer_open"
 								data-goal-action="open"
@@ -154,7 +155,7 @@
 							>
 								<RichText value={displayValue} />
 								<svg
-									class="h-4 w-4 transition-transform duration-300 group-hover:translate-x-1"
+									class="h-4 w-4 shrink-0 transition-transform duration-300 group-hover:translate-x-1"
 									fill="none"
 									viewBox="0 0 24 24"
 									stroke="currentColor"
@@ -173,9 +174,9 @@
 			</div>
 
 			<!-- Timer display -->
-			<div class="flex flex-wrap items-center justify-center gap-2 sm:gap-6 lg:justify-end">
+			<div class="grid w-full max-w-sm grid-cols-4 gap-2 sm:flex sm:w-auto sm:max-w-none sm:items-center sm:justify-center sm:gap-4 lg:justify-end lg:gap-6">
 				{#each [{ v: timeLeft.days, l: 'Дней' }, { v: timeLeft.hours, l: 'Часов' }, { v: timeLeft.minutes, l: 'Минут' }, { v: timeLeft.seconds, l: 'Секунд' }] as unit, i}
-					<div class="flex w-[64px] flex-col items-center gap-2 sm:w-[90px] sm:gap-4 lg:w-[110px]">
+					<div class="flex min-w-0 flex-col items-center gap-1.5 sm:w-[90px] sm:gap-4 lg:w-[110px]">
 						<div
 							class="group relative flex aspect-square w-full items-center justify-center border border-border-light bg-white shadow-soft"
 						>
@@ -183,13 +184,13 @@
 								class="absolute inset-2 border border-border-light/50 opacity-0 transition-opacity duration-500 group-hover:opacity-100"
 							></div>
 							<span
-								class="text-3xl font-light tracking-tighter text-primary tabular-nums sm:text-5xl lg:text-6xl"
+								class="text-2xl font-light tracking-tighter text-primary tabular-nums sm:text-5xl lg:text-6xl"
 								style="font-family: var(--font-heading);"
 							>
 								{pad(unit.v)}
 							</span>
 						</div>
-						<span class="text-[10px] tracking-[0.25em] text-secondary uppercase"
+						<span class="text-center text-[10px] tracking-[0.1em] text-secondary uppercase sm:tracking-[0.25em]"
 							><ContentText
 								bind:data
 								{editContext}
@@ -203,7 +204,7 @@
 					</div>
 					{#if i < 3}
 						<div
-							class="flex flex-col items-center px-1 pb-6 text-2xl font-light text-border-medium sm:px-0 sm:pb-8 sm:text-4xl lg:pb-10 lg:text-5xl"
+							class="hidden flex-col items-center pb-8 text-4xl font-light text-border-medium sm:flex lg:pb-10 lg:text-5xl"
 						>
 							:
 						</div>

@@ -71,9 +71,9 @@
 	});
 </script>
 
-<section bind:this={sectionEl} class="p2-container mx-auto py-section-sm lg:py-section">
+<section bind:this={sectionEl} class="p2-container mx-auto py-14 sm:py-20 lg:py-section">
 	<div
-		class="mb-16 text-center opacity-0 transition-all duration-700"
+		class="mb-10 text-center opacity-0 transition-all duration-700 md:mb-16"
 		use:reveal={"animate-fade-up"}
 	>
 		<EditableField
@@ -92,15 +92,15 @@
 		</EditableField>
 	</div>
 
-	<div class="grid grid-cols-1 gap-6 md:grid-cols-3">
+	<div class="grid grid-cols-1 gap-5 sm:gap-6 md:grid-cols-3">
 		{#each features as feature, i}
 			<div
-				class="relative flex min-h-[250px] flex-col justify-end overflow-hidden rounded-3xl bg-white p-10 opacity-0 shadow-soft transition-shadow duration-300 hover:shadow-elevated {feature.colSpan}"
+				class="relative flex flex-col justify-end overflow-hidden rounded-2xl bg-white p-6 pt-16 opacity-0 shadow-soft transition-shadow duration-300 hover:shadow-elevated sm:rounded-3xl sm:p-8 sm:pt-20 md:min-h-[250px] md:p-10 md:pt-24 {feature.colSpan}"
 				use:reveal={"animate-fade-up"}
 				style="animation-delay: {0.1 + i * 0.1}s"
 			>
 				<div
-					class="absolute top-8 right-8 text-6xl font-normal text-secondary"
+					class="absolute top-5 right-5 text-4xl font-normal text-secondary sm:top-6 sm:right-6 sm:text-5xl md:top-8 md:right-8 md:text-6xl"
 					style="font-family: var(--font-heading);"
 				>
 					<ContentText

@@ -55,7 +55,7 @@
 	});
 </script>
 
-<section bind:this={sectionEl} class="relative overflow-hidden bg-primary py-28 lg:py-36">
+<section bind:this={sectionEl} class="relative overflow-hidden bg-primary py-14 md:py-24 lg:py-36">
 	<!-- Decorations -->
 	<div
 		class="absolute top-0 left-0 h-72 w-72 -translate-x-1/2 -translate-y-1/2 rotate-12 border border-white/5"
@@ -132,13 +132,13 @@
 			</div>
 
 			<div
-				class="mt-10 flex flex-wrap items-center gap-4 opacity-0"
+				class="mt-8 flex flex-col items-stretch gap-3 opacity-0 sm:mt-10 sm:flex-row sm:flex-wrap sm:items-center sm:gap-4"
 				class:animate-fade-up={visible}
 				style="animation-delay: 0.8s"
 			>
 				<a
 					href="#vacancies"
-					class="group inline-flex items-center gap-3 rounded-sm border border-primary-accent bg-primary-accent px-8 py-4 text-xs tracking-[0.15em] text-on-primary-accent uppercase transition-all duration-500 hover:border-primary-accent hover:bg-primary-accent-hover hover:text-primary-accent focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-primary-accent"
+					class="group inline-flex items-center justify-center gap-3 rounded-sm border border-primary-accent bg-primary-accent px-5 py-4 text-center text-xs tracking-[0.15em] text-on-primary-accent uppercase transition-all duration-500 hover:border-primary-accent hover:bg-primary-accent-hover hover:text-primary-accent focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-primary-accent sm:px-8"
 				>
 					<ContentText
 						bind:data
@@ -151,7 +151,7 @@
 						richText={false}
 					/>
 					<svg
-						class="h-4 w-4 transition-transform duration-300 group-hover:translate-x-1"
+						class="h-4 w-4 shrink-0 transition-transform duration-300 group-hover:translate-x-1"
 						fill="none"
 						viewBox="0 0 24 24"
 						stroke="currentColor"
@@ -165,7 +165,7 @@
 					</svg>
 				</a>
 				<button
-					class="inline-flex items-center gap-2 rounded-sm border border-white/20 px-8 py-4 text-xs tracking-[0.15em] text-on-primary uppercase transition-all duration-500 hover:border-white/50 hover:text-on-primary"
+					class="inline-flex items-center justify-center gap-2 rounded-sm border border-white/20 px-5 py-4 text-center text-xs tracking-[0.15em] text-on-primary uppercase transition-all duration-500 hover:border-white/50 hover:text-on-primary sm:px-8"
 					type="button"
 					data-metrika-goal="pages_careers_hero_open"
 					data-goal-action="open"
@@ -189,14 +189,14 @@
 
 		<!-- Stats -->
 		<div
-			class="mt-20 grid grid-cols-2 gap-px border border-white/10 opacity-0 md:grid-cols-4"
+			class="mt-12 grid grid-cols-2 gap-px border border-white/10 opacity-0 md:mt-20 md:grid-cols-4"
 			class:animate-fade-up={visible}
 			style="animation-delay: 1s"
 		>
 			{#each stats as stat, statIndex}
-				<div class="flex flex-col gap-1.5 bg-white/5 px-6 py-5 backdrop-blur-sm xl:px-8">
+				<div class="flex min-w-0 flex-col gap-1.5 bg-white/5 px-4 py-4 backdrop-blur-sm sm:px-6 sm:py-5 xl:px-8">
 					<span
-						class="text-3xl font-light text-primary-accent-hover"
+						class="text-2xl font-light text-primary-accent-hover sm:text-3xl"
 						style="font-family: var(--font-heading);"
 						><ContentText
 							bind:data
@@ -210,7 +210,7 @@
 							richText={false}
 						/></span
 					>
-					<span class="text-xs tracking-wide text-on-primary"
+					<span class="text-xs tracking-wide wrap-break-word text-on-primary"
 						><ContentText
 							bind:data
 							{editContext}

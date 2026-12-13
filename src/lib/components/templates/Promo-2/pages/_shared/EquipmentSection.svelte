@@ -13,6 +13,10 @@
 	import { richTextToPlainText } from '$lib/utils/rich-text';
 	import '$lib/components/templates/Promo-1/theme.css';
 	import '../equipment/equipment.css';
+	import '../equipment/folio.css';
+	import { reveal } from '../../reveal';
+	import LightingScene from '../equipment/EquipmentLighting/v3/LightingScene.svelte';
+	import Drawing from '../equipment/Drawing.svelte';
 
 	type SectionType =
 		| 'EquipmentAppliances'
@@ -27,7 +31,7 @@
 		isEditable = false,
 		variant = 'v1',
 		componentType
-	}: PageComponentProps & { componentType: SectionType; variant?: 'v1' | 'v2' } = $props();
+	}: PageComponentProps & { componentType: SectionType; variant?: 'v1' | 'v2' | 'v3' } = $props();
 	const defaults = $derived(equipmentDefaults[componentType]);
 	const defaultItems: readonly EquipmentItem[] = $derived(
 		'items' in defaults ? defaults.items : []
@@ -134,7 +138,7 @@
 	/>
 {/snippet}
 
-<!-- Оба варианта редактируют одни и те же поля и используют полный массив при правке. -->
+<!-- Все варианты редактируют одни и те же поля и используют полный массив при правке. -->
 {#snippet heading()}
 	<ContentText
 		bind:data
@@ -237,7 +241,95 @@
 	/>
 {/snippet}
 
-{#if variant === 'v2'}
+{#if variant === 'v3'}
+	{@const lighting = componentType === 'EquipmentLighting'}
+	{@const stone = componentType === 'EquipmentWorktops'}
+	{@const appliances = componentType === 'EquipmentAppliances'}
+	<section
+		class={['eq-folio', { 'eq-stone': stone, 'eq-light': lighting, 'eq-static': isEditable }]}
+		data-p1-theme={blockTheme(data, lighting ? 'dark' : 'light')}
+		aria-labelledby={`${disclosureName}-title`}
+	>
+		<div
+			class={['eq-spread p2-container', { 'eq-appliances': appliances }]}
+			use:reveal={isEditable ? 'eq-edit' : 'eq-in'}
+		>
+			<div class="eq-intro">
+				<h2 class="eq-title" id={`${disclosureName}-title`}>{@render heading()}</h2>
+				<p class="eq-copy">{@render description()}</p>
+				{#if componentType === 'EquipmentPlumbing' || componentType === 'EquipmentStorage'}
+					<Drawing sink={componentType === 'EquipmentPlumbing'} />
+				{/if}
+			</div>
+			{#if lighting}
+				{@const src = String(data?.image ?? equipmentDefaults.EquipmentLighting.image)}
+				{#if src.trim() || canEditImages}
+					<LightingScene {src} {isEditable} />
+				{/if}
+				{#if items.length}
+					<div class="eq-scenes">
+						{#each items as item, index (index)}
+							{#if isEditable || !editableText(item.title).trim() || !editableText(item.description).trim()}
+								<div class="eq-scene-copy">
+									<h3>{@render itemTitle(item, index)}</h3>
+									<p class="eq-copy">{@render itemDescription(item, index)}</p>
+								</div>
+							{:else}
+								<details name={disclosureName} open={index === 0}>
+									<summary>
+										<h3>{@render itemTitle(item, index)}</h3>
+									</summary>
+									<p class="eq-copy">{@render itemDescription(item, index)}</p>
+								</details>
+							{/if}
+						{/each}
+					</div>
+				{/if}
+			{:else if appliances}
+				{@const src = String(data?.image ?? equipmentDefaults.EquipmentAppliances.image)}
+				{#if src.trim() || canEditImages}
+					<div class="eq-photo">
+						<ImageFallback
+							imagePath={['image']}
+							{src}
+							alt="Встроенная техника в кухонной колонне"
+							class="block h-full w-full object-cover"
+							loading="lazy"
+						/>
+					</div>
+				{/if}
+				<div class="eq-makers">
+					<p class="eq-caption">{@render brandsLabel()}</p>
+					<ul role="list">
+						{#each brands as brand, index (index)}
+							<li>{@render brandName(brand, index)}</li>
+						{/each}
+					</ul>
+					<p class="eq-copy">{@render brandsNote()}</p>
+					{#if isEditable && editContext}{@render addBrandsButton()}{/if}
+				</div>
+			{:else if items.length}
+				<ul class="eq-list" role="list">
+					{#each items as item, index (index)}
+						<li use:reveal={isEditable ? 'eq-edit' : 'eq-in'}>
+							{#if stone}
+								{@const src = itemImage(item, index)}
+								{#if src || canEditImages}
+									<div class="eq-photo">{@render worktopImage(item, index, src)}</div>
+								{/if}
+							{:else}
+								<span aria-hidden="true" class="eq-index">{String(index + 1).padStart(2, '0')}</span
+								>
+							{/if}
+							<h3>{@render itemTitle(item, index)}</h3>
+							<p class="eq-copy">{@render itemDescription(item, index)}</p>
+						</li>
+					{/each}
+				</ul>
+			{/if}
+		</div>
+	</section>
+{:else if variant === 'v2'}
 	{@const lighting = componentType === 'EquipmentLighting'}
 	<div
 		class={['equipment-v2 equipment-section', { 'equipment-warm': warm && !lighting }]}
@@ -324,26 +416,30 @@
 		</section>
 	</div>
 {:else}
-	<section class="relative py-section-sm lg:py-section {warm ? 'bg-surface-warm' : 'bg-surface'}">
+	<section
+		class="relative py-12 md:py-section-xs lg:py-section {warm ? 'bg-surface-warm' : 'bg-surface'}"
+	>
 		<div class="p2-container mx-auto">
 			<div class="grid gap-6 lg:grid-cols-[1fr_1.3fr] lg:gap-20">
 				<h2
-					class="max-w-lg text-section-title text-primary"
+					class="max-w-lg min-w-0 text-section-title wrap-break-word text-primary"
 					style="font-family: var(--font-heading);"
 				>
 					{@render heading()}
 				</h2>
-				<p class="max-w-2xl text-prose text-secondary">
+				<p class="max-w-2xl min-w-0 text-prose wrap-break-word text-secondary">
 					{@render description()}
 				</p>
 			</div>
 			{#if componentType === 'EquipmentAppliances'}
-				<p class="mt-12 text-prose text-secondary">{@render brandsLabel()}</p>
+				<p class="mt-8 text-prose text-secondary sm:mt-12">{@render brandsLabel()}</p>
 				<ul
-					class="mt-5 flex flex-wrap items-center justify-between gap-x-10 gap-y-6 border-y border-border-light py-8 lg:py-10"
+					class="mt-5 flex flex-wrap items-center justify-start gap-x-6 gap-y-4 border-y border-border-light py-6 sm:justify-between sm:gap-x-10 sm:gap-y-6 sm:py-8 lg:py-10"
 				>
 					{#each brands as brand, index (index)}
-						<li class="text-prose text-primary">{@render brandName(brand, index)}</li>
+						<li class="text-prose wrap-break-word text-primary">
+							{@render brandName(brand, index)}
+						</li>
 					{/each}
 				</ul>
 				<p class="mt-5 text-prose text-secondary">{@render brandsNote()}</p>
@@ -351,9 +447,9 @@
 					<div class="mt-4">{@render addBrandsButton()}</div>
 				{/if}
 			{:else}
-				<div class="mt-12 grid gap-x-12 sm:grid-cols-2 lg:mt-16 lg:gap-x-20">
+				<div class="mt-8 grid gap-x-10 sm:mt-12 sm:grid-cols-2 md:gap-x-12 lg:mt-16 lg:gap-x-20">
 					{#each items as item, index (index)}
-						<div class="border-t border-border-light py-7 lg:py-8">
+						<div class="min-w-0 border-t border-border-light py-5 sm:py-7 lg:py-8">
 							{#if componentType === 'EquipmentWorktops'}
 								{@const imageSrc = itemImage(item, index)}
 								{#if imageSrc || canEditImages}
@@ -362,10 +458,13 @@
 									</div>
 								{/if}
 							{/if}
-							<h3 class="text-card-title text-primary" style="font-family: var(--font-heading);">
+							<h3
+								class="text-card-title wrap-break-word text-primary"
+								style="font-family: var(--font-heading);"
+							>
 								{@render itemTitle(item, index)}
 							</h3>
-							<p class="mt-3 max-w-lg text-prose text-secondary">
+							<p class="mt-3 max-w-lg text-prose wrap-break-word text-secondary">
 								{@render itemDescription(item, index)}
 							</p>
 						</div>

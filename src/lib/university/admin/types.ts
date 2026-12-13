@@ -10,7 +10,7 @@ export interface EditorQuestion {
 export interface EditorLesson {
 	id: string;
 	title: string;
-	sections: { title: string; text: string }[];
+	sections: { title: string; text: string; diagram?: string[][] }[];
 	questions: EditorQuestion[];
 	practice?: string | null;
 	video_id?: string | null;

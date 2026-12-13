@@ -24,9 +24,19 @@ const module = { exports: {} };
 new Function('module', 'exports', 'require', output)(module, module.exports, (name) => {
 	if (name === 'svelte/internal/server') return server;
 	if (name === '$lib/site-settings/appearance') return appearance;
+	if (name === '$app/environment') return { version: 'build-1' };
 	throw new Error(`Unexpected dependency: ${name}`);
 });
 const Component = module.exports.default;
+const endpoint = loadServerModule(
+	new URL('../src/routes/site-appearance.css/+server.ts', import.meta.url),
+	{ 'node:zlib': await import('node:zlib') }
+);
+const stylesheetHref = (head) => head.match(/<link rel="stylesheet" href="([^"]+)"/)?.[1]?.replaceAll('&amp;', '&');
+const served = async (href, headers = {}) => {
+	const url = new URL(href, 'https://one.test');
+	return endpoint.GET({ url, request: new Request(url, { headers }) });
+};
 const colors = {
 	primaryColor: '#253545',
 	accentColor: '#713f55',
@@ -36,8 +46,56 @@ const colors = {
 	radiusPreset: 'sharp'
 };
 
-test('the first server render includes root overrides, before hydration', () => {
-	const { head } = render(Component, { props: { value: colors } });
+test('a site links one cached stylesheet instead of inlining ~1 MB into every page', async () => {
+	const { head } = render(Component, { props: { value: colors, designSystem: 'graphite' } });
+	assert.doesNotMatch(head, /<style/);
+	const href = stylesheetHref(head);
+	assert.ok(href, head);
+	assert.match(href, /^\/site-appearance\.css\?/);
+	assert.match(href, /s=e5edf4/);
+	assert.match(href, /ds=graphite/);
+	assert.match(href, /v=build-1/);
+
+	const response = await served(href);
+	assert.equal(response.status, 200);
+	assert.match(response.headers.get('content-type'), /^text\/css/);
+	assert.match(response.headers.get('cache-control'), /immutable/);
+	const css = await response.text();
+	assert.equal(css, appearance.siteAppearanceStylesheet(colors, 'graphite'));
+	assert.match(css, /--ds-color-surface: #e5edf4 !important/);
+
+	const compressed = await served(href, { 'accept-encoding': 'gzip, br' });
+	assert.equal(compressed.headers.get('content-encoding'), 'gzip');
+	const { gunzipSync } = await import('node:zlib');
+	assert.equal(gunzipSync(Buffer.from(await compressed.arrayBuffer())).toString('utf8'), css);
+});
+
+test('the stylesheet address carries only normalized values', async () => {
+	const attack = '</style><script>alert(1)</script>';
+	const href = appearance.siteAppearanceStylesheetHref(
+		{ ...colors, surfaceColor: attack, fontPreset: attack, extra: attack },
+		'../../etc'
+	);
+	assert.doesNotMatch(href, /script|alert|extra|etc/);
+	assert.match(href, /s=faf9f7/);
+	assert.match(href, /ds=base/);
+
+	const css = await (await served('/site-appearance.css?s=%3C%2Fstyle%3E&f=x&ds=nope')).text();
+	assert.doesNotMatch(css, /<\/style>|nope/);
+	assert.equal(css, appearance.siteAppearanceStylesheet({}, 'base'));
+});
+
+test('a repeated appearance is computed once per process', () => {
+	const first = appearance.siteAppearanceStylesheet(colors, 'base');
+	const started = performance.now();
+	const second = appearance.siteAppearanceStylesheet({ ...colors }, 'unknown-system');
+	assert.equal(second, first, 'неизвестная система совпадает с Базовой');
+	assert.ok(performance.now() - started < 20, 'повтор берётся из кэша, а не считается заново');
+});
+
+test('the inline preview mode still renders root overrides, before hydration', () => {
+	const { head } = render(Component, { props: { value: colors, inline: true } });
+	assert.doesNotMatch(head, /<link/);
 	assert.match(head, /<style data-site-appearance(?:="")?>:root \{/);
 	assert.match(head, /--ds-color-surface: #e5edf4 !important/);
 	assert.match(head, /--color-surface: var\(--ds-color-surface\) !important/);
@@ -48,7 +106,12 @@ test('the first server render includes root overrides, before hydration', () => 
 test('disabled or absent settings emit no overriding stylesheet', () => {
 	for (const value of [undefined, null, false, '', []]) {
 		assert.equal(appearance.siteAppearanceStylesheet(value), '');
-		assert.doesNotMatch(render(Component, { props: { value } }).head, /<style/);
+		assert.equal(appearance.siteAppearanceStylesheetHref(value), '');
+		assert.doesNotMatch(render(Component, { props: { value } }).head, /<style|<link/);
+		assert.doesNotMatch(
+			render(Component, { props: { value, inline: true } }).head,
+			/<style|<link/
+		);
 	}
 });
 
@@ -58,10 +121,10 @@ test('separate page/site renders never share the preceding appearance', () => {
 		props: { value: { ...colors, surfaceColor: '#fff4e5' } }
 	}).head;
 	const disabled = render(Component, { props: { value: null } }).head;
-	assert.match(first, /#e5edf4/);
-	assert.doesNotMatch(other, /#e5edf4/);
-	assert.match(other, /#fff4e5/);
-	assert.doesNotMatch(disabled, /#e5edf4|#fff4e5|<style/);
+	assert.match(first, /e5edf4/);
+	assert.doesNotMatch(other, /e5edf4/);
+	assert.match(other, /fff4e5/);
+	assert.doesNotMatch(disabled, /e5edf4|fff4e5|<style|<link/);
 });
 
 test('the scoped preview rebinds color/font/radius aliases at its own element', () => {
@@ -77,6 +140,7 @@ test('untrusted values cannot close the style tag or add CSS declarations', () =
 	const attack = '</style><script>alert(1)</script>';
 	const { head } = render(Component, {
 		props: {
+			inline: true,
 			value: {
 				primaryColor: attack,
 				accentColor: attack,
@@ -149,7 +213,7 @@ test('saving and disabling use the shared site header without changing another s
 	assert.equal(license.headerData.phone, 'keep-me');
 	assert.match(
 		render(Component, { props: { value: license.headerData.siteAppearance } }).head,
-		/#e5edf4/
+		/s=e5edf4/
 	);
 	for (const surfaceColor of ['#101010', '#oops']) {
 		const invalid = await save(true, { surfaceColor });
@@ -171,7 +235,7 @@ test('saving and disabling use the shared site header without changing another s
 	assert.equal(license.headerData.siteAppearance, null);
 	assert.doesNotMatch(
 		render(Component, { props: { value: license.headerData.siteAppearance } }).head,
-		/<style/
+		/<style|<link/
 	);
 	assert.equal(license.headerData.phone, 'keep-me');
 	assert.deepEqual(other.headerData, { phone: 'other-site' });

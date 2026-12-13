@@ -28,7 +28,7 @@
 	const footerAccount = createFooterAccount();
 	const clientAccount = createClientAccount();
 	const authButtonClass =
-		'h-9 rounded-full border border-current/15 bg-current/5 px-4 text-xs font-semibold transition-colors hover:border-current/35 hover:bg-current/10';
+		'min-h-11 md:min-h-9 rounded-full border border-current/15 bg-current/5 px-4 text-xs font-semibold transition-colors hover:border-current/35 hover:bg-current/10';
 	let savingSettings = $state(false);
 	let themeError = $state(false);
 	let widthDraft = $state<number>();
@@ -274,7 +274,7 @@
 		? 'bg-surface-warm text-text-primary'
 		: 'bg-primary text-inverse'}"
 >
-	<div class="absolute top-6 right-6 z-[100]">
+	<div class="md:absolute md:top-6 md:right-6 md:z-[100] max-md:[&:has(button)]:p-2">
 		<LayoutArticleSettings
 			{editContext}
 			{isEditable}
@@ -287,10 +287,10 @@
 	<div class="h-px w-full bg-linear-to-r from-transparent via-accent to-transparent"></div>
 
 	<!-- Main Footer Content -->
-	<div class="p2-container mx-auto pt-16 pb-10 lg:pt-20 lg:pb-14">
-		<div class="grid grid-cols-2 gap-x-6 gap-y-12 lg:grid-cols-12 lg:gap-8">
+	<div class="p2-container mx-auto pt-12 pb-8 sm:pt-16 sm:pb-10 lg:pt-20 lg:pb-14">
+		<div class="grid grid-cols-2 gap-x-5 gap-y-10 sm:gap-x-6 sm:gap-y-12 lg:grid-cols-12 lg:gap-8">
 			<!-- Brand Column -->
-			<div class="col-span-2 lg:col-span-4">
+			<div class="col-span-2 min-w-0 lg:col-span-4">
 				<a href="/" class="group inline-block max-w-full">
 					{#if logoUrl && !logoFailed}
 						<ImageFallback
@@ -310,7 +310,7 @@
 						/>
 					{:else}
 						<span
-							class="text-3xl font-medium tracking-[0.2em] group-hover:underline lg:text-4xl"
+							class="block text-2xl font-medium tracking-[0.12em] wrap-anywhere group-hover:underline sm:text-3xl sm:tracking-[0.2em] lg:text-4xl"
 							style="font-family: var(--font-heading);"
 						>
 							<ContentText
@@ -344,8 +344,8 @@
 
 			<!-- Navigation Columns -->
 			{#each navColumns as column, columnIndex}
-				<div class="col-span-1 lg:col-span-2">
-					<h4 class="text-xs uppercase">
+				<div class="col-span-1 min-w-0 lg:col-span-2">
+					<h4 class="text-xs uppercase wrap-break-word">
 						<ContentText
 							bind:data
 							{editContext}
@@ -359,10 +359,13 @@
 							richText={false}
 						/>
 					</h4>
-					<ul class="mt-5 flex flex-col gap-3">
+					<ul class="mt-3 flex flex-col gap-0.5 sm:mt-5 sm:gap-3">
 						{#each column.links as link}
 							<li>
-								<a href={link.href} class="text-sm underline-offset-4 hover:underline">
+								<a
+									href={link.href}
+									class="inline-flex min-h-11 items-center text-sm wrap-break-word underline-offset-4 hover:underline sm:min-h-0"
+								>
 									<ContentText
 										bind:data
 										{editContext}
@@ -389,8 +392,8 @@
 			{/each}
 
 			<!-- Contact Column -->
-			<div class="col-span-1 lg:col-span-2">
-				<h4 class="text-xs uppercase">
+			<div class="col-span-2 min-w-0 sm:col-span-1 lg:col-span-2">
+				<h4 class="text-xs uppercase wrap-break-word">
 					<ContentText
 						bind:data
 						{editContext}
@@ -403,11 +406,11 @@
 						richText={false}
 					/>
 				</h4>
-				<div class="mt-1 flex flex-col gap-1">
+				<div class="mt-1 flex flex-col gap-0.5 sm:gap-1.5">
 					{#if phone || isEditable}
 						<a
 							href={phone ? `tel:${phone}` : undefined}
-							class="text-sm wrap-anywhere underline-offset-4 hover:underline"
+							class="inline-flex min-h-11 items-center text-sm wrap-anywhere underline-offset-4 hover:underline sm:min-h-0"
 						>
 							<ContentText
 								bind:data
@@ -426,7 +429,7 @@
 					{#if email || isEditable}
 						<a
 							href={email ? `mailto:${email}` : undefined}
-							class="text-sm wrap-anywhere underline-offset-4 hover:underline"
+							class="inline-flex min-h-11 items-center text-sm wrap-anywhere underline-offset-4 hover:underline sm:min-h-0"
 						>
 							<ContentText
 								bind:data
@@ -445,8 +448,8 @@
 				</div>
 
 				{#if address || isEditable}
-					<div class="mt-6">
-						<p class="text-xs tracking-[0.2em] uppercase">
+					<div class="mt-5 sm:mt-6">
+						<p class="text-xs tracking-[0.15em] uppercase sm:tracking-[0.2em]">
 							<ContentText
 								bind:data
 								{editContext}
@@ -459,7 +462,7 @@
 								richText={false}
 							/>
 						</p>
-						<p class="mt-1 text-sm">
+						<p class="mt-1 text-sm wrap-break-word">
 							<ContentText
 								bind:data
 								{editContext}
@@ -475,8 +478,8 @@
 					</div>
 				{/if}
 
-				<div class="mt-6">
-					<p class="text-xs tracking-[0.2em] uppercase">
+				<div class="mt-5 sm:mt-6">
+					<p class="text-xs tracking-[0.15em] uppercase sm:tracking-[0.2em]">
 						<ContentText
 							bind:data
 							{editContext}
@@ -489,7 +492,7 @@
 							richText={false}
 						/>
 					</p>
-					<p class="mt-1 text-sm">
+					<p class="mt-1 text-sm wrap-break-word">
 						<ContentText
 							bind:data
 							{editContext}
@@ -525,8 +528,11 @@
 					richText={false}
 				/>
 			</p>
-			<div class="flex flex-wrap items-center justify-center gap-x-6 gap-y-3 md:justify-end">
-				<a href={privacyLink} class="text-xs underline-offset-4 hover:underline">
+			<div class="flex flex-wrap items-center justify-center gap-x-5 gap-y-1 md:justify-end md:gap-x-6 md:gap-y-3">
+				<a
+					href={privacyLink}
+					class="inline-flex min-h-11 items-center text-xs underline-offset-4 hover:underline md:min-h-0"
+				>
 					<ContentText
 						bind:data
 						{editContext}
@@ -539,7 +545,10 @@
 						richText={false}
 					/>
 				</a>
-				<a href={termsLink} class="text-xs underline-offset-4 hover:underline">
+				<a
+					href={termsLink}
+					class="inline-flex min-h-11 items-center text-xs underline-offset-4 hover:underline md:min-h-0"
+				>
 					<ContentText
 						bind:data
 						{editContext}
@@ -552,7 +561,7 @@
 						richText={false}
 					/>
 				</a>
-				<div class="flex items-center gap-2">
+				<div class="flex flex-wrap items-center justify-center gap-2">
 					{#snippet managerLabel()}
 						<ContentText
 							bind:data
@@ -569,12 +578,12 @@
 					{#if clientAccount.client}
 						<a
 							href="/crm"
-							class="text-xs underline-offset-4 hover:underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4"
+							class="inline-flex min-h-11 items-center text-xs underline-offset-4 hover:underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 md:min-h-0"
 						>{@render managerLabel()}</a>
 					{:else}
 						<button
 							type="button"
-							class="text-xs underline-offset-4 hover:underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4"
+							class="inline-flex min-h-11 items-center text-xs underline-offset-4 hover:underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 md:min-h-0"
 							data-metrika-goal="layout_footer_manager_open"
 							data-goal-label="Менеджер"
 							data-goal-action="open"

@@ -43,10 +43,10 @@
 </script>
 
 <section
-	class="relative overflow-hidden bg-surface-warm py-section-sm lg:py-section"
+	class="relative overflow-hidden bg-surface-warm py-14 sm:py-20 lg:py-section"
 	bind:this={sectionEl}
 >
-	<div class="relative mx-auto max-w-4xl px-6 text-center xl:px-1">
+	<div class="relative mx-auto max-w-4xl px-4 text-center sm:px-6 xl:px-1">
 		<div class="opacity-0" use:reveal={"animate-fade-up"}>
 			<EditableField
 				fieldKey="FacadesCTA.eyebrow"
@@ -99,9 +99,9 @@
 				{/snippet}
 			</EditableField>
 
-			<div class="mt-10 flex justify-center">
+			<div class="mt-8 flex justify-center sm:mt-10">
 				<button
-					class="group inline-flex items-center gap-3 rounded-sm border border-primary bg-primary px-8 py-4 text-xs tracking-[0.15em] text-white uppercase transition-all duration-500 hover:border-secondary hover:bg-secondary"
+					class="group inline-flex w-full items-center justify-center gap-3 rounded-sm border border-primary bg-primary px-5 py-4 text-center text-xs tracking-[0.15em] text-white uppercase transition-all duration-500 hover:border-secondary hover:bg-secondary sm:w-auto sm:px-8"
 					type="button"
 					data-metrika-goal="pages_facades_facadescta_open"
 					data-goal-action="open"
@@ -121,7 +121,7 @@
 						{/snippet}
 					</EditableField>
 					<svg
-						class="h-4 w-4 transition-transform duration-300 group-hover:translate-x-1"
+						class="h-4 w-4 shrink-0 transition-transform duration-300 group-hover:translate-x-1"
 						fill="none"
 						viewBox="0 0 24 24"
 						stroke="currentColor"

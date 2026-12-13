@@ -8,7 +8,7 @@ export interface Lesson {
 	video_id?: string | null;
 	id: string;
 	title: string;
-	sections?: { title: string; text: string }[];
+	sections?: { title: string; text: string; diagram?: string[][] }[];
 	questions?: Question[];
 }
 export interface Course {

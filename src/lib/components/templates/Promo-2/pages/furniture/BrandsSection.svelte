@@ -89,11 +89,11 @@
 	});
 </script>
 
-<section class="relative bg-surface-warm pb-section-sm lg:pb-section">
-	<div class="p2-container mx-auto pt-20">
-		<div class="flex flex-col gap-24 lg:gap-32">
+<section class="relative bg-surface-warm pb-14 sm:pb-20 lg:pb-section">
+	<div class="p2-container mx-auto pt-12 md:pt-20">
+		<div class="flex flex-col gap-14 md:gap-20 lg:gap-32">
 			{#each brands as brand, brandIndex (brand.id)}
-				<div class="grid items-center gap-12 lg:grid-cols-2 lg:gap-16" data-brand-id={brand.id}>
+				<div class="grid items-center gap-8 lg:grid-cols-2 lg:gap-16" data-brand-id={brand.id}>
 					<!-- Content Box -->
 					<div
 						class="flex flex-col justify-center opacity-0 {brand.reverse ? 'lg:order-last' : ''}"

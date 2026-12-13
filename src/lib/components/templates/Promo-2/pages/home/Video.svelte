@@ -98,15 +98,15 @@
 	});
 </script>
 
-<section class="relative z-10 mt-16 pb-24 lg:mt-24 lg:pb-32" bind:this={sectionEl}>
+<section class="relative z-10 mt-10 pb-12 sm:mt-16 sm:pb-20 lg:mt-24 lg:pb-32" bind:this={sectionEl}>
 	<div class="p2-container mx-auto">
 		<div
-			class="relative overflow-hidden rounded-3xl opacity-0 shadow-[0_28px_60px_-12px] shadow-primary/40"
+			class="relative overflow-hidden rounded-xl opacity-0 shadow-[0_28px_60px_-12px] shadow-primary/40 sm:rounded-2xl lg:rounded-3xl"
 			use:reveal={"animate-scale-in"}
 		>
 			<video
 				bind:this={videoEl}
-				class="h-[400px] w-full bg-black object-cover lg:h-[640px]"
+				class="aspect-video w-full bg-black object-cover lg:aspect-auto lg:h-[640px]"
 				controls
 				muted
 				playsinline

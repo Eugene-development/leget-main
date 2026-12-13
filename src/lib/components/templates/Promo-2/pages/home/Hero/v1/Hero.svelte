@@ -117,7 +117,7 @@
 	});
 </script>
 
-<section class="home-hero relative overflow-hidden bg-surface md:min-h-[90vh]" id="hero">
+<section class="home-hero relative overflow-hidden bg-surface md:min-h-[90svh]" id="hero">
 	<HeroMobileBackground
 		poster={typeof data.mobileBackgroundPoster === 'string'
 			? data.mobileBackgroundPoster
@@ -154,7 +154,7 @@
 
 	<!-- Content -->
 	<div
-		class="home-hero-content relative z-10 flex items-start py-7 md:min-h-[85vh] md:items-center md:py-0"
+		class="home-hero-content relative z-10 flex items-start pt-7 pb-20 md:min-h-[85svh] md:items-center md:py-0"
 	>
 		<div class="p2-container mx-auto w-full">
 			<div class="max-w-2xl">
@@ -177,7 +177,7 @@
 								<svelte:element
 									this={isEditable ? 'span' : 'a'}
 									href={isEditable ? undefined : '/showrooms'}
-									class="inline-flex items-center justify-center gap-2 border border-secondary/30 bg-white/60 px-3 py-1.5 text-[11px] leading-normal tracking-[0.14em] text-secondary uppercase backdrop-blur-sm md:px-4 md:py-2 md:tracking-[0.25em] {isEditable
+									class="inline-flex min-h-11 max-w-full items-center justify-center gap-2 border border-secondary/30 bg-white/60 px-3 py-2 text-[11px] leading-normal tracking-[0.14em] wrap-break-word text-secondary uppercase backdrop-blur-sm md:min-h-0 md:px-4 md:py-2 md:tracking-[0.25em] {isEditable
 										? ''
 										: 'transition-colors hover:border-secondary hover:bg-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-secondary'}"
 								>
@@ -277,7 +277,7 @@
 
 				<!-- CTA Buttons -->
 				<div
-					class="mt-3 grid max-w-sm grid-cols-[minmax(0,8fr)_minmax(0,7fr)] gap-2 opacity-0 md:mt-8 md:flex md:max-w-none md:flex-wrap md:items-center md:gap-4"
+					class="mt-4 grid max-w-sm grid-cols-1 gap-2.5 opacity-0 min-[440px]:grid-cols-2 md:mt-8 md:flex md:max-w-none md:flex-wrap md:items-center md:gap-4"
 					class:animate-fade-up={heroVisible}
 					style="animation-delay: 0.9s"
 				>
@@ -290,7 +290,7 @@
 					>
 						{#snippet children(displayValue)}
 							<button
-								class="group inline-flex min-h-11 cursor-pointer items-center justify-center gap-1 rounded-sm border border-primary bg-primary px-1.5 py-2 text-center text-[10px] tracking-[0.04em] text-inverse uppercase transition-all duration-500 hover:border-secondary hover:bg-secondary focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-secondary max-md:h-full max-md:w-full md:min-h-0 md:gap-3 md:px-8 md:py-4 md:text-xs md:tracking-[0.15em]"
+								class="group inline-flex min-h-11 cursor-pointer items-center justify-center gap-2 rounded-sm border border-primary bg-primary px-4 py-3 text-center text-xs tracking-[0.08em] text-inverse uppercase transition-all duration-500 hover:border-secondary hover:bg-secondary focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-secondary max-md:h-full max-md:w-full md:min-h-0 md:gap-3 md:px-8 md:py-4 md:tracking-[0.15em]"
 								type="button"
 								data-metrika-goal="pages_home_hero_open"
 								data-goal-action="open"
@@ -300,7 +300,7 @@
 							>
 								<span class="min-w-0 wrap-anywhere"><RichText value={displayValue} /></span>
 								<svg
-									class="size-3 shrink-0 transition-transform duration-300 group-hover:translate-x-1 max-[360px]:hidden md:size-4"
+									class="size-3.5 shrink-0 transition-transform duration-300 group-hover:translate-x-1 md:size-4"
 									fill="none"
 									viewBox="0 0 24 24"
 									stroke="currentColor"
@@ -331,7 +331,7 @@
 								onclick={() => {
 									if (!isEditable) openPromo2Form('showroom', '');
 								}}
-								class="group inline-flex min-h-11 cursor-pointer items-center justify-center gap-1 rounded-sm border border-border-medium bg-white/60 px-2 py-2 text-center text-[10px] tracking-[0.04em] text-primary uppercase backdrop-blur-sm transition-all duration-500 hover:border-secondary hover:text-secondary focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-secondary max-md:h-full max-md:w-full md:min-h-0 md:gap-3 md:px-8 md:py-4 md:text-xs md:tracking-[0.15em]"
+								class="group inline-flex min-h-11 cursor-pointer items-center justify-center gap-2 rounded-sm border border-border-medium bg-white/60 px-4 py-3 text-center text-xs tracking-[0.08em] text-primary uppercase backdrop-blur-sm transition-all duration-500 hover:border-secondary hover:text-secondary focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-secondary max-md:h-full max-md:w-full md:min-h-0 md:gap-3 md:px-8 md:py-4 md:tracking-[0.15em]"
 							>
 								<span class="min-w-0 wrap-anywhere"><RichText value={displayValue} /></span>
 							</button>

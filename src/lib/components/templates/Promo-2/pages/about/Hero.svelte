@@ -35,7 +35,7 @@
 	});
 </script>
 
-<section class="p1-surface relative min-h-[90vh] overflow-hidden" id="about-hero" data-p1-theme={theme}>
+<section class="p1-surface relative min-h-[75svh] overflow-hidden md:min-h-[90svh]" id="about-hero" data-p1-theme={theme}>
 	<!-- Background Image -->
 	<div class="absolute inset-0">
 		<ImageFallback
@@ -54,11 +54,11 @@
 	</div>
 
 	<!-- Content -->
-	<div class="relative z-10 flex min-h-[90vh] items-center pb-24">
+	<div class="relative z-10 flex min-h-[75svh] items-center py-10 sm:py-16 md:min-h-[90svh] md:py-24">
 		<div class="p2-container mx-auto w-full">
 			<div
 				data-ds-surface={theme === 'light' ? 'white' : undefined}
-				class="hero-glass relative isolate max-w-2xl rounded-2xl border p-6 backdrop-blur-xl md:p-10 {theme === 'light'
+				class="hero-glass relative isolate max-w-2xl rounded-2xl border p-5 backdrop-blur-xl sm:p-6 md:p-10 {theme === 'light'
 					? 'border-white/60 bg-white/70 shadow-[0_20px_60px] shadow-primary/10 supports-[backdrop-filter:blur(1px)]:bg-white/35'
 					: 'p1-overlay p1-border'}"
 			>
@@ -105,7 +105,7 @@
 					>
 						{#snippet children(displayValue)}
 							<p
-								class="p1-title mt-8 max-w-lg text-prose font-medium"
+								class="p1-title mt-5 max-w-lg text-prose font-medium md:mt-8"
 							>
 								<RichText value={displayValue} />
 							</p>
@@ -115,13 +115,13 @@
 
 				<!-- CTA -->
 				<div
-					class="mt-10 flex flex-wrap items-center gap-4 opacity-0"
+					class="mt-6 flex flex-wrap items-center gap-4 opacity-0 md:mt-10"
 					class:animate-fade-up={visible}
 					style="animation-delay: 0.9s"
 				>
 					<a
 						href={String(data?.ctaPrimaryLink ?? '/showrooms')}
-						class="group inline-flex items-center gap-3 rounded-sm border border-primary bg-primary px-8 py-4 text-xs tracking-[0.15em] text-white uppercase transition-all duration-500 hover:border-secondary hover:bg-secondary"
+						class="group inline-flex w-full items-center justify-center gap-3 rounded-sm border border-primary bg-primary px-5 py-3.5 text-center text-xs tracking-[0.15em] text-white uppercase transition-all duration-500 hover:border-secondary hover:bg-secondary sm:w-auto sm:px-8 sm:py-4"
 					>
 						<EditableField
 							fieldKey="Hero.ctaPrimary"
@@ -135,7 +135,7 @@
 							{/snippet}
 						</EditableField>
 						<svg
-							class="h-4 w-4 transition-transform duration-300 group-hover:translate-x-1"
+							class="h-4 w-4 shrink-0 transition-transform duration-300 group-hover:translate-x-1"
 							fill="none"
 							viewBox="0 0 24 24"
 							stroke="currentColor"
@@ -155,7 +155,7 @@
 
 	<!-- Scroll Indicator -->
 	<div
-		class="absolute bottom-10 left-1/2 -translate-x-1/2 opacity-0"
+		class="absolute bottom-10 left-1/2 hidden -translate-x-1/2 opacity-0 sm:block"
 		class:animate-fade-in={visible}
 		style="animation-delay: 1.3s"
 	>

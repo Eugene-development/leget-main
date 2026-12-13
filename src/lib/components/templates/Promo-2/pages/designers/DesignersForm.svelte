@@ -94,7 +94,7 @@
 
 <section
 	bind:this={sectionEl}
-	class="relative overflow-hidden bg-primary py-section-sm lg:py-section"
+	class="relative overflow-hidden bg-primary py-14 md:py-section-sm lg:py-section"
 	id="application"
 >
 	<div
@@ -105,7 +105,7 @@
 	></div>
 
 	<div class="relative p2-container mx-auto">
-		<div class="grid gap-16 lg:grid-cols-2 lg:gap-24">
+		<div class="grid gap-10 md:gap-14 lg:grid-cols-2 lg:gap-24">
 			<!-- Left: text -->
 			<div class="opacity-0 transition-all duration-700" use:reveal={"animate-fade-up"}>
 				<EditableField
@@ -164,9 +164,10 @@
 							{isEditable}
 							richText={false}
 							onSave={(v) => saveField('phone', v)}
+							class="min-w-0"
 						>
 							{#snippet children(displayValue)}
-								<span class="text-sm text-white/60">{displayValue}</span>
+								<span class="block text-sm wrap-anywhere text-white/60">{displayValue}</span>
 							{/snippet}
 						</EditableField>
 					</div>
@@ -193,9 +194,10 @@
 							{isEditable}
 							richText={false}
 							onSave={(v) => saveField('email', v)}
+							class="min-w-0"
 						>
 							{#snippet children(displayValue)}
-								<span class="text-sm text-white/60">{displayValue}</span>
+								<span class="block text-sm wrap-anywhere text-white/60">{displayValue}</span>
 							{/snippet}
 						</EditableField>
 					</div>
@@ -211,7 +213,7 @@
 				{#if !formSent}
 					<form use:verifyForm={'promo2-designers'}
 						onsubmit={handleSubmit}
-						class="border border-white/10 bg-white/5 p-8 backdrop-blur-sm lg:p-10"
+						class="border border-white/10 bg-white/5 p-5 backdrop-blur-sm sm:p-8 lg:p-10"
 					>
 						<h3 class="mb-6 text-card-title text-white" style="font-family: var(--font-heading);">
 							<ContentText
@@ -239,9 +241,9 @@
 									multiline
 								/>
 							</p>
-							<div class="flex gap-3">
+							<div class="grid grid-cols-1 gap-3 sm:grid-cols-2">
 								<label
-									class="flex flex-1 cursor-pointer items-center gap-3 rounded-sm border px-4 py-3 transition-colors duration-300 {formType ===
+									class="flex min-h-11 cursor-pointer items-center gap-3 rounded-sm border px-4 py-3 transition-colors duration-300 {formType ===
 									'studio'
 										? 'border-accent bg-accent/10'
 										: 'border-white/10 hover:border-white/25'}"
@@ -269,7 +271,7 @@
 									>
 								</label>
 								<label
-									class="flex flex-1 cursor-pointer items-center gap-3 rounded-sm border px-4 py-3 transition-colors duration-300 {formType ===
+									class="flex min-h-11 cursor-pointer items-center gap-3 rounded-sm border px-4 py-3 transition-colors duration-300 {formType ===
 									'freelance'
 										? 'border-accent bg-accent/10'
 										: 'border-white/10 hover:border-white/25'}"
@@ -320,7 +322,7 @@
 								bind:value={formName}
 								required
 								placeholder="Анна Смирнова"
-								class="w-full border border-white/15 bg-transparent px-4 py-2.5 text-sm text-white placeholder-white/25 transition-colors duration-300 outline-none focus:border-accent/60"
+								class="min-h-11 w-full border border-white/15 bg-transparent px-4 py-3 text-base text-white placeholder-white/25 transition-colors duration-300 outline-none focus:border-accent/60 sm:text-sm"
 							/>
 						</div>
 
@@ -345,7 +347,7 @@
 								bind:value={formPhone}
 								required
 								placeholder="+7 (900) 000-00-00"
-								class="w-full border border-white/15 bg-transparent px-4 py-2.5 text-sm text-white placeholder-white/25 transition-colors duration-300 outline-none focus:border-accent/60"
+								class="min-h-11 w-full border border-white/15 bg-transparent px-4 py-3 text-base text-white placeholder-white/25 transition-colors duration-300 outline-none focus:border-accent/60 sm:text-sm"
 							/>
 						</div>
 
@@ -370,7 +372,7 @@
 								bind:value={formEmail}
 								required
 								placeholder="your@email.com"
-								class="w-full border border-white/15 bg-transparent px-4 py-2.5 text-sm text-white placeholder-white/25 transition-colors duration-300 outline-none focus:border-accent/60"
+								class="min-h-11 w-full border border-white/15 bg-transparent px-4 py-3 text-base text-white placeholder-white/25 transition-colors duration-300 outline-none focus:border-accent/60 sm:text-sm"
 							/>
 						</div>
 
@@ -384,7 +386,7 @@
 							data-goal-action="submit_click"
 							type="submit"
 							disabled={isSubmitting}
-							class="group flex w-full items-center justify-center gap-3 border border-accent bg-accent py-4 text-xs tracking-[0.2em] text-primary uppercase transition-all duration-500 hover:border-accent hover:bg-transparent hover:text-accent disabled:opacity-70"
+							class="group flex w-full items-center justify-center gap-3 border border-accent bg-accent px-4 py-4 text-center text-xs tracking-[0.2em] text-primary uppercase transition-all duration-500 hover:border-accent hover:bg-transparent hover:text-accent disabled:opacity-70 sm:px-6"
 						>
 							{#if isSubmitting}
 								<span
@@ -412,7 +414,7 @@
 									richText={false}
 								/>
 								<svg
-									class="h-4 w-4 transition-transform duration-300 group-hover:translate-x-1"
+									class="h-4 w-4 shrink-0 transition-transform duration-300 group-hover:translate-x-1"
 									fill="none"
 									viewBox="0 0 24 24"
 									stroke="currentColor"

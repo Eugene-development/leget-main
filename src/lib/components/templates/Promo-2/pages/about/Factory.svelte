@@ -53,10 +53,10 @@
 	});
 </script>
 
-<section class="relative bg-surface py-section-sm lg:py-section" bind:this={sectionEl}>
+<section class="relative bg-surface py-14 sm:py-20 lg:py-section" bind:this={sectionEl}>
 	<div class="p2-container mx-auto">
 		<!-- Header -->
-		<div class="mb-12 opacity-0 transition-all duration-700" use:reveal={"animate-fade-up"}>
+		<div class="mb-8 opacity-0 transition-all duration-700 sm:mb-12" use:reveal={"animate-fade-up"}>
 			<EditableField
 				fieldKey="Factory.label"
 				label="Лейбл"
@@ -244,7 +244,8 @@
 			min-height: 300px;
 		}
 		.bento-cell--wide {
-			grid-column: span 2;
+			grid-column: span 1;
+			min-height: 220px;
 		}
 		.bento-cell--medium {
 			min-height: 220px;
@@ -260,7 +261,8 @@
 			grid-column: span 1;
 		}
 		.bento-cell {
-			min-height: 200px;
+			min-height: 0;
+			aspect-ratio: 4 / 3;
 		}
 	}
 </style>

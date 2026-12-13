@@ -1,5 +1,5 @@
 <script lang="ts">
-	import type { Snippet } from 'svelte';
+	import { mobileHeaderAction } from '$lib/utils/mobile-header-actions.svelte';
 	import { notifyError } from '$lib/utils/notify-error';
 	import SideDrawer from '$lib/components/SideDrawer.svelte';
 	import ArticleBadge from '$lib/components/ArticleBadge.svelte';
@@ -22,10 +22,9 @@
 	let {
 		data = $bindable(),
 		height = $bindable(40),
-		menuSettings,
 		editContext = null,
 		isEditable = false
-	}: PageComponentProps & { height?: number; menuSettings?: Snippet } = $props();
+	}: PageComponentProps & { height?: number } = $props();
 	const phone = $derived(topBarPhone(data));
 	const email = $derived(topBarEmail(data));
 	const topLinks = $derived(topBarLinks(data));
@@ -103,16 +102,16 @@
 			saving = false;
 		}
 	}
+	mobileHeaderAction('Верхняя панель', () => isEditable && !!editContext, openSettings);
 </script>
 
 <div
 	bind:clientHeight={height}
-	class="relative {isEditable ? 'block' : 'hidden lg:block'}"
+	class="relative {isEditable ? 'hidden md:block' : 'hidden lg:block'}"
 	data-field-toolbar-scope
 >
-	<div class="hidden md:block"><View data={viewData} {isEditable} /></div>
+	<View data={viewData} {isEditable} />
 	{#if isEditable && editContext}
-		<div class="flex flex-wrap items-center gap-2 bg-surface-raised px-2 py-1 md:contents">
 		<button
 			type="button"
 			onclick={openSettings}
@@ -120,7 +119,7 @@
 			data-goal-ignore="Настройки верхней панели владельцем"
 			aria-label="Настройки верхней панели"
 			title="Настройки верхней панели"
-			class="md:absolute md:top-1.5 md:right-1.5 z-[100] flex min-h-11 gap-2 px-3 text-sm md:h-7 md:min-h-0 md:w-7 md:px-0 cursor-pointer items-center justify-center rounded-full border border-on-dark/10 bg-ink-950/80 text-on-dark shadow-lg"
+			class="absolute top-1.5 right-1.5 z-[100] flex h-7 w-7 cursor-pointer items-center justify-center rounded-full border border-on-dark/10 bg-ink-950/80 text-on-dark shadow-lg"
 		>
 			<svg
 				class="h-3.5 w-3.5"
@@ -141,10 +140,7 @@
 					fill="currentColor"
 				/></svg
 			>
-		<span class="md:hidden">Верхняя панель</span>
 		</button>
-		{@render menuSettings?.()}
-		</div>
 	{/if}
 </div>
 
@@ -208,7 +204,7 @@
 								type="button"
 								onclick={() => (links = links.filter((_, index) => index !== i))}
 								data-goal-ignore="Удаление ссылки владельцем"
-								class="cursor-pointer self-start text-xs text-ink-300 underline underline-offset-4"
+								class="inline-flex min-h-11 cursor-pointer items-center self-start text-xs text-ink-300 underline underline-offset-4"
 								aria-label="Удалить ссылку {i + 1}">Удалить ссылку</button
 							>
 						</div>
@@ -239,12 +235,14 @@
 	.top-bar-input {
 		width: 100%;
 		min-width: 0;
+		min-height: 2.75rem;
 		border: 1px solid var(--color-on-dark, currentColor);
 		border-color: color-mix(in srgb, var(--color-on-dark) 20%, transparent);
 		border-radius: var(--radius-xl);
 		padding: 0.75rem;
 		background: transparent;
 		color: var(--color-on-dark);
+		font-size: 1rem;
 	}
 	.top-bar-input:focus-visible {
 		outline: 2px solid var(--color-link-400);

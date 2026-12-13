@@ -2,6 +2,7 @@
 	import { editableText } from '$lib/utils/editable-text';
 	import RichText from '$lib/components/RichText.svelte';
 	// Артикулы: 1.29.2.1, 1.30.2.1 — см. docs/architecture/component-articles-map.md
+	import CatalogBrandLogo from '../_shared/CatalogBrandLogo.svelte';
 	import ImageFallback from '$lib/components/ImageFallback.svelte';
 	import EditableField from '$lib/components/EditableField.svelte';
 	import { saveComponentData, type EditContext } from '$lib/utils/page-edit';
@@ -63,6 +64,9 @@
 				<span class="text-on-dark" aria-current="page">{title}</span>
 			</nav>
 
+			{#if data.brandSlug}
+				<CatalogBrandLogo src={data.logo} size="hero" />
+			{/if}
 			<h1 class="text-page-title text-balance text-on-dark">
 				<EditableField
 					fieldKey="StoleshnicaBrandHero.title"

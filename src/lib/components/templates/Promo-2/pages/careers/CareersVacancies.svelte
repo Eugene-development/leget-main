@@ -113,7 +113,7 @@
 	});
 </script>
 
-<section bind:this={sectionEl} class="bg-surface-warm py-section-sm lg:py-section" id="vacancies">
+<section bind:this={sectionEl} class="bg-surface-warm py-14 md:py-section-sm lg:py-section" id="vacancies">
 	<div class="p2-container mx-auto">
 		<!-- Header -->
 		<div
@@ -171,7 +171,7 @@
 		>
 			{#each departments as dept}
 				<button
-					class="rounded-sm border px-4 py-2 text-xs tracking-wider uppercase transition-all duration-300 {activeDept ===
+					class="min-h-11 rounded-sm border px-4 py-2.5 text-xs tracking-wider uppercase transition-all duration-300 sm:min-h-0 sm:py-2 {activeDept ===
 					dept
 						? 'border-primary bg-primary text-white'
 						: 'border-border-medium bg-white text-secondary hover:border-primary hover:text-primary'}"
@@ -207,9 +207,9 @@
 						onclick={() => (expandedId = expandedId === vac.id ? null : vac.id)}
 					>
 						<div
-							class="flex items-start gap-6 rounded-sm px-6 py-6 transition-colors duration-300 hover:bg-surface-warm sm:items-center sm:px-8"
+							class="flex items-start gap-3 rounded-sm px-4 py-5 transition-colors duration-300 hover:bg-surface-warm sm:items-center sm:gap-6 sm:px-8 sm:py-6"
 						>
-							<div class="flex flex-1 flex-col gap-1 sm:flex-row sm:items-center sm:gap-8">
+							<div class="flex flex-1 flex-col gap-2 sm:flex-row sm:items-center sm:gap-8">
 								<div class="min-w-0 flex-1">
 									<h3
 										class="text-card-title text-primary transition-colors duration-300 group-hover:text-secondary"
@@ -318,7 +318,7 @@
 					</button>
 
 					{#if expandedId === vac.id}
-						<div class="border-t border-border-light bg-surface-warm px-6 py-6 pb-8 sm:px-8">
+						<div class="border-t border-border-light bg-surface-warm px-4 py-5 pb-7 sm:px-8 sm:py-6 sm:pb-8">
 							<p class="max-w-2xl text-prose text-secondary">
 								<ContentText
 									bind:data
@@ -351,7 +351,7 @@
 							</div>
 							<div class="mt-6 flex flex-wrap items-center gap-4">
 								<button
-									class="group inline-flex items-center gap-3 rounded-sm border border-primary bg-primary px-6 py-3 text-xs tracking-[0.15em] text-white uppercase transition-all duration-500 hover:border-secondary hover:bg-secondary"
+									class="group inline-flex min-h-11 w-full items-center justify-center gap-3 rounded-sm border border-primary bg-primary px-6 py-3 text-center text-xs tracking-[0.15em] text-white uppercase transition-all duration-500 hover:border-secondary hover:bg-secondary sm:w-auto"
 									type="button"
 									data-metrika-goal="pages_careers_careersvacancies_open"
 									data-goal-action="open"
@@ -370,7 +370,7 @@
 										richText={false}
 									/>
 									<svg
-										class="h-4 w-4 transition-transform duration-300 group-hover:translate-x-1"
+										class="h-4 w-4 shrink-0 transition-transform duration-300 group-hover:translate-x-1"
 										fill="none"
 										viewBox="0 0 24 24"
 										stroke="currentColor"

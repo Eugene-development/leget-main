@@ -57,14 +57,14 @@
 	});
 </script>
 
-<section class="relative overflow-hidden py-section-sm lg:py-section" bind:this={sectionEl}>
+<section class="relative overflow-hidden py-14 md:py-section-sm lg:py-section" bind:this={sectionEl}>
 	<!-- Decorative border lines -->
 	<div
 		class="absolute top-0 right-0 left-0 h-px bg-linear-to-r from-transparent via-border-medium to-transparent"
 	></div>
 
 	<div class="p2-container mx-auto">
-		<div class="grid gap-12 lg:grid-cols-2 lg:gap-20">
+		<div class="grid gap-8 md:gap-12 lg:grid-cols-2 lg:gap-20">
 			<!-- Left: offer info -->
 			<div class="opacity-0 transition-all duration-700" use:reveal={"animate-fade-up"}>
 				<EditableField
@@ -78,7 +78,7 @@
 						<span
 							class="inline-flex items-center gap-2 text-[11px] tracking-[0.3em] text-accent uppercase"
 						>
-							<span class="inline-block h-1.5 w-1.5 rounded-full bg-accent"></span>
+							<span class="inline-block h-1.5 w-1.5 shrink-0 rounded-full bg-accent"></span>
 							<RichText value={displayValue} />
 						</span>
 					{/snippet}
@@ -123,7 +123,7 @@
 
 				<div class="mt-10">
 					<button
-						class="group inline-flex cursor-pointer items-center gap-3 rounded-sm border border-primary bg-primary px-8 py-4 text-xs tracking-[0.15em] text-inverse uppercase transition-all duration-500 hover:border-secondary hover:bg-secondary"
+						class="group inline-flex w-full cursor-pointer items-center justify-center gap-3 rounded-sm border border-primary bg-primary px-5 py-4 text-center text-xs tracking-[0.15em] text-inverse uppercase transition-all duration-500 hover:border-secondary hover:bg-secondary sm:w-auto sm:px-8"
 						type="button"
 						data-metrika-goal="pages_yandex_direct_offer_open"
 						data-goal-action="open"
@@ -141,7 +141,7 @@
 							{#snippet children(displayValue)}<RichText value={displayValue} />{/snippet}
 						</EditableField>
 						<svg
-							class="h-4 w-4 transition-transform duration-300 group-hover:translate-x-1"
+							class="h-4 w-4 shrink-0 transition-transform duration-300 group-hover:translate-x-1"
 							fill="none"
 							viewBox="0 0 24 24"
 							stroke="currentColor"

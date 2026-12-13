@@ -70,13 +70,13 @@
 </script>
 
 <section
-	class="relative overflow-hidden bg-surface-warm py-section-sm lg:py-section"
+	class="relative overflow-hidden bg-surface-warm py-14 md:py-section-sm lg:py-section"
 	bind:this={sectionEl}
 >
 	<div class="p2-container mx-auto">
 		<!-- Header -->
 		<div
-			class="mb-16 flex flex-col gap-4 opacity-0 transition-all duration-700 lg:flex-row lg:items-end lg:justify-between"
+			class="mb-10 flex flex-col gap-4 opacity-0 transition-all duration-700 md:mb-16 lg:flex-row lg:items-end lg:justify-between"
 			use:reveal={"animate-fade-up"}
 		>
 			<div>
@@ -114,7 +114,7 @@
 			</div>
 
 			<!-- Rating summary -->
-			<div class="flex items-center gap-3 border border-border-light bg-white px-6 py-4">
+			<div class="flex flex-wrap items-center gap-3 border border-border-light bg-white px-4 py-3 sm:px-6 sm:py-4">
 				<div class="flex gap-0.5">
 					{#each Array(5) as _}
 						<svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" class="text-accent">
@@ -153,10 +153,10 @@
 		</div>
 
 		<!-- Reviews grid -->
-		<div class="grid gap-px bg-border-light sm:grid-cols-3">
+		<div class="grid gap-px bg-border-light md:grid-cols-2 lg:grid-cols-3">
 			{#each reviews as review, i}
 				<div
-					class="flex flex-col gap-6 bg-white p-8 opacity-0 transition-all duration-300 hover:bg-surface-warm/30"
+					class="flex flex-col gap-6 bg-white p-5 opacity-0 transition-all duration-300 hover:bg-surface-warm/30 sm:p-6 lg:p-8"
 					use:reveal={"animate-fade-up"}
 					style="animation-delay: {0.1 + i * 0.12}s"
 				>
@@ -197,7 +197,7 @@
 					<!-- Author -->
 					<div class="flex items-center gap-3">
 						<div
-							class="flex h-9 w-9 items-center justify-center border border-border-medium text-xs font-medium text-secondary"
+							class="flex h-9 w-9 shrink-0 items-center justify-center border border-border-medium text-xs font-medium text-secondary"
 						>
 							<ContentText
 								bind:data

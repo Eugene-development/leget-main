@@ -46,7 +46,7 @@
 </script>
 
 <section
-	class="relative overflow-hidden py-section-sm lg:py-section {theme === 'dark'
+	class="relative overflow-hidden py-14 sm:py-20 lg:py-section {theme === 'dark'
 		? 'bg-primary'
 		: 'p1-surface'}"
 	data-p1-theme={theme}
@@ -56,7 +56,7 @@
 	<div class="p1-border absolute top-0 left-0 h-32 w-32 border lg:h-64 lg:w-64"></div>
 	<div class="p1-border absolute right-0 bottom-0 h-48 w-48 border lg:h-80 lg:w-80"></div>
 
-	<div class="relative mx-auto max-w-3xl px-6 text-center xl:px-1">
+	<div class="relative mx-auto max-w-3xl px-4 text-center sm:px-6 xl:px-1">
 		<div class="opacity-0" use:reveal={"animate-fade-up"}>
 			<EditableField
 				fieldKey="AboutCTA.eyebrow"
@@ -109,9 +109,9 @@
 				{/snippet}
 			</EditableField>
 
-			<div class="mt-10 flex flex-wrap items-center justify-center gap-4">
+			<div class="mt-8 flex flex-wrap items-center justify-center gap-4 sm:mt-10">
 				<button
-					class="group inline-flex items-center gap-3 rounded-sm border border-accent bg-accent px-8 py-4 text-xs tracking-[0.15em] text-primary uppercase transition-all duration-500 hover:border-accent-light hover:bg-accent-light"
+					class="group inline-flex w-full items-center justify-center gap-3 rounded-sm border border-accent bg-accent px-5 py-4 text-center text-xs tracking-[0.15em] text-primary uppercase transition-all duration-500 hover:border-accent-light hover:bg-accent-light sm:w-auto sm:px-8"
 					type="button"
 					data-metrika-goal="pages_about_aboutcta_open"
 					data-goal-action="open"
@@ -131,7 +131,7 @@
 						{/snippet}
 					</EditableField>
 					<svg
-						class="h-4 w-4 transition-transform duration-300 group-hover:translate-x-1"
+						class="h-4 w-4 shrink-0 transition-transform duration-300 group-hover:translate-x-1"
 						fill="none"
 						viewBox="0 0 24 24"
 						stroke="currentColor"

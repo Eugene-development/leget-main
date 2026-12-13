@@ -50,7 +50,7 @@
 	});
 </script>
 
-<section class="relative min-h-[90vh] overflow-hidden bg-surface" id="promo-hero">
+<section class="relative overflow-hidden bg-surface md:min-h-[90svh]" id="promo-hero">
 	<!-- Background Image with Overlay -->
 	<div class="absolute inset-0">
 		<ImageFallback
@@ -71,11 +71,11 @@
 	></div>
 
 	<!-- Content -->
-	<div class="relative z-10 flex min-h-[90vh] items-center pt-40 pb-32 md:pt-24 md:pb-48">
+	<div class="relative z-10 flex items-center py-10 sm:py-16 md:min-h-[90svh] md:pt-24 md:pb-48">
 		<div class="p2-container mx-auto w-full">
 			<div
 				data-ds-surface="white"
-				class="hero-glass relative isolate max-w-xl rounded-2xl border border-white/60 bg-white/70 p-6 shadow-[0_20px_60px] shadow-primary/10 backdrop-blur-xl supports-[backdrop-filter:blur(1px)]:bg-white/35 md:p-10"
+				class="hero-glass relative isolate max-w-xl rounded-2xl border border-white/60 bg-white/70 p-5 shadow-[0_20px_60px] shadow-primary/10 backdrop-blur-xl supports-[backdrop-filter:blur(1px)]:bg-white/35 sm:p-6 md:p-10"
 			>
 				<div
 					class="pointer-events-none absolute inset-0 -z-10 rounded-[inherit] bg-linear-to-br from-white/50 via-white/10 to-transparent"
@@ -127,7 +127,7 @@
 
 				<!-- Stats row -->
 				<div
-					class="mt-10 flex items-center gap-8 opacity-0"
+					class="mt-6 flex flex-wrap items-center gap-x-5 gap-y-3 opacity-0 sm:gap-8 md:mt-10"
 					class:animate-fade-up={heroVisible}
 					style="animation-delay: 0.75s"
 				>
@@ -215,7 +215,7 @@
 
 				<!-- CTA Button -->
 				<div
-					class="mt-10 flex flex-wrap items-center gap-4 opacity-0"
+					class="mt-6 flex flex-wrap items-center gap-4 opacity-0 md:mt-10"
 					class:animate-fade-up={heroVisible}
 					style="animation-delay: 0.9s"
 				>
@@ -225,17 +225,18 @@
 						value={editableText(data?.scrollCtaText, 'Подробнее')}
 						{isEditable}
 						onSave={(v) => saveField('scrollCtaText', v)}
+						class="w-full sm:w-auto"
 					>
 						{#snippet children(displayValue)}
 							<button
-								class="group inline-flex cursor-pointer items-center gap-3 rounded-sm border border-primary bg-primary px-8 py-4 text-xs tracking-[0.15em] text-inverse uppercase transition-all duration-500 hover:border-secondary hover:bg-secondary"
+								class="group inline-flex w-full cursor-pointer items-center justify-center gap-3 rounded-sm border border-primary bg-primary px-5 py-4 text-center text-xs tracking-[0.15em] text-inverse uppercase transition-all duration-500 hover:border-secondary hover:bg-secondary sm:w-auto sm:px-8"
 								type="button"
 								data-goal-ignore="Навигация к следующему блоку страницы"
 								onclick={scrollToNextBlock}
 							>
 								<RichText value={displayValue} />
 								<svg
-									class="h-4 w-4 transition-transform duration-300 group-hover:translate-y-1"
+									class="h-4 w-4 shrink-0 transition-transform duration-300 group-hover:translate-y-1"
 									fill="none"
 									viewBox="0 0 24 24"
 									stroke="currentColor"
@@ -257,7 +258,7 @@
 
 	<!-- Scroll Indicator -->
 	<div
-		class="absolute bottom-10 left-1/2 -translate-x-1/2 opacity-0"
+		class="absolute bottom-10 left-1/2 hidden -translate-x-1/2 opacity-0 md:block"
 		class:animate-fade-in={heroVisible}
 		style="animation-delay: 1.3s"
 	>

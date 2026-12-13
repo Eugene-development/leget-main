@@ -4,7 +4,8 @@
 	import { editableText } from '$lib/utils/editable-text';
 	// Артикулы: 1.19.6.1, 1.29.4.1, 1.30.4.1 — см. docs/architecture/component-articles-map.md
 	import { cubicOut } from 'svelte/easing';
-	import { saveComponentData, type EditContext } from '$lib/utils/page-edit';
+	import { defaultServices } from '../services';
+	import type { EditContext } from '$lib/utils/page-edit';
 
 	let {
 		data = $bindable(),
@@ -16,14 +17,7 @@
 		isEditable?: boolean;
 	} = $props();
 
-	const services = $derived(
-		data.services || [
-			{ title: 'Выезд замерщика', desc: 'Бесплатный замер помещения' },
-			{ title: 'Изготовление', desc: 'Производство по вашим размерам' },
-			{ title: 'Вырезы под технику', desc: 'Под мойку, варочную панель, смеситель' },
-			{ title: 'Доставка и монтаж', desc: 'Профессиональная установка' }
-		]
-	);
+	const services = $derived(data.services || defaultServices);
 	const p1_fly = withPromoMotion(fly);
 </script>
 
@@ -56,7 +50,7 @@
 						/>
 					</svg>
 					<div>
-						<h3 class="p1-title-sub text-ink-900 text-card-title">{service.title}</h3>
+						<h3 class="p1-title-sub text-card-title text-ink-900">{service.title}</h3>
 						<p class="text-prose text-ink-600">{service.desc ?? ''}</p>
 					</div>
 				</div>

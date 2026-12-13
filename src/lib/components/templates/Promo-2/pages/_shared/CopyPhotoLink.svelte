@@ -38,7 +38,7 @@
 </button>
 <p
 	role="status"
-	class={['order-last w-full text-right text-sm text-secondary', { 'sr-only': !status }]}
+	class={['order-last w-full text-center text-sm text-secondary', { 'sr-only': !status }]}
 >
 	{status}
 </p>

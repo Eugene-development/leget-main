@@ -1,5 +1,4 @@
 <script lang="ts">
-	import { MediaQuery } from 'svelte/reactivity';
 	import ContentText from '../ContentText.svelte';
 	import { headerButtonStyle } from '$lib/site-settings/header-button';
 	import { editableText } from '$lib/utils/editable-text';
@@ -26,7 +25,6 @@
 		isEditable?: boolean;
 	} = $props();
 
-	const mobile = new MediaQuery('(max-width: 767px)');
 	const siteName = $derived(editableText(data?.siteName, 'Фабрика'));
 	const showLogo = $derived(data?.logoMode !== 'text' && Boolean(data?.logoUrl));
 	const phone = $derived(topBarPhone(data));
@@ -45,15 +43,38 @@
 				]
 	);
 
+	const buttonStyle = $derived(headerButtonStyle(data?.headerButtonColor));
 	const ctaText = $derived(editableText(data?.ctaText, 'Записаться в салон'));
 
 	let scrolled = $state(false);
 	let showTopBar = $state(true);
 	let lastScrollY = $state(0);
 	let mobileMenuOpen = $state(false);
+	let headerContainer: HTMLDivElement;
 	let menuButton: HTMLButtonElement;
 	let showLoginModal = $state(false);
 	let topBarHeight = $state(40);
+
+	$effect(() => {
+		const node = headerContainer;
+		if (!node) return;
+		const root = document.documentElement;
+		const updateHeight = () => {
+			const h = Math.round(node.getBoundingClientRect().height);
+			if (h > 0) root.style.setProperty('--header-h', `${h}px`);
+		};
+		updateHeight();
+		const observer = new ResizeObserver(updateHeight);
+		observer.observe(node);
+		return () => observer.disconnect();
+	});
+
+	function handleWindowKeydown(event: KeyboardEvent) {
+		if (event.key === 'Escape' && mobileMenuOpen) {
+			closeMenu();
+			menuButton?.focus({ preventScroll: true });
+		}
+	}
 
 	const HIDE_THRESHOLD = 60;
 	const SHOW_THRESHOLD = 40;
@@ -90,19 +111,16 @@
 	}
 </script>
 
-<svelte:window onscroll={handleScroll} />
+<svelte:window onscroll={handleScroll} onkeydown={handleWindowKeydown} />
 
 <div
+	bind:this={headerContainer}
 	class="promo2-header sticky top-0 z-50 flex w-full flex-col transition-transform duration-500 {mobileMenuOpen
 		? 'mobile-menu-open'
 		: ''}"
 	style="--top-bar-offset: {showTopBar || isEditable ? 0 : -topBarHeight}px;"
 >
-	<TopBar bind:data bind:height={topBarHeight} {editContext} {isEditable}>
-		{#snippet menuSettings()}
-			{#if mobile.current}<HeaderSettings bind:data {editContext} {isEditable} />{/if}
-		{/snippet}
-	</TopBar>
+	<TopBar bind:data bind:height={topBarHeight} {editContext} {isEditable} />
 
 	<!-- Main Header -->
 	<header
@@ -110,26 +128,24 @@
 			? 'bg-white/95 shadow-soft backdrop-blur-lg'
 			: 'border-b border-border-light bg-white'}"
 	>
-		{#if !mobile.current}
-		<div class="absolute top-3 right-16 z-[100] lg:right-3">
+		<div class="absolute top-3 right-16 z-[100] hidden md:block lg:right-3">
 			<HeaderSettings bind:data {editContext} {isEditable} />
 		</div>
-		{/if}
 		<div
-			class="p2-container mx-auto flex min-h-16 items-center justify-between gap-3 py-2 lg:grid lg:min-h-20 lg:grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] lg:gap-6"
+			class="p2-container mx-auto flex min-h-16 items-center justify-between gap-2 py-2 sm:gap-3 lg:grid lg:min-h-20 lg:grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] lg:gap-6"
 		>
 			<!-- Logo -->
-			<a href="/" class="group flex min-w-0 flex-1 items-center gap-3" onclick={closeMenu}>
+			<a href="/" class="group flex min-w-0 flex-1 items-center gap-2 sm:gap-3" onclick={closeMenu}>
 				{#if showLogo}
 					<ImageFallback
 						imageRole="preview"
-						class="h-12 w-auto max-w-44 object-contain object-left transition-transform duration-300 group-hover:scale-105 lg:h-16 lg:max-w-52"
+						class="h-10 w-auto max-w-full object-contain object-left transition-transform duration-300 group-hover:scale-105 sm:h-12 sm:max-w-44 lg:h-16 lg:max-w-52"
 						src={String(data.logoUrl ?? '')}
 						alt="Логотип {siteName}"
 					/>
 				{:else}
 					<span
-						class="min-w-0 text-3xl leading-tight font-medium tracking-[0.2em] wrap-anywhere text-primary transition-colors duration-300 group-hover:text-secondary lg:max-w-xs lg:text-4xl"
+						class="min-w-0 text-xl leading-tight font-medium tracking-[0.12em] wrap-anywhere text-primary transition-colors duration-300 group-hover:text-secondary sm:text-2xl sm:tracking-[0.16em] lg:max-w-xs lg:text-4xl lg:tracking-[0.2em]"
 						title={siteName}
 						style="font-family: var(--font-heading);"
 					>
@@ -176,11 +192,12 @@
 			</nav>
 
 			<!-- Header actions -->
-			<div class="ml-auto flex shrink-0 items-center gap-3 lg:ml-0 lg:gap-4 lg:justify-self-end">
+			<div class="ml-auto flex shrink-0 items-center gap-2 sm:gap-3 lg:ml-0 lg:gap-4 lg:justify-self-end">
 				<FavoritesLink onclick={closeMenu} />
 				<button
-					style={headerButtonStyle(data?.headerButtonColor)}
-					class="ds-header-action cta-btn group relative hidden items-center gap-2 overflow-hidden rounded-lg px-5 py-2.5 text-sm font-medium tracking-wide shadow-md transition-all duration-300 hover:scale-[1.03] hover:shadow-lg active:scale-[0.98] lg:flex"
+					style={buttonStyle}
+					class:ds-header-action={!!buttonStyle}
+					class="showroom-button hidden lg:flex items-center gap-3 rounded-full text-sm font-medium"
 					type="button"
 					data-metrika-goal="layout_header_showroom_open_1"
 					data-goal-action="open"
@@ -189,7 +206,6 @@
 						if (!isEditable) openPromo2Form('showroom');
 					}}
 				>
-					<span class="cta-shimmer"></span>
 					<span class="relative z-10"
 						><ContentText
 							bind:data
@@ -204,7 +220,7 @@
 						/></span
 					>
 					<svg
-						class="relative z-10 h-3.5 w-3.5 shrink-0 transition-all duration-500 group-hover:translate-x-1 group-hover:opacity-100"
+						class="showroom-arrow shrink-0" aria-hidden="true"
 						fill="none"
 						viewBox="0 0 24 24"
 						stroke="currentColor"
@@ -213,7 +229,7 @@
 						<path
 							stroke-linecap="round"
 							stroke-linejoin="round"
-							d="M13.5 4.5L21 12m0 0l-7.5 7.5M21 12H3"
+							d="M5 19 19 5M6 5h13v13"
 						/>
 					</svg>
 				</button>
@@ -221,7 +237,7 @@
 
 			<!-- Mobile Burger -->
 			<button
-				class="relative z-50 flex h-10 w-10 shrink-0 flex-col items-center justify-center gap-1.5 lg:hidden"
+				class="relative z-50 flex h-11 w-11 shrink-0 flex-col items-center justify-center gap-1.5 lg:hidden"
 				bind:this={menuButton}
 				onclick={toggleMenu}
 				aria-label="Меню"
@@ -250,7 +266,7 @@
 <!-- Mobile Menu Overlay -->
 {#if mobileMenuOpen}
 	<div
-		class="fixed inset-0 z-30 bg-black/20 backdrop-blur-sm lg:hidden"
+		class="fixed inset-0 z-30 touch-none bg-black/20 backdrop-blur-sm lg:hidden"
 		onclick={closeMenu}
 		role="presentation"
 	></div>
@@ -258,11 +274,13 @@
 
 <!-- Mobile Menu Panel -->
 <div
-	class="fixed top-0 right-0 z-40 flex h-screen h-dvh w-80 max-w-[85vw] flex-col overflow-y-auto overscroll-contain bg-white pt-20 shadow-elevated transition-transform duration-500 lg:hidden {mobileMenuOpen
+	inert={!mobileMenuOpen}
+	style="padding-top: var(--header-h, 5rem);"
+	class="fixed top-0 right-0 z-40 flex h-dvh w-80 max-w-[85vw] flex-col overflow-y-auto overscroll-contain bg-white shadow-elevated transition-transform duration-500 lg:hidden {mobileMenuOpen
 		? 'translate-x-0'
 		: 'translate-x-full'}"
 >
-	<nav class="flex shrink-0 flex-col px-8 pt-3 pb-2">
+	<nav class="flex shrink-0 flex-col px-5 pt-3 pb-2 sm:px-8">
 		{#each mainNav as item}
 			<a
 				href={item.href}
@@ -286,11 +304,11 @@
 		{/each}
 	</nav>
 
-	<div class="mt-3 flex shrink-0 flex-col gap-3 px-8">
+	<div class="mt-2 flex shrink-0 flex-col px-5 sm:px-8">
 		{#each topLinks as link}
 			<a
 				href={link.href}
-				class="text-sm text-secondary transition-colors duration-300 hover:text-primary"
+				class="inline-flex min-h-11 items-center text-sm text-secondary transition-colors duration-300 hover:text-primary"
 				onclick={closeMenu}
 			>
 				{link.label}
@@ -298,10 +316,11 @@
 		{/each}
 	</div>
 
-	<div class="shrink-0 px-8 pt-6 pb-4">
+	<div class="shrink-0 px-5 pt-4 pb-4 sm:px-8 sm:pt-6">
 		<button
-			style={headerButtonStyle(data?.headerButtonColor)}
-			class="ds-header-action cta-btn group relative flex w-full items-center justify-center gap-2.5 overflow-hidden rounded-lg px-5 py-3.5 text-sm font-medium tracking-wide shadow-md transition-all duration-300 hover:shadow-lg active:scale-[0.98]"
+			style={buttonStyle}
+			class:ds-header-action={!!buttonStyle}
+			class="showroom-button flex w-full justify-center items-center gap-3 rounded-full text-sm font-medium"
 			type="button"
 			data-metrika-goal="layout_header_showroom_open_2"
 			data-goal-action="open"
@@ -311,7 +330,6 @@
 				if (!isEditable) openPromo2Form('showroom');
 			}}
 		>
-			<span class="cta-shimmer"></span>
 			<span class="relative z-10"
 				><ContentText
 					bind:data
@@ -326,7 +344,7 @@
 				/></span
 			>
 			<svg
-				class="relative z-10 h-3.5 w-3.5 shrink-0 transition-all duration-500 group-hover:translate-x-1 group-hover:opacity-100"
+				class="showroom-arrow shrink-0" aria-hidden="true"
 				fill="none"
 				viewBox="0 0 24 24"
 				stroke="currentColor"
@@ -335,16 +353,19 @@
 				<path
 					stroke-linecap="round"
 					stroke-linejoin="round"
-					d="M13.5 4.5L21 12m0 0l-7.5 7.5M21 12H3"
+					d="M5 19 19 5M6 5h13v13"
 				/>
 			</svg>
 		</button>
 	</div>
 
-	<div class="shrink-0 border-t border-border-light px-8 pt-4 pb-[max(1rem,env(safe-area-inset-bottom))]">
-		<div class="flex flex-col gap-3">
+	<div class="shrink-0 border-t border-border-light px-5 pt-3 pb-[max(1rem,env(safe-area-inset-bottom))] sm:px-8 sm:pt-4">
+		<div class="flex flex-col gap-1">
 			{#if phone}
-				<a href={sitePhoneHref(phone)} class="flex items-center gap-2 text-sm text-secondary">
+				<a
+					href={sitePhoneHref(phone)}
+					class="flex min-h-11 min-w-0 items-center gap-2 text-sm wrap-anywhere text-secondary"
+				>
 					<svg
 						class="h-4 w-4 shrink-0"
 						fill="none"
@@ -358,11 +379,14 @@
 							d="M2.25 6.75c0 8.284 6.716 15 15 15h2.25a2.25 2.25 0 002.25-2.25v-1.372c0-.516-.351-.966-.852-1.091l-4.423-1.106c-.44-.11-.902.055-1.173.417l-.97 1.293c-.282.376-.769.542-1.21.38a12.035 12.035 0 01-7.143-7.143c-.162-.441.004-.928.38-1.21l1.293-.97c.363-.271.527-.734.417-1.173L6.963 3.102a1.125 1.125 0 00-1.091-.852H4.5A2.25 2.25 0 002.25 4.5v2.25z"
 						/>
 					</svg>
-					{phone}
+					<span class="min-w-0 wrap-anywhere">{phone}</span>
 				</a>
 			{/if}
 			{#if email}
-				<a href="mailto:{email}" class="flex items-center gap-2 text-sm text-secondary">
+				<a
+					href="mailto:{email}"
+					class="flex min-h-11 min-w-0 items-center gap-2 text-sm wrap-anywhere text-secondary"
+				>
 					<svg
 						class="h-4 w-4 shrink-0"
 						fill="none"
@@ -376,7 +400,7 @@
 							d="M21.75 6.75v10.5a2.25 2.25 0 01-2.25 2.25h-15a2.25 2.25 0 01-2.25-2.25V6.75m19.5 0A2.25 2.25 0 0019.5 4.5h-15a2.25 2.25 0 00-2.25 2.25m19.5 0v.243a2.25 2.25 0 01-1.07 1.916l-7.5 4.615a2.25 2.25 0 01-2.36 0L3.32 8.91a2.25 2.25 0 01-1.07-1.916V6.75"
 						/>
 					</svg>
-					{email}
+					<span class="min-w-0 wrap-anywhere">{email}</span>
 				</a>
 			{/if}
 			<button
@@ -387,7 +411,7 @@
 					handleAuthClick();
 					closeMenu();
 				}}
-				class="flex items-center gap-2 text-sm text-secondary transition-colors duration-300 hover:text-primary"
+				class="flex min-h-11 items-center gap-2 text-sm text-secondary transition-colors duration-300 hover:text-primary"
 			>
 				{$auth.isAuthenticated ? 'Выйти' : 'Войти'}
 			</button>
@@ -406,6 +430,67 @@
 {/if}
 
 <style>
+	.showroom-button {
+		min-height: 44px;
+		padding: 5px 5px 5px 18px;
+		letter-spacing: 0.01em;
+	}
+
+	.showroom-button:not(.ds-header-action) {
+		color: #242424;
+		background: transparent;
+		border: 1px solid #999;
+	}
+
+	.showroom-arrow {
+		width: 32px;
+		height: 32px;
+		padding: 8px;
+		border-radius: 50%;
+		background: #242424;
+		color: #fff;
+	}
+
+	.showroom-button:focus-visible {
+		outline: 2px solid #242424;
+		outline-offset: 3px;
+	}
+
+	.showroom-button:not(.ds-header-action):is(:hover, :focus-visible, :active) {
+		background: #242424;
+		border-color: #242424;
+		color: #fff;
+	}
+
+	.showroom-button:is(:hover, :focus-visible, :active) .showroom-arrow {
+		background: #fff;
+		color: #242424;
+	}
+
+	@media (prefers-reduced-motion: no-preference) {
+		.showroom-button,
+		.showroom-arrow {
+			transition: background-color 200ms, color 200ms, border-color 200ms, transform 200ms;
+		}
+
+		.showroom-button:hover .showroom-arrow {
+			transform: rotate(45deg);
+		}
+	}
+
+	@media (width < 64rem) {
+		.showroom-button {
+			position: relative;
+			min-height: 50px;
+			padding-inline: 46px;
+		}
+
+		.showroom-arrow {
+			position: absolute;
+			right: 8px;
+		}
+	}
+
 	@media (width < 64rem) {
 		/* Блокировка body создаёт отдельный scroll-контейнер и сбивает sticky. */
 		:global(html):has(.promo2-header.mobile-menu-open) {

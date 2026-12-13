@@ -48,7 +48,7 @@
 <section class="relative z-10" data-p1-theme={blockTheme(data, 'dark')} bind:this={sectionEl}>
 	<div class="p2-container mx-auto">
 		<div
-			class="relative overflow-hidden opacity-0 transition-all duration-700"
+			class="relative flex min-h-[360px] items-center overflow-hidden opacity-0 transition-all duration-700 lg:min-h-[520px]"
 			use:reveal={"animate-scale-in"}
 		>
 			<ImageFallback
@@ -59,12 +59,12 @@
 						'https://storage.yandexcloud.net/leget-main/templates/promo-2/kitchen-actions-banner-2-8-4-1-20261109.webp'
 				)}
 				alt="Современная кухня с дубовыми фасадами и светлой каменной столешницей"
-				class="h-[400px] w-full object-cover lg:h-[520px]"
+				class="absolute inset-0 h-full w-full object-cover"
 			/>
 			<div class="banner-scrim pointer-events-none absolute inset-0" aria-hidden="true"></div>
 
 			<!-- Overlay Content -->
-			<div class="absolute inset-0 flex items-center p-8 lg:p-16">
+			<div class="relative z-10 w-full p-5 sm:p-8 lg:p-16">
 				<div class="max-w-xl">
 					<EditableField
 						fieldKey="ActionsBanner.eyebrow"
@@ -86,11 +86,11 @@
 						value={editableText(data?.title, 'Кухня мечты −30%')}
 						{isEditable}
 						onSave={(v) => saveField('title', v)}
-						class="mt-4 block"
+						class="mt-3 block sm:mt-4"
 					>
 						{#snippet children(displayValue)}
 							<h2
-								class="p1-title mt-4 text-section-title"
+								class="p1-title text-section-title"
 								style="font-family: var(--font-heading);"
 							>
 								<RichText value={displayValue} />
@@ -108,23 +108,26 @@
 						class="block"
 					>
 						{#snippet children(displayValue)}
-							<p class="p1-body mt-4 max-w-md text-prose">
-								<RichText value={displayValue} />
-							</p>
+							{#if displayValue || isEditable}
+								<p class="p1-body mt-4 max-w-md text-prose">
+									<RichText value={displayValue} />
+								</p>
+							{/if}
 						{/snippet}
 					</EditableField>
 
-					<div class="mt-8 flex flex-wrap gap-4">
+					<div class="mt-6 flex flex-wrap gap-4 sm:mt-8">
 						<EditableField
 							fieldKey="ActionsBanner.ctaText"
 							label="Текст кнопки"
 							value={editableText(data?.ctaText, 'Консультация по акции')}
 							{isEditable}
 							onSave={(v) => saveField('ctaText', v)}
+							class="w-full sm:w-auto"
 						>
 							{#snippet children(displayValue)}
 								<button
-									class="group inline-flex cursor-pointer items-center gap-3 rounded-sm border border-accent bg-accent px-7 py-3.5 text-xs tracking-[0.15em] text-primary uppercase transition-all duration-300 hover:bg-accent-light"
+									class="group inline-flex min-h-11 w-full cursor-pointer items-center justify-center gap-3 rounded-sm border border-accent bg-accent px-5 py-3.5 text-center text-xs tracking-[0.15em] text-primary uppercase transition-all duration-300 hover:bg-accent-light sm:w-auto sm:px-7"
 									type="button"
 									data-metrika-goal="pages_actions_actionsbanner_open"
 									data-goal-action="open"
@@ -138,7 +141,7 @@
 								>
 									<RichText value={displayValue} />
 									<svg
-										class="h-4 w-4 transition-transform duration-300 group-hover:translate-x-1"
+										class="h-4 w-4 shrink-0 transition-transform duration-300 group-hover:translate-x-1"
 										fill="none"
 										viewBox="0 0 24 24"
 										stroke="currentColor"

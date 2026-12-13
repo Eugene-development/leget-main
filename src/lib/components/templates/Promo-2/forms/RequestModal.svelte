@@ -294,6 +294,7 @@
 		width: min(36rem, calc(100% - 2rem));
 		max-height: calc(100dvh - 2rem);
 		overflow: auto;
+		overscroll-behavior: contain;
 		border: 1px solid var(--color-border-medium);
 		border-radius: var(--radius-sm);
 		background: var(--color-surface-warm);
@@ -349,16 +350,18 @@
 	}
 	.p2-eyebrow {
 		margin: 0 0 0.75rem;
+		padding-right: 2.5rem;
 		color: var(--color-text-secondary);
 		font-size: 0.6875rem;
 		letter-spacing: 0.2em;
 		text-transform: uppercase;
 	}
 	h2 {
-		padding-right: 0.75rem;
+		padding-right: 2.5rem;
 		font-family: var(--font-heading);
 		font-size: var(--ds-font-subsection-title-size);
 		text-wrap: balance;
+		overflow-wrap: anywhere;
 	}
 	.p2-description {
 		margin-top: 1rem;
@@ -391,7 +394,7 @@
 	textarea,
 	select {
 		width: 100%;
-		min-height: 2.625rem;
+		min-height: 2.75rem;
 		margin-bottom: 0.875rem;
 		border: 1px solid var(--color-secondary);
 		border-radius: var(--radius-sm);
@@ -464,6 +467,10 @@
 	@media (max-width: 480px) {
 		.p2-request-content {
 			padding: 2.5rem 1.25rem 1.5rem;
+		}
+		.p2-eyebrow,
+		h2 {
+			padding-right: 3rem;
 		}
 	}
 </style>

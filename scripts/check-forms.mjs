@@ -46,6 +46,7 @@ function walk(node, visitor) {
 const errors = [];
 let count = 0;
 for (const file of [
+	resolve(root, 'src/lib/university/LessonFeedback.svelte'),
 	...files(components).filter((file) => file.endsWith('.svelte')),
 	...['partner/register', 'calculator', 'selection/[token]', 'orders'].map((route) =>
 		resolve(root, 'src/routes', route, '+page.svelte')

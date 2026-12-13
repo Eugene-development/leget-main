@@ -11,12 +11,9 @@
 		saveLayoutData,
 		type EditContext
 	} from '$lib/utils/page-edit';
+	import { mobileHeaderAction } from '$lib/utils/mobile-header-actions.svelte';
 	import { stickyComponentControls } from '$lib/utils/sticky-component-controls';
 	import { validateImageUrl } from '$lib/utils/image-url';
-
-	function positionTrigger(node: HTMLElement) {
-		if (window.matchMedia('(min-width: 768px)').matches) return stickyComponentControls(node);
-	}
 
 	let {
 		data = $bindable(),
@@ -81,14 +78,15 @@
 			saving = false;
 		}
 	}
+	mobileHeaderAction('Меню', () => isEditable && !!editContext, openSettings);
 </script>
 
 {#if isEditable && editContext}
 	<button
-		use:positionTrigger
+		use:stickyComponentControls
 		data-field-toolbar-anchor
 		type="button"
-		class="mobile-menu-settings flex cursor-pointer items-center justify-center rounded-2xl border border-on-dark/10 bg-ink-950/75 p-2.5 text-on-dark shadow-2xl backdrop-blur-xl transition-colors duration-300 hover:border-on-dark/25 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-link-400 active:scale-95"
+		class="flex cursor-pointer items-center justify-center rounded-2xl border border-on-dark/10 bg-ink-950/75 p-2.5 text-on-dark shadow-2xl backdrop-blur-xl transition-colors duration-300 hover:border-on-dark/25 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-link-400 active:scale-95"
 		onclick={openSettings}
 		data-goal-ignore="Настройки меню владельцем сайта"
 		title="Настройки компонента"
@@ -107,7 +105,6 @@
 			<circle cx="15" cy="12" r="2" fill="currentColor" />
 			<circle cx="8" cy="18" r="2" fill="currentColor" />
 		</svg>
-		<span class="md:hidden">Меню</span>
 	</button>
 
 	<SideDrawer bind:open title="Меню">
@@ -150,13 +147,15 @@
 						<input
 							type="text"
 							bind:value={siteName}
-							class="w-full min-w-0 rounded-xl border border-on-dark/20 bg-transparent p-3 text-on-dark focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-link-400"
+							class="w-full min-w-0 rounded-xl border border-on-dark/20 bg-transparent p-3 text-base text-on-dark focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-link-400 sm:text-sm"
 						/>
 					</label>
 				{/if}
 			</fieldset>
 			<details class="rounded-xl border border-on-dark/15 p-4 text-on-dark">
-				<summary class="cursor-pointer text-sm font-medium">Тексты модальных форм</summary>
+				<summary class="flex min-h-11 cursor-pointer items-center text-sm font-medium"
+					>Тексты модальных форм</summary
+				>
 				<p class="mt-3 text-sm text-on-dark/70">
 					Общие для всех страниц сайта. Выберите заголовок, описание или подпись поля; сохраните
 					изменения кнопкой ниже.
@@ -168,7 +167,7 @@
 							<textarea
 								bind:value={requestCopy[field.key]}
 								rows="2"
-								class="min-h-11 w-full rounded-xl border border-on-dark/20 bg-transparent p-3 text-on-dark focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-link-400"
+								class="min-h-11 w-full rounded-xl border border-on-dark/20 bg-transparent p-3 text-base text-on-dark focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-link-400 sm:text-sm"
 							></textarea>
 						</label>
 					{/each}
@@ -212,14 +211,3 @@
 		/>
 	{/if}
 {/if}
-
-<style>
-	@media (max-width: 767px) {
-		.mobile-menu-settings {
-			min-height: 44px;
-			gap: .5rem;
-			padding-inline: .875rem;
-			font: 500 .875rem/1.2 var(--font-sans, sans-serif);
-		}
-	}
-</style>

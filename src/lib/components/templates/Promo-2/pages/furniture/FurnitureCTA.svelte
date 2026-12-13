@@ -44,7 +44,7 @@
 </script>
 
 <section
-	class="relative overflow-hidden bg-primary py-section-sm lg:py-section"
+	class="relative overflow-hidden bg-primary py-14 sm:py-20 lg:py-section"
 	bind:this={sectionEl}
 >
 	<!-- Decorative Background -->
@@ -98,9 +98,9 @@
 				/>
 			</p>
 
-			<div class="mt-10 flex flex-wrap items-center justify-center gap-4">
+			<div class="mt-8 flex flex-wrap items-center justify-center gap-4 sm:mt-10">
 				<button
-					class="group inline-flex items-center gap-3 rounded-sm border border-accent bg-accent px-8 py-4 text-xs tracking-[0.15em] text-primary uppercase transition-all duration-500 hover:border-accent-light hover:bg-accent-light"
+					class="group inline-flex w-full items-center justify-center gap-3 rounded-sm border border-accent bg-accent px-5 py-4 text-center text-xs tracking-[0.15em] text-primary uppercase transition-all duration-500 hover:border-accent-light hover:bg-accent-light sm:w-auto sm:px-8"
 					type="button"
 					data-metrika-goal="pages_furniture_furniturecta_open"
 					data-goal-action="open"
@@ -120,7 +120,7 @@
 						{/snippet}
 					</EditableField>
 					<svg
-						class="h-4 w-4 transition-transform duration-300 group-hover:translate-x-1"
+						class="h-4 w-4 shrink-0 transition-transform duration-300 group-hover:translate-x-1"
 						fill="none"
 						viewBox="0 0 24 24"
 						stroke="currentColor"

@@ -23,7 +23,7 @@
 	} = $props();
 	let items = $state<FavoriteVariant[]>([]);
 	let ready = $state(false);
-	let filter = $state<'all' | 'kitchen' | 'wardrobe'>('all');
+	let filter = $state<'all' | 'kitchen' | 'wardrobe' | 'style'>('all');
 	let selectedPhoto = $state<{ item: FavoriteVariant; image: string } | null>(null);
 	$effect(() => {
 		items = readFavorites();
@@ -36,7 +36,8 @@
 	const filters = [
 		{ key: 'all', label: 'Все' },
 		{ key: 'kitchen', label: 'Кухни' },
-		{ key: 'wardrobe', label: 'Шкафы' }
+		{ key: 'wardrobe', label: 'Шкафы' },
+		{ key: 'style', label: 'Стили' }
 	] as const;
 	async function saveField(field: string, value: string) {
 		if (!editContext) return;
@@ -208,9 +209,9 @@
 							</button>
 							<div class="absolute top-4 right-4 z-20"><FavoriteButton {item} /></div>
 						</div>
-						<div class="mt-5 flex items-baseline gap-1">
+						<div class="mt-4 flex flex-col gap-0.5 sm:mt-5 sm:flex-row sm:flex-wrap sm:items-baseline sm:gap-x-2">
 							<p
-								class="shrink-0 whitespace-nowrap text-2xl text-primary"
+								class="text-xl text-primary sm:text-2xl"
 								style="font-family: var(--font-heading);"
 							>
 								<ContentText
@@ -219,13 +220,17 @@
 									{isEditable}
 									componentType="FavoritesGallery"
 									path={['copy', 'kindLabels', item.kind]}
-									fallback={item.kind === 'kitchen' ? 'Кухня' : 'Шкаф / гардеробная'}
+									fallback={item.kind === 'kitchen'
+										? 'Кухня'
+										: item.kind === 'wardrobe'
+											? 'Шкаф / гардеробная'
+											: 'Стиль'}
 									label="Тип мебели"
 									richText={false}
 								/>
 							</p>
 							<h3
-								class="min-w-0 truncate text-card-title text-primary"
+								class="min-w-0 text-card-title wrap-break-word text-primary"
 								style="font-family: var(--font-heading);"
 								title={item.title}
 							>

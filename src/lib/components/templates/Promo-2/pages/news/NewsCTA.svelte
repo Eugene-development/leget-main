@@ -43,14 +43,14 @@
 </script>
 
 <section
-	class="relative overflow-hidden border-t border-border-light bg-surface-warm py-16 lg:py-20"
+	class="relative overflow-hidden border-t border-border-light bg-surface-warm py-12 sm:py-16 lg:py-20"
 	bind:this={sectionEl}
 >
 	<div
 		class="absolute top-0 right-0 h-48 w-48 translate-x-1/3 -translate-y-1/3 border border-border-medium opacity-30"
 	></div>
 
-	<div class="relative mx-auto max-w-3xl px-6 text-center xl:px-1">
+	<div class="relative mx-auto max-w-3xl px-4 text-center sm:px-6 xl:px-1">
 		<div class="opacity-0" use:reveal={"animate-fade-up"}>
 			<EditableField
 				fieldKey="NewsCTA.eyebrow"
@@ -103,10 +103,10 @@
 				{/snippet}
 			</EditableField>
 
-			<div class="mt-8 flex flex-wrap items-center justify-center gap-4">
+			<div class="mt-8 flex flex-col items-stretch justify-center gap-3 sm:flex-row sm:flex-wrap sm:items-center sm:gap-4">
 				<a
 					href={String(data?.ctaLink ?? '/showrooms')}
-					class="group inline-flex items-center gap-3 rounded-sm border border-primary bg-primary px-8 py-3.5 text-xs tracking-[0.15em] text-white uppercase transition-all duration-500 hover:border-secondary hover:bg-secondary"
+					class="group inline-flex w-full items-center justify-center gap-3 rounded-sm border border-primary bg-primary px-5 py-3.5 text-center text-xs tracking-[0.15em] text-white uppercase transition-all duration-500 hover:border-secondary hover:bg-secondary sm:w-auto sm:px-8"
 				>
 					<EditableField
 						fieldKey="NewsCTA.ctaText"
@@ -120,7 +120,7 @@
 						{/snippet}
 					</EditableField>
 					<svg
-						class="h-4 w-4 transition-transform duration-300 group-hover:translate-x-1"
+						class="h-4 w-4 shrink-0 transition-transform duration-300 group-hover:translate-x-1"
 						fill="none"
 						viewBox="0 0 24 24"
 						stroke="currentColor"
@@ -135,7 +135,7 @@
 				</a>
 				<a
 					href="/actions"
-					class="inline-flex items-center gap-2 rounded-sm border border-border-medium px-8 py-3.5 text-xs tracking-[0.15em] text-primary uppercase transition-all duration-500 hover:border-secondary hover:text-secondary"
+					class="inline-flex w-full items-center justify-center gap-2 rounded-sm border border-border-medium px-5 py-3.5 text-center text-xs tracking-[0.15em] text-primary uppercase transition-all duration-500 hover:border-secondary hover:text-secondary sm:w-auto sm:px-8"
 				>
 					<ContentText
 						bind:data

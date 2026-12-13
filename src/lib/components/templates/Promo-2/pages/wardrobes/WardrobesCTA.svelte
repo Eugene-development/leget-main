@@ -44,7 +44,7 @@
 
 <section
 	bind:this={sectionEl}
-	class="border-t border-border-light bg-surface-warm px-6 py-section-sm lg:py-section xl:px-1"
+	class="border-t border-border-light bg-surface-warm px-4 py-14 sm:px-6 sm:py-20 lg:py-section xl:px-1"
 >
 	<div
 		class="mx-auto max-w-4xl text-center opacity-0 transition-all duration-700"
@@ -60,7 +60,7 @@
 		>
 			{#snippet children(displayValue)}
 				<h2
-					class="mb-8 text-section-title text-primary"
+					class="mb-6 text-section-title text-primary md:mb-8"
 					style="font-family: var(--font-heading);"
 				>
 					<RichText value={displayValue} />
@@ -69,7 +69,7 @@
 		</EditableField>
 
 		<button
-			class="group inline-flex items-center gap-3 rounded-sm border border-primary bg-primary px-8 py-4 text-xs tracking-[0.15em] text-white uppercase transition-all duration-500 hover:bg-transparent hover:text-primary"
+			class="group inline-flex w-full items-center justify-center gap-3 rounded-sm border border-primary bg-primary px-5 py-4 text-center text-xs tracking-[0.15em] text-white uppercase transition-all duration-500 hover:bg-transparent hover:text-primary sm:w-auto sm:px-8"
 			type="button"
 			data-metrika-goal="pages_wardrobes_wardrobescta_open"
 			data-goal-action="open"
@@ -89,7 +89,7 @@
 				{/snippet}
 			</EditableField>
 			<svg
-				class="h-4 w-4 transition-transform duration-300 group-hover:translate-x-1"
+				class="h-4 w-4 shrink-0 transition-transform duration-300 group-hover:translate-x-1"
 				fill="none"
 				viewBox="0 0 24 24"
 				stroke="currentColor"

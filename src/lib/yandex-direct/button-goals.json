@@ -1875,7 +1875,10 @@
 		"baseId": "pages_services_shared_serviceheroform_reset_1",
 		"variant": "consultation",
 		"serviceType": "consultation",
-		"locations": [{ "template": "Promo-1", "page": "/consultation", "article": "1.11.1.1" }]
+		"locations": [
+			{ "template": "Promo-1", "page": "/consultation", "article": "1.11.1.1" },
+			{ "template": "Promo-1", "page": "/consultation", "article": "1.11.1.2" }
+		]
 	},
 	{
 		"id": "pages_services_shared_serviceheroform_reset_1_design_project",
@@ -1888,7 +1891,10 @@
 		"baseId": "pages_services_shared_serviceheroform_reset_1",
 		"variant": "design-project",
 		"serviceType": "design-project",
-		"locations": [{ "template": "Promo-1", "page": "/design-project", "article": "1.12.1.1" }]
+		"locations": [
+			{ "template": "Promo-1", "page": "/design-project", "article": "1.12.1.1" },
+			{ "template": "Promo-1", "page": "/design-project", "article": "1.12.1.2" }
+		]
 	},
 	{
 		"id": "pages_services_shared_serviceheroform_reset_1_furniture_project",
@@ -1901,7 +1907,10 @@
 		"baseId": "pages_services_shared_serviceheroform_reset_1",
 		"variant": "furniture-project",
 		"serviceType": "furniture-project",
-		"locations": [{ "template": "Promo-1", "page": "/furniture-project", "article": "1.14.1.1" }]
+		"locations": [
+			{ "template": "Promo-1", "page": "/furniture-project", "article": "1.14.1.1" },
+			{ "template": "Promo-1", "page": "/furniture-project", "article": "1.14.1.2" }
+		]
 	},
 	{
 		"id": "pages_services_shared_serviceheroform_reset_1_assembly",
@@ -1914,7 +1923,10 @@
 		"baseId": "pages_services_shared_serviceheroform_reset_1",
 		"variant": "assembly",
 		"serviceType": "assembly",
-		"locations": [{ "template": "Promo-1", "page": "/assembly", "article": "1.15.1.1" }]
+		"locations": [
+			{ "template": "Promo-1", "page": "/assembly", "article": "1.15.1.1" },
+			{ "template": "Promo-1", "page": "/assembly", "article": "1.15.1.2" }
+		]
 	},
 	{
 		"id": "pages_services_shared_serviceheroform_reset_1_measurement",
@@ -1927,7 +1939,10 @@
 		"baseId": "pages_services_shared_serviceheroform_reset_1",
 		"variant": "measurement",
 		"serviceType": "measurement",
-		"locations": [{ "template": "Promo-1", "page": "/measurement", "article": "1.13.1.1" }]
+		"locations": [
+			{ "template": "Promo-1", "page": "/measurement", "article": "1.13.1.1" },
+			{ "template": "Promo-1", "page": "/measurement", "article": "1.13.1.2" }
+		]
 	},
 	{
 		"id": "pages_services_shared_serviceheroform_submit_click_1_consultation",
@@ -1940,7 +1955,10 @@
 		"baseId": "pages_services_shared_serviceheroform_submit_click_1",
 		"variant": "consultation",
 		"serviceType": "consultation",
-		"locations": [{ "template": "Promo-1", "page": "/consultation", "article": "1.11.1.1" }]
+		"locations": [
+			{ "template": "Promo-1", "page": "/consultation", "article": "1.11.1.1" },
+			{ "template": "Promo-1", "page": "/consultation", "article": "1.11.1.2" }
+		]
 	},
 	{
 		"id": "pages_services_shared_serviceheroform_submit_click_1_design_project",
@@ -1953,7 +1971,10 @@
 		"baseId": "pages_services_shared_serviceheroform_submit_click_1",
 		"variant": "design-project",
 		"serviceType": "design-project",
-		"locations": [{ "template": "Promo-1", "page": "/design-project", "article": "1.12.1.1" }]
+		"locations": [
+			{ "template": "Promo-1", "page": "/design-project", "article": "1.12.1.1" },
+			{ "template": "Promo-1", "page": "/design-project", "article": "1.12.1.2" }
+		]
 	},
 	{
 		"id": "pages_services_shared_serviceheroform_submit_click_1_furniture_project",
@@ -1966,7 +1987,10 @@
 		"baseId": "pages_services_shared_serviceheroform_submit_click_1",
 		"variant": "furniture-project",
 		"serviceType": "furniture-project",
-		"locations": [{ "template": "Promo-1", "page": "/furniture-project", "article": "1.14.1.1" }]
+		"locations": [
+			{ "template": "Promo-1", "page": "/furniture-project", "article": "1.14.1.1" },
+			{ "template": "Promo-1", "page": "/furniture-project", "article": "1.14.1.2" }
+		]
 	},
 	{
 		"id": "pages_services_shared_serviceheroform_submit_click_1_assembly",
@@ -1979,7 +2003,10 @@
 		"baseId": "pages_services_shared_serviceheroform_submit_click_1",
 		"variant": "assembly",
 		"serviceType": "assembly",
-		"locations": [{ "template": "Promo-1", "page": "/assembly", "article": "1.15.1.1" }]
+		"locations": [
+			{ "template": "Promo-1", "page": "/assembly", "article": "1.15.1.1" },
+			{ "template": "Promo-1", "page": "/assembly", "article": "1.15.1.2" }
+		]
 	},
 	{
 		"id": "pages_services_shared_serviceheroform_submit_click_1_measurement",
@@ -1992,7 +2019,10 @@
 		"baseId": "pages_services_shared_serviceheroform_submit_click_1",
 		"variant": "measurement",
 		"serviceType": "measurement",
-		"locations": [{ "template": "Promo-1", "page": "/measurement", "article": "1.13.1.1" }]
+		"locations": [
+			{ "template": "Promo-1", "page": "/measurement", "article": "1.13.1.1" },
+			{ "template": "Promo-1", "page": "/measurement", "article": "1.13.1.2" }
+		]
 	},
 	{
 		"id": "pages_services_assembly_assemblycta_open_1",
@@ -2091,6 +2121,36 @@
 		]
 	},
 	{
+		"id": "countertop_brands_material",
+		"action": "interact",
+		"label": "Фильтр каталога по материалу",
+		"templates": ["Promo-1"],
+		"source": "templates/Promo-1/pages/stoleshnica/StoleshnicaBrands/v2/StoleshnicaBrands.svelte",
+		"route": "/stoleshnica",
+		"mock": false,
+		"locations": [{ "template": "Promo-1", "page": "/stoleshnica", "article": "1.19.8.2" }]
+	},
+	{
+		"id": "countertop_brands_more",
+		"action": "interact",
+		"label": "Раскрытие следующей части каталога",
+		"templates": ["Promo-1"],
+		"source": "templates/Promo-1/pages/stoleshnica/StoleshnicaBrands/v2/StoleshnicaBrands.svelte",
+		"route": "/stoleshnica",
+		"mock": false,
+		"locations": [{ "template": "Promo-1", "page": "/stoleshnica", "article": "1.19.8.2" }]
+	},
+	{
+		"id": "countertop_brands_reset",
+		"action": "interact",
+		"label": "Сброс фильтров каталога",
+		"templates": ["Promo-1"],
+		"source": "templates/Promo-1/pages/stoleshnica/StoleshnicaBrands/v2/StoleshnicaBrands.svelte",
+		"route": "/stoleshnica",
+		"mock": false,
+		"locations": [{ "template": "Promo-1", "page": "/stoleshnica", "article": "1.19.8.2" }]
+	},
+	{
 		"id": "pages_stoleshnica_stoleshnicacta_open_1",
 		"action": "open",
 		"label": "Открыть форму",
@@ -2184,6 +2244,7 @@
 		"locations": [
 			{ "template": "Promo-2", "page": "/equipment", "article": "2.17.7.1" },
 			{ "template": "Promo-2", "page": "/equipment", "article": "2.17.7.2" },
+			{ "template": "Promo-2", "page": "/equipment", "article": "2.17.7.3" },
 			{ "template": "Promo-2", "page": "/", "article": "2.1.5.1" },
 			{ "template": "Promo-2", "page": "/yandex-direct", "article": "2.14.7.1" }
 		]
@@ -2350,6 +2411,7 @@
 		"locations": [
 			{ "template": "Promo-2", "page": "/equipment", "article": "2.17.7.1" },
 			{ "template": "Promo-2", "page": "/equipment", "article": "2.17.7.2" },
+			{ "template": "Promo-2", "page": "/equipment", "article": "2.17.7.3" },
 			{ "template": "Promo-2", "page": "/", "article": "2.1.5.1" },
 			{ "template": "Promo-2", "page": "/yandex-direct", "article": "2.14.7.1" }
 		]
@@ -2516,6 +2578,7 @@
 		"locations": [
 			{ "template": "Promo-2", "page": "/equipment", "article": "2.17.7.1" },
 			{ "template": "Promo-2", "page": "/equipment", "article": "2.17.7.2" },
+			{ "template": "Promo-2", "page": "/equipment", "article": "2.17.7.3" },
 			{ "template": "Promo-2", "page": "/", "article": "2.1.5.1" },
 			{ "template": "Promo-2", "page": "/yandex-direct", "article": "2.14.7.1" }
 		]
@@ -2862,7 +2925,8 @@
 		"mock": false,
 		"locations": [
 			{ "template": "Promo-2", "page": "/equipment", "article": "2.17.7.1" },
-			{ "template": "Promo-2", "page": "/equipment", "article": "2.17.7.2" }
+			{ "template": "Promo-2", "page": "/equipment", "article": "2.17.7.2" },
+			{ "template": "Promo-2", "page": "/equipment", "article": "2.17.7.3" }
 		]
 	},
 	{
@@ -3351,6 +3415,36 @@
 		"label": "Проверить сертификат дизайнера",
 		"templates": ["Promo-1"],
 		"source": "../university/CertificateVerifier.svelte",
+		"route": "/university",
+		"mock": false,
+		"locations": [{ "template": "Promo-1", "page": "/university", "article": "" }]
+	},
+	{
+		"id": "university_lesson_feedback_open",
+		"action": "open",
+		"label": "Предложить улучшение урока",
+		"templates": ["Promo-1"],
+		"source": "../university/LessonFeedback.svelte",
+		"route": "/university",
+		"mock": false,
+		"locations": [{ "template": "Promo-1", "page": "/university", "article": "" }]
+	},
+	{
+		"id": "university_lesson_feedback_close",
+		"action": "close",
+		"label": "Закрыть форму обратной связи",
+		"templates": ["Promo-1"],
+		"source": "../university/LessonFeedback.svelte",
+		"route": "/university",
+		"mock": false,
+		"locations": [{ "template": "Promo-1", "page": "/university", "article": "" }]
+	},
+	{
+		"id": "university_lesson_feedback_submit",
+		"action": "submit_click",
+		"label": "Отправить замечание по уроку",
+		"templates": ["Promo-1"],
+		"source": "../university/LessonFeedback.svelte",
 		"route": "/university",
 		"mock": false,
 		"locations": [{ "template": "Promo-1", "page": "/university", "article": "" }]

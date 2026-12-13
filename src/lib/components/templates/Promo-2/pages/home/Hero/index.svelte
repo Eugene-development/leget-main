@@ -357,7 +357,7 @@
 				bind:value={widthDraft}
 				oninput={() => (logoSizeError = '')}
 				disabled={savingLogoSize}
-				class="min-h-11 w-full rounded-xl border border-on-dark/20 bg-transparent p-3 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-link-400"
+				class="min-h-11 w-full rounded-xl border border-on-dark/20 bg-transparent p-3 text-base focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-link-400 sm:text-sm"
 			/>
 		</label>
 		<input
@@ -381,7 +381,7 @@
 				bind:value={mobileWidthDraft}
 				oninput={() => (logoSizeError = '')}
 				disabled={savingLogoSize}
-				class="min-h-11 w-full rounded-xl border border-on-dark/20 bg-transparent p-3 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-link-400"
+				class="min-h-11 w-full rounded-xl border border-on-dark/20 bg-transparent p-3 text-base focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-link-400 sm:text-sm"
 			/>
 		</label>
 		<input
@@ -450,7 +450,7 @@
 								bind:value={plateOpacityDraft}
 								oninput={() => (plateOpacityError = '')}
 								disabled={savingPlateOpacity}
-								class="min-h-11 w-full rounded-xl border border-on-dark/20 bg-transparent p-3 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-link-400"
+								class="min-h-11 w-full rounded-xl border border-on-dark/20 bg-transparent p-3 text-base focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-link-400 sm:text-sm"
 							/>
 						</label>
 						<div class="flex flex-col gap-1">

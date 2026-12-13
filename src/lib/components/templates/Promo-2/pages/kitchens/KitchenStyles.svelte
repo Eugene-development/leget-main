@@ -73,10 +73,10 @@
 	});
 </script>
 
-<section bind:this={sectionEl} class="bg-surface-warm py-section-sm lg:py-section">
+<section bind:this={sectionEl} class="bg-surface-warm py-14 sm:py-20 lg:py-section">
 	<div class="p2-container mx-auto">
 		<div
-			class="mb-16 text-center opacity-0 transition-all duration-700"
+			class="mb-10 text-center opacity-0 transition-all duration-700 md:mb-16"
 			use:reveal={"animate-fade-up"}
 		>
 			<EditableField
@@ -117,7 +117,7 @@
 			</EditableField>
 		</div>
 
-		<div class="grid grid-cols-1 gap-8 md:grid-cols-3">
+		<div class="grid grid-cols-1 gap-6 md:grid-cols-3 md:gap-8">
 			{#each styles as style, i}
 				<div
 					class="group overflow-hidden rounded-2xl bg-white opacity-0 shadow-soft transition-all duration-300 hover:-translate-y-2 hover:shadow-elevated"
@@ -134,7 +134,7 @@
 							class="h-full w-full object-cover transition-transform duration-700 group-hover:scale-105"
 						/>
 					</div>
-					<div class="p-8">
+					<div class="p-5 sm:p-6 md:p-8">
 						<h3 class="mb-3 text-card-title text-primary" style="font-family: var(--font-heading);">
 							<ContentText
 								bind:data

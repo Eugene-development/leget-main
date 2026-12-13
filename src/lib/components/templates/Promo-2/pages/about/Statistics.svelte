@@ -42,12 +42,12 @@
 	]);
 </script>
 
-<section class="relative overflow-hidden bg-stone-900 py-20 text-white lg:py-32">
+<section class="relative overflow-hidden bg-stone-900 py-14 text-white sm:py-20 lg:py-32">
 	<div
 		class="absolute inset-0 bg-[radial-gradient(ellipse_at_bottom_right,#78350f22,transparent_60%)]"
 	></div>
 	<div class="relative p2-container mx-auto">
-		<div class="mb-16 text-center">
+		<div class="mb-10 text-center md:mb-16">
 			<EditableField
 				fieldKey="Statistics.title"
 				label="Заголовок"
@@ -80,14 +80,14 @@
 			</EditableField>
 		</div>
 
-		<div class="grid grid-cols-1 gap-8 sm:grid-cols-2 lg:grid-cols-4">
+		<div class="grid grid-cols-1 gap-4 sm:grid-cols-2 sm:gap-6 lg:grid-cols-4 lg:gap-8">
 			{#each stats as stat, index}
 				<div class="group relative">
 					<div
 						class="absolute inset-0 rounded-lg bg-gradient-to-br from-amber-900/20 to-transparent opacity-0 transition-opacity duration-300 group-hover:opacity-100"
 					></div>
 					<div
-						class="relative rounded-lg border border-stone-700 bg-stone-800/50 p-8 text-center backdrop-blur-sm transition-all duration-300 group-hover:border-amber-700/50 group-hover:bg-stone-800/80"
+						class="relative rounded-lg border border-stone-700 bg-stone-800/50 p-5 text-center backdrop-blur-sm transition-all duration-300 group-hover:border-amber-700/50 group-hover:bg-stone-800/80 sm:p-8"
 					>
 						<EditableField
 							fieldKey={`Statistics.stat${index + 1}_value`}

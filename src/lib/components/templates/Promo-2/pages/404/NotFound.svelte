@@ -45,7 +45,7 @@
 
 <section class="border-b border-border-light bg-surface-warm text-primary">
 	<div
-		class="p2-container grid gap-8 py-section-sm md:grid-cols-[minmax(0,3fr)_minmax(0,2fr)] md:items-center md:gap-12 md:py-section"
+		class="p2-container grid gap-8 py-12 sm:py-16 md:grid-cols-[minmax(0,3fr)_minmax(0,2fr)] md:items-center md:gap-12 md:py-section"
 	>
 		<div class="md:order-2 md:border-l md:border-border-light md:py-8 md:text-center">
 			<p
@@ -65,7 +65,7 @@
 				onSave={(value) => saveField('title', value)}
 			>
 				{#snippet children(value)}
-					<h1 class="font-heading text-page-title text-balance wrap-break-word">
+					<h1 class="text-page-title text-balance wrap-break-word">
 						<RichText {value} />
 					</h1>
 				{/snippet}

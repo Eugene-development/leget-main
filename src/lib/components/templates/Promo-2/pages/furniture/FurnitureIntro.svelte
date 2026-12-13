@@ -42,7 +42,7 @@
 </script>
 
 <section
-	class="relative bg-white py-section-sm lg:py-section"
+	class="relative bg-white py-14 sm:py-20 lg:py-section"
 	id="intro-section"
 	bind:this={sectionEl}
 >
@@ -93,7 +93,7 @@
 				class="block"
 			>
 				{#snippet children(displayValue)}
-					<p class="mx-auto mt-8 max-w-2xl text-prose text-secondary">
+					<p class="mx-auto mt-6 max-w-2xl text-prose text-secondary sm:mt-8">
 						<RichText value={displayValue} />
 					</p>
 				{/snippet}

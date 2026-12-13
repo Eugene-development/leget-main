@@ -71,11 +71,11 @@
 </script>
 
 <section
-	class="relative overflow-hidden bg-surface-warm py-section-sm lg:py-section"
+	class="relative overflow-hidden bg-surface-warm py-14 md:py-section-sm lg:py-section"
 	bind:this={sectionEl}
 >
 	<div class="p2-container mx-auto">
-		<div class="grid gap-16 lg:grid-cols-2 lg:gap-20">
+		<div class="grid gap-10 md:gap-14 lg:grid-cols-2 lg:gap-20">
 			<!-- Left: stats -->
 			<div class="opacity-0 transition-all duration-700" use:reveal={"animate-fade-up"}>
 				<EditableField
@@ -111,7 +111,7 @@
 				</EditableField>
 
 				<!-- Stats grid -->
-				<div class="mt-12 grid grid-cols-2 gap-8">
+				<div class="mt-8 grid grid-cols-2 gap-5 sm:mt-12 sm:gap-8">
 					{#each stats as stat, i}
 						<div
 							class="opacity-0"

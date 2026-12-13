@@ -43,7 +43,7 @@
 	});
 </script>
 
-<section class="relative z-10 overflow-hidden bg-surface py-20 lg:py-32" bind:this={sectionEl}>
+<section class="relative z-10 overflow-hidden bg-surface py-14 sm:py-20 lg:py-32" bind:this={sectionEl}>
 	<!-- Decorative lines -->
 	<div
 		class="absolute top-0 left-0 h-px w-full bg-linear-to-r from-transparent via-border-light to-transparent"
@@ -64,7 +64,7 @@
 	></div>
 
 	<div class="relative p2-container mx-auto">
-		<div class="flex flex-col items-center justify-between gap-16 lg:flex-row lg:gap-32">
+		<div class="flex flex-col items-center justify-between gap-10 md:gap-16 lg:flex-row lg:gap-32">
 			<!-- Photo -->
 			<div
 				class="relative flex w-full justify-center opacity-0 lg:w-5/12 lg:justify-end"
@@ -76,10 +76,10 @@
 						class="absolute inset-0 -m-8 scale-110 rounded-full bg-primary/[0.03] blur-3xl"
 					></div>
 					<div
-						class="absolute -top-6 -left-6 h-12 w-12 border-t border-l border-accent/40 lg:h-16 lg:w-16"
+						class="absolute -top-3 -left-3 h-10 w-10 border-t border-l border-accent/40 sm:-top-6 sm:-left-6 sm:h-12 sm:w-12 lg:h-16 lg:w-16"
 					></div>
 					<div
-						class="absolute -right-6 -bottom-6 h-12 w-12 border-r border-b border-accent/40 lg:h-16 lg:w-16"
+						class="absolute -right-3 -bottom-3 h-10 w-10 border-r border-b border-accent/40 sm:-right-6 sm:-bottom-6 sm:h-12 sm:w-12 lg:h-16 lg:w-16"
 					></div>
 					<ImageFallback
 						imagePath={['image']}
@@ -89,7 +89,7 @@
 								'https://storage.yandexcloud.net/leget-main/templates/promo-2/zovdir.png'
 						)}
 						alt={editableText(data?.name, 'Руководитель фабрики')}
-						class="relative z-10 w-64 object-cover transition-transform duration-1000 hover:scale-105 md:w-80 lg:w-[22rem]"
+						class="relative z-10 w-56 object-cover transition-transform duration-1000 hover:scale-105 sm:w-64 md:w-80 lg:w-[22rem]"
 					/>
 				</div>
 			</div>
@@ -102,7 +102,7 @@
 			>
 				<!-- Large Quote Icon -->
 				<svg
-					class="ds-copy pointer-events-none absolute -top-10 -left-6 -z-10 h-28 w-28 md:-left-12 lg:-top-16 lg:-left-20 lg:h-48 lg:w-48"
+					class="ds-copy pointer-events-none absolute -top-10 left-1/2 -z-10 h-24 w-24 -translate-x-1/2 sm:h-28 sm:w-28 lg:-top-16 lg:-left-20 lg:h-48 lg:w-48 lg:translate-x-0"
 					aria-hidden="true"
 					fill="currentColor"
 					fill-opacity="0.1"

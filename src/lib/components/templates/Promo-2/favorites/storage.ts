@@ -1,4 +1,4 @@
-export type FavoriteKind = 'kitchen' | 'wardrobe';
+export type FavoriteKind = 'kitchen' | 'wardrobe' | 'style';
 export interface FavoriteVariant {
 	id: string;
 	savedAt?: number;
@@ -38,7 +38,7 @@ function normalize(value: unknown): FavoriteVariant[] {
 		if (
 			!item ||
 			typeof item !== 'object' ||
-			!['kitchen', 'wardrobe'].includes(item.kind) ||
+			!['kitchen', 'wardrobe', 'style'].includes(item.kind) ||
 			!['id', 'title', 'description', 'image'].every((key) => typeof item[key] === 'string') ||
 			!item.id
 		)

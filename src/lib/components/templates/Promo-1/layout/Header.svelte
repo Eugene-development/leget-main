@@ -34,6 +34,7 @@
 		isEditable: boolean;
 	} = $props();
 
+	const inlineMenu = $derived(data?.menuVersion === 'v4' || data?.menuVersion === 'v5');
 	const siteName = $derived(editableText(data?.siteName, 'Логотип'));
 	const links = $derived(
 		Array.isArray(data?.links) && (data.links as unknown[]).length > 0
@@ -213,7 +214,9 @@
 	const phoneHref = $derived(sitePhoneHref(sitePhone));
 	const email = $derived(editableText(data?.email, 'info@leget.ru'));
 	const contactsLink = $derived(resolveContactsLink(data));
-	const informationLinks = $derived(resolveBannerLinks(data).filter((link) => link.href !== b2bLink.href));
+	const informationLinks = $derived(
+		resolveBannerLinks(data).filter((link) => link.href !== b2bLink.href)
+	);
 	const desktopLinks = $derived(
 		data.bannerVersion === 'disabled' ? resolveBannerLinks({ links }) : links
 	);
@@ -336,6 +339,7 @@
 
 <header
 	data-field-toolbar-scope
+	class:atelier-menu={data.menuVersion === 'v5'}
 	bind:this={headerEl}
 	class="sticky top-0 z-[150] w-full lg:bg-surface-raised/95 lg:shadow-lg lg:backdrop-blur"
 >
@@ -370,24 +374,35 @@
 	>
 		{#snippet logo(compact: boolean)}
 			<!-- Левая часть: Логотип -->
-			<div class="relative flex flex-1 justify-start {compact ? 'h-10 min-w-[140px]' : ''}">
+			<div
+				class="relative flex justify-start {inlineMenu
+					? 'max-w-48 min-w-0 shrink'
+					: 'flex-1'} {compact ? 'h-10 min-w-[140px]' : ''}"
+			>
 				<a
 					href="/"
-					class="group z-30 hidden min-w-[140px] flex-col items-center justify-center rounded-b-2xl bg-surface-raised px-6 py-4 shadow-xl transition-all duration-300 hover:-translate-y-0.5 hover:shadow-2xl lg:flex {compact
-						? 'absolute -top-1.5 -left-1.5'
-						: 'relative -m-1.5 -mb-10'}"
+					class={inlineMenu
+						? 'group relative flex min-w-0 items-center'
+						: `group z-30 hidden min-w-[140px] flex-col items-center justify-center rounded-b-2xl bg-surface-raised px-6 py-4 shadow-xl transition-all duration-300 hover:-translate-y-0.5 hover:shadow-2xl lg:flex ${
+								compact ? 'absolute -top-1.5 -left-1.5' : 'relative -m-1.5 -mb-10'
+							}`}
 				>
 					<span class="sr-only">{siteName}</span>
 					{#if data?.logoUrl || imageEditing?.editable}
 						<ImageFallback
 							imagePath={['logoUrl']}
-							class="h-16 w-auto transition-transform duration-300 group-hover:scale-105"
+							class={inlineMenu
+								? 'h-11 max-w-full object-contain'
+								: 'h-16 w-auto transition-transform duration-300 group-hover:scale-105'}
 							src={String(data.logoUrl ?? '')}
 							alt="Логотип {siteName}"
 						/>
 					{:else}
-						<div class="flex flex-col items-center">
+						<div
+							class={inlineMenu ? 'flex min-w-0 items-center gap-2' : 'flex flex-col items-center'}
+						>
 							<div
+								class:hidden={inlineMenu}
 								class="mb-1 size-8 rounded-full bg-linear-to-tr from-link-400 to-cat-4-500 shadow-sm transition-transform duration-300 group-hover:scale-110"
 							></div>
 							<EditableField
@@ -408,7 +423,9 @@
 									от темы блока он не зависит, зона хэдера темы не имеет.
 								-->
 									<span
-										class="p1-label text-link-900 transition-transform duration-300 group-hover:scale-105"
+										class={inlineMenu
+											? 'wordmark block text-xl font-bold tracking-tight [overflow-wrap:anywhere] text-ink-950'
+											: 'p1-label text-link-900 transition-transform duration-300 group-hover:scale-105'}
 									>
 										<RichText value={displayValue} />
 									</span>
@@ -417,6 +434,7 @@
 						</div>
 					{/if}
 					<div
+						class:hidden={inlineMenu}
 						class="absolute inset-0 rounded-b-2xl bg-linear-to-t from-link-500/5 to-transparent opacity-0 transition-opacity duration-300 group-hover:opacity-100"
 					></div>
 				</a>
@@ -424,7 +442,11 @@
 		{/snippet}
 		{#snippet actions(compact: boolean, openSettings: () => void)}
 			<!-- Правая часть: Выбор города + избранное + вход -->
-			<div class="flex flex-1 items-center justify-end {compact ? 'gap-1.5' : 'gap-3'}">
+			<div
+				class="header-actions flex items-center justify-end {inlineMenu
+					? 'shrink-0'
+					: 'flex-1'} {compact ? 'gap-1.5' : 'gap-3'}"
+			>
 				<!-- Город -->
 				<div
 					role="group"
@@ -683,6 +705,7 @@
 		в ClientAuthButtons).
 	-->
 	<div
+		class:atelier-bar={data.menuVersion === 'v5'}
 		bind:this={mobileBarEl}
 		data-p1-theme="light"
 		class="p1-surface-alt p1-line relative z-10 flex h-14 items-center gap-1 border-b px-2 min-[360px]:gap-3 min-[360px]:px-4 lg:hidden"
@@ -708,9 +731,12 @@
 				/>
 			{:else}
 				<span
+					class:hidden={inlineMenu}
 					class="size-7 shrink-0 rounded-full bg-linear-to-tr from-link-400 to-cat-4-500 shadow-sm"
 				></span>
-				<span class="p1-title p1-title-sub truncate text-base" aria-hidden="true">{logoLabel}</span>
+				<span class="wordmark p1-title p1-title-sub truncate text-base" aria-hidden="true"
+					>{logoLabel}</span
+				>
 			{/if}
 		</a>
 
@@ -721,44 +747,60 @@
 				class="mobile-action mobile-phone p1-accent flex size-11 items-center justify-center rounded-lg ring-1 ring-[var(--p1-line)] ring-inset focus-visible:ring-2 focus-visible:ring-[var(--p1-accent)] focus-visible:outline-none"
 			>
 				<span class="sr-only">Позвонить: {sitePhone}</span>
-				<svg class="mobile-icon" viewBox="0 0 24 26" fill="none" aria-hidden="true"
-					><defs
-						><linearGradient id={`${mobileIconId}-phone`} x1="0" y1="0" x2="0.8" y2="1"
-							><stop offset="0" stop-color="var(--icon-light)" /><stop
-								offset="0.42"
-								stop-color="var(--icon-main)"
-							/><stop offset="1" stop-color="var(--icon-dark)" /></linearGradient
-						></defs
-					><path
-						d="M7.2 3.5H4.8a1.8 1.8 0 0 0-1.8 2c.8 8.2 7.3 14.7 15.5 15.5a1.8 1.8 0 0 0 2-1.8v-2.4a1.5 1.5 0 0 0-1.2-1.5l-2.5-.5a1.5 1.5 0 0 0-1.5.5l-1.1 1.3a13 13 0 0 1-6.3-6.3l1.3-1.1a1.5 1.5 0 0 0 .5-1.5l-.5-2.5a1.5 1.5 0 0 0-1.5-1.2Z"
-						fill="var(--icon-dark)"
-						transform="translate(0 1.4)"
-					/><path
-						d="M7.2 3.5H4.8a1.8 1.8 0 0 0-1.8 2c.8 8.2 7.3 14.7 15.5 15.5a1.8 1.8 0 0 0 2-1.8v-2.4a1.5 1.5 0 0 0-1.2-1.5l-2.5-.5a1.5 1.5 0 0 0-1.5.5l-1.1 1.3a13 13 0 0 1-6.3-6.3l1.3-1.1a1.5 1.5 0 0 0 .5-1.5l-.5-2.5a1.5 1.5 0 0 0-1.5-1.2Z"
-						fill={`url(#${mobileIconId}-phone)`}
-						stroke="var(--icon-main)"
-						stroke-width="0.5"
-					/><path d="M5 5h2M5 7v1" class="icon-shine" /></svg
+				{#if inlineMenu}
+					<svg
+						class="size-6"
+						viewBox="0 0 24 24"
+						fill="none"
+						stroke="currentColor"
+						stroke-width="var(--ds-icon-stroke-bold)"
+						stroke-linecap="round"
+						stroke-linejoin="round"
+						aria-hidden="true"
+						><path d="M5 3h4l2 5-3 2q2 4 6 6l2-3 5 2v4q0 2-2 2C10 21 3 14 3 5q0-2 2-2Z" /></svg
+					>
+				{:else}
+					<svg class="mobile-icon" viewBox="0 0 24 26" fill="none" aria-hidden="true"
+						><defs
+							><linearGradient id={`${mobileIconId}-phone`} x1="0" y1="0" x2="0.8" y2="1"
+								><stop offset="0" stop-color="var(--icon-light)" /><stop
+									offset="0.42"
+									stop-color="var(--icon-main)"
+								/><stop offset="1" stop-color="var(--icon-dark)" /></linearGradient
+							></defs
+						><path
+							d="M7.2 3.5H4.8a1.8 1.8 0 0 0-1.8 2c.8 8.2 7.3 14.7 15.5 15.5a1.8 1.8 0 0 0 2-1.8v-2.4a1.5 1.5 0 0 0-1.2-1.5l-2.5-.5a1.5 1.5 0 0 0-1.5.5l-1.1 1.3a13 13 0 0 1-6.3-6.3l1.3-1.1a1.5 1.5 0 0 0 .5-1.5l-.5-2.5a1.5 1.5 0 0 0-1.5-1.2Z"
+							fill="var(--icon-dark)"
+							transform="translate(0 1.4)"
+						/><path
+							d="M7.2 3.5H4.8a1.8 1.8 0 0 0-1.8 2c.8 8.2 7.3 14.7 15.5 15.5a1.8 1.8 0 0 0 2-1.8v-2.4a1.5 1.5 0 0 0-1.2-1.5l-2.5-.5a1.5 1.5 0 0 0-1.5.5l-1.1 1.3a13 13 0 0 1-6.3-6.3l1.3-1.1a1.5 1.5 0 0 0 .5-1.5l-.5-2.5a1.5 1.5 0 0 0-1.5-1.2Z"
+							fill={`url(#${mobileIconId}-phone)`}
+							stroke="var(--icon-main)"
+							stroke-width="0.5"
+						/><path d="M5 5h2M5 7v1" class="icon-shine" /></svg
+					>
+				{/if}
+			</a>
+
+			{#if !inlineMenu}
+				<a
+					href="/university"
+					aria-label="Универ — университет о доме"
+					onclick={() => uiStore.closeMenu()}
+					data-goal-ignore="Закрытие мобильного меню перед переходом в Универ"
+					class="mobile-action flex size-11 shrink-0 items-center justify-center rounded-lg text-university-accent ring-1 ring-[var(--p1-line)] ring-inset focus-visible:ring-2 focus-visible:ring-[var(--p1-accent)] focus-visible:outline-none"
 				>
-			</a>
+					<UniversityMark class="size-7" />
+				</a>
 
-			<a
-				href="/university"
-				aria-label="Универ — университет о доме"
-				onclick={() => uiStore.closeMenu()}
-				data-goal-ignore="Закрытие мобильного меню перед переходом в Универ"
-				class="mobile-action flex size-11 shrink-0 items-center justify-center rounded-lg text-university-accent ring-1 ring-[var(--p1-line)] ring-inset focus-visible:ring-2 focus-visible:ring-[var(--p1-accent)] focus-visible:outline-none"
-			>
-				<UniversityMark class="size-7" />
-			</a>
-
-			<a
-				href={b2bLink.href}
-				onclick={() => uiStore.closeMenu()}
-				data-goal-ignore="Закрытие мобильного меню перед переходом в каталог B2B"
-				class="mobile-action p1-title p1-accent-hover flex size-11 shrink-0 items-center justify-center rounded-lg text-xs font-semibold ring-1 ring-[var(--p1-line)] ring-inset focus-visible:ring-2 focus-visible:ring-[var(--p1-accent)] focus-visible:outline-none"
-			>{b2bLink.label}</a>
-
+				<a
+					href={b2bLink.href}
+					onclick={() => uiStore.closeMenu()}
+					data-goal-ignore="Закрытие мобильного меню перед переходом в каталог B2B"
+					class="mobile-action p1-title p1-accent-hover flex size-11 shrink-0 items-center justify-center rounded-lg text-xs font-semibold ring-1 ring-[var(--p1-line)] ring-inset focus-visible:ring-2 focus-visible:ring-[var(--p1-accent)] focus-visible:outline-none"
+					>{b2bLink.label}</a
+				>
+			{/if}
 			<a
 				href={favoritesHref}
 				onclick={() => uiStore.closeMenu()}
@@ -767,25 +809,38 @@
 				class="mobile-action mobile-favorite p1-title relative flex size-11 items-center justify-center rounded-lg ring-1 ring-[var(--p1-line)] ring-inset focus-visible:ring-2 focus-visible:ring-[var(--p1-accent)] focus-visible:outline-none"
 			>
 				{@render favoritesBadge(true)}
-				<svg class="mobile-icon" viewBox="0 0 24 26" fill="none" aria-hidden="true"
-					><defs
-						><linearGradient id={`${mobileIconId}-heart`} x1="0" y1="0" x2="0.8" y2="1"
-							><stop offset="0" stop-color="var(--icon-light)" /><stop
-								offset="0.42"
-								stop-color="var(--icon-main)"
-							/><stop offset="1" stop-color="var(--icon-dark)" /></linearGradient
-						></defs
-					><path
-						d="M19.5 12.572l-7.5 7.428l-7.5 -7.428a5 5 0 1 1 7.5 -6.566a5 5 0 1 1 7.5 6.572"
-						fill="var(--icon-dark)"
-						transform="translate(0 1.4)"
-					/><path
-						d="M19.5 12.572l-7.5 7.428l-7.5 -7.428a5 5 0 1 1 7.5 -6.566a5 5 0 1 1 7.5 6.572"
-						fill={`url(#${mobileIconId}-heart)`}
-						stroke="var(--icon-main)"
-						stroke-width="0.5"
-					/><path d="M5.5 9a2.5 2.5 0 0 1 3-2.5" class="icon-shine" /></svg
-				>
+				{#if inlineMenu}
+					<svg
+						class="size-6"
+						viewBox="0 0 24 24"
+						fill="none"
+						stroke="currentColor"
+						stroke-width="var(--ds-icon-stroke-bold)"
+						stroke-linecap="round"
+						stroke-linejoin="round"
+						aria-hidden="true"><path d="M12 21 3 12a5.7 5.7 0 0 1 9-7 5.7 5.7 0 0 1 9 7Z" /></svg
+					>
+				{:else}
+					<svg class="mobile-icon" viewBox="0 0 24 26" fill="none" aria-hidden="true"
+						><defs
+							><linearGradient id={`${mobileIconId}-heart`} x1="0" y1="0" x2="0.8" y2="1"
+								><stop offset="0" stop-color="var(--icon-light)" /><stop
+									offset="0.42"
+									stop-color="var(--icon-main)"
+								/><stop offset="1" stop-color="var(--icon-dark)" /></linearGradient
+							></defs
+						><path
+							d="M19.5 12.572l-7.5 7.428l-7.5 -7.428a5 5 0 1 1 7.5 -6.566a5 5 0 1 1 7.5 6.572"
+							fill="var(--icon-dark)"
+							transform="translate(0 1.4)"
+						/><path
+							d="M19.5 12.572l-7.5 7.428l-7.5 -7.428a5 5 0 1 1 7.5 -6.566a5 5 0 1 1 7.5 6.572"
+							fill={`url(#${mobileIconId}-heart)`}
+							stroke="var(--icon-main)"
+							stroke-width="0.5"
+						/><path d="M5.5 9a2.5 2.5 0 0 1 3-2.5" class="icon-shine" /></svg
+					>
+				{/if}
 			</a>
 
 			<button
@@ -818,43 +873,57 @@
 				aria-label={uiStore.menuOpen ? 'Закрыть меню' : 'Меню'}
 				class="mobile-action mobile-burger p1-title flex size-11 cursor-pointer items-center justify-center rounded-lg ring-1 ring-[var(--p1-line)] ring-inset focus-visible:ring-2 focus-visible:ring-[var(--p1-accent)] focus-visible:outline-none"
 			>
-				<svg class="mobile-icon" viewBox="0 0 24 26" fill="none" aria-hidden="true"
-					><defs
-						><linearGradient id={`${mobileIconId}-menu`} x1="0" y1="0" x2="0.8" y2="1"
-							><stop offset="0" stop-color="var(--icon-light)" /><stop
-								offset="0.42"
-								stop-color="var(--icon-main)"
-							/><stop offset="1" stop-color="var(--icon-dark)" /></linearGradient
-						></defs
-					><g class="menu-line menu-line-top"
-						><rect x="3" y="5.7" width="18" height="1.8" rx="0.9" fill="var(--icon-dark)" /><rect
-							x="3"
-							y="5.1"
-							width="18"
-							height="1.8"
-							rx="0.9"
-							fill={`url(#${mobileIconId}-menu)`}
-						/><path d="M5 5.55h14" class="icon-shine" /></g
-					><g class="menu-line menu-line-middle"
-						><rect x="3" y="11.7" width="18" height="1.8" rx="0.9" fill="var(--icon-dark)" /><rect
-							x="3"
-							y="11.1"
-							width="18"
-							height="1.8"
-							rx="0.9"
-							fill={`url(#${mobileIconId}-menu)`}
-						/><path d="M5 11.55h14" class="icon-shine" /></g
-					><g class="menu-line menu-line-bottom"
-						><rect x="3" y="17.7" width="18" height="1.8" rx="0.9" fill="var(--icon-dark)" /><rect
-							x="3"
-							y="17.1"
-							width="18"
-							height="1.8"
-							rx="0.9"
-							fill={`url(#${mobileIconId}-menu)`}
-						/><path d="M5 17.55h14" class="icon-shine" /></g
-					></svg
-				>
+				{#if inlineMenu}
+					<svg
+						class="size-6"
+						viewBox="0 0 24 24"
+						fill="none"
+						stroke="currentColor"
+						stroke-width="var(--ds-icon-stroke-bold)"
+						stroke-linecap="round"
+						stroke-linejoin="round"
+						aria-hidden="true"
+						><path d={uiStore.menuOpen ? 'M5 5l14 14M19 5 5 19' : 'M3 5h18M3 12h18M3 19h18'} /></svg
+					>
+				{:else}
+					<svg class="mobile-icon" viewBox="0 0 24 26" fill="none" aria-hidden="true"
+						><defs
+							><linearGradient id={`${mobileIconId}-menu`} x1="0" y1="0" x2="0.8" y2="1"
+								><stop offset="0" stop-color="var(--icon-light)" /><stop
+									offset="0.42"
+									stop-color="var(--icon-main)"
+								/><stop offset="1" stop-color="var(--icon-dark)" /></linearGradient
+							></defs
+						><g class="menu-line menu-line-top"
+							><rect x="3" y="5.7" width="18" height="1.8" rx="0.9" fill="var(--icon-dark)" /><rect
+								x="3"
+								y="5.1"
+								width="18"
+								height="1.8"
+								rx="0.9"
+								fill={`url(#${mobileIconId}-menu)`}
+							/><path d="M5 5.55h14" class="icon-shine" /></g
+						><g class="menu-line menu-line-middle"
+							><rect x="3" y="11.7" width="18" height="1.8" rx="0.9" fill="var(--icon-dark)" /><rect
+								x="3"
+								y="11.1"
+								width="18"
+								height="1.8"
+								rx="0.9"
+								fill={`url(#${mobileIconId}-menu)`}
+							/><path d="M5 11.55h14" class="icon-shine" /></g
+						><g class="menu-line menu-line-bottom"
+							><rect x="3" y="17.7" width="18" height="1.8" rx="0.9" fill="var(--icon-dark)" /><rect
+								x="3"
+								y="17.1"
+								width="18"
+								height="1.8"
+								rx="0.9"
+								fill={`url(#${mobileIconId}-menu)`}
+							/><path d="M5 17.55h14" class="icon-shine" /></g
+						></svg
+					>
+				{/if}
 			</button>
 		</div>
 	</div>
@@ -880,6 +949,57 @@
 </header>
 
 <style>
+	:global(.atelier-menu) {
+		--atelier-paper: color-mix(in srgb, var(--ds-surface-raised) 64%, var(--ds-color-surface-warm));
+		--atelier-rule: color-mix(in srgb, var(--ds-cat-1-900) 19%, transparent);
+		--atelier-bronze: color-mix(in srgb, var(--ds-cat-1-700) 63%, var(--ds-ink-950));
+	}
+	header.atelier-menu,
+	.atelier-bar {
+		background: var(--atelier-paper);
+		box-shadow: none;
+		border-bottom: 1px solid var(--atelier-rule);
+	}
+	.atelier-menu .wordmark {
+		font: 600 clamp(1.25rem, 2vw, 2rem)/1.1 var(--ds-font-heading);
+		letter-spacing: 0.085em;
+		text-transform: uppercase;
+		color: var(--ds-ink-950);
+	}
+	.atelier-bar .wordmark {
+		font-size: clamp(0.94rem, 4.6vw, 1.35rem);
+		letter-spacing: 0.05em;
+	}
+	.atelier-menu
+		.header-actions
+		:global(:is(button, a):not([data-field-toolbar-anchor]):not(:focus-visible)),
+	.atelier-bar > div > :is(a, button):not(:focus-visible) {
+		box-shadow: none;
+		background: transparent;
+		color: var(--ds-ink-950);
+		border-radius: 0;
+	}
+	.atelier-bar .mobile-phone svg {
+		color: var(--ds-ink-950);
+	}
+	.atelier-menu .header-actions :global(svg),
+	.atelier-bar > div > :is(a, button) svg {
+		stroke-width: 1.5;
+	}
+	.atelier-menu .header-actions :global(:is(a, button):hover svg),
+	.atelier-bar > div > :is(a, button):hover svg {
+		color: var(--atelier-bronze);
+	}
+	.atelier-menu .city-selector::before,
+	.atelier-menu .city-selector > span:first-child {
+		display: none;
+	}
+	.atelier-menu .city-selector {
+		border-right: 1px solid var(--atelier-rule);
+		padding-right: 1rem;
+		margin-right: 0.35rem;
+	}
+
 	/* Shared mobile controls: feedback is finite and never delays navigation. */
 	.mobile-action {
 		background: transparent;

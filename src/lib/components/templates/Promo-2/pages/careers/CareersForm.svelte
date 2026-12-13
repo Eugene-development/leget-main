@@ -92,7 +92,7 @@
 
 <section
 	bind:this={sectionEl}
-	class="relative overflow-hidden bg-primary py-section-sm lg:py-section"
+	class="relative overflow-hidden bg-primary py-14 md:py-section-sm lg:py-section"
 	id="open-resume"
 >
 	<div
@@ -103,7 +103,7 @@
 	></div>
 
 	<div class="relative p2-container mx-auto">
-		<div class="grid gap-16 lg:grid-cols-2 lg:gap-24">
+		<div class="grid gap-10 md:gap-14 lg:grid-cols-2 lg:gap-24">
 			<!-- Left -->
 			<div class="opacity-0 transition-all duration-700" use:reveal={"animate-fade-up"}>
 				<EditableField
@@ -155,7 +155,7 @@
 								/>
 							</svg>
 						</div>
-						<span class="text-sm text-on-primary"
+						<span class="min-w-0 text-sm wrap-anywhere text-on-primary"
 							><ContentText
 								bind:data
 								{editContext}
@@ -183,7 +183,7 @@
 								/>
 							</svg>
 						</div>
-						<span class="text-sm text-on-primary"
+						<span class="min-w-0 text-sm wrap-anywhere text-on-primary"
 							><ContentText
 								bind:data
 								{editContext}
@@ -249,7 +249,7 @@
 				{:else}
 					<form use:verifyForm={'promo2-careers'}
 						onsubmit={submitResume}
-						class="border border-white/10 bg-white/5 p-8 backdrop-blur-sm lg:p-10"
+						class="border border-white/10 bg-white/5 p-5 backdrop-blur-sm sm:p-8 lg:p-10"
 					>
 						<h3 class="mb-6 text-card-title text-on-primary" style="font-family: var(--font-heading);">
 							<ContentText
@@ -284,7 +284,7 @@
 								bind:value={resumeName}
 								required
 								placeholder="Иван Петров"
-								class="w-full border border-white/15 bg-transparent px-4 py-2.5 text-sm text-on-primary placeholder-white/25 transition-colors duration-300 outline-none focus:border-primary-accent/60"
+								class="min-h-11 w-full border border-white/15 bg-transparent px-4 py-3 text-base text-on-primary placeholder-white/25 transition-colors duration-300 outline-none focus:border-primary-accent/60 sm:text-sm"
 							/>
 						</div>
 
@@ -309,7 +309,7 @@
 								bind:value={resumePhone}
 								required
 								placeholder="+7 (900) 000-00-00"
-								class="w-full border border-white/15 bg-transparent px-4 py-2.5 text-sm text-on-primary placeholder-white/25 transition-colors duration-300 outline-none focus:border-primary-accent/60"
+								class="min-h-11 w-full border border-white/15 bg-transparent px-4 py-3 text-base text-on-primary placeholder-white/25 transition-colors duration-300 outline-none focus:border-primary-accent/60 sm:text-sm"
 							/>
 						</div>
 
@@ -334,7 +334,7 @@
 								bind:value={resumeEmail}
 								required
 								placeholder="your@email.com"
-								class="w-full border border-white/15 bg-transparent px-4 py-2.5 text-sm text-on-primary placeholder-white/25 transition-colors duration-300 outline-none focus:border-primary-accent/60"
+								class="min-h-11 w-full border border-white/15 bg-transparent px-4 py-3 text-base text-on-primary placeholder-white/25 transition-colors duration-300 outline-none focus:border-primary-accent/60 sm:text-sm"
 							/>
 						</div>
 
@@ -358,7 +358,7 @@
 								bind:value={resumeMessage}
 								rows="3"
 								placeholder="Расскажите коротко о себе и опыте..."
-								class="w-full resize-none border border-white/15 bg-transparent px-4 py-2.5 text-sm text-on-primary placeholder-white/25 transition-colors duration-300 outline-none focus:border-primary-accent/60"
+								class="min-h-11 w-full resize-none border border-white/15 bg-transparent px-4 py-3 text-base text-on-primary placeholder-white/25 transition-colors duration-300 outline-none focus:border-primary-accent/60 sm:text-sm"
 							></textarea>
 						</div>
 
@@ -372,7 +372,7 @@
 							data-goal-action="submit_click"
 							type={isEditable ? 'button' : 'submit'}
 							disabled={isSubmitting}
-							class="group flex w-full items-center justify-center gap-3 border border-primary-accent bg-primary-accent py-4 text-xs tracking-[0.2em] text-on-primary-accent uppercase transition-all duration-500 hover:border-primary-accent hover:bg-primary-accent-hover focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-primary-accent disabled:opacity-70"
+							class="group flex w-full items-center justify-center gap-3 border border-primary-accent bg-primary-accent px-4 py-4 text-center text-xs tracking-[0.2em] text-on-primary-accent uppercase transition-all duration-500 hover:border-primary-accent hover:bg-primary-accent-hover focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-primary-accent disabled:opacity-70 sm:px-6"
 						>
 							{#if isSubmitting}
 								<span
@@ -400,7 +400,7 @@
 									richText={false}
 								/>
 								<svg
-									class="h-4 w-4 transition-transform duration-300 group-hover:translate-x-1"
+									class="h-4 w-4 shrink-0 transition-transform duration-300 group-hover:translate-x-1"
 									fill="none"
 									viewBox="0 0 24 24"
 									stroke="currentColor"

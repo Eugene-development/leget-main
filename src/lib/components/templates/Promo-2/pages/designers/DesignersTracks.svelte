@@ -84,7 +84,7 @@
 
 <section
 	bind:this={sectionEl}
-	class="bg-surface-warm py-section-sm lg:py-section"
+	class="bg-surface-warm py-14 md:py-section-sm lg:py-section"
 	id="how-it-works"
 >
 	<div class="p2-container mx-auto">
@@ -124,13 +124,13 @@
 
 		<!-- Tab switcher -->
 		<div
-			class="mb-10 flex gap-8 border-b border-border-light opacity-0 transition-all duration-700"
+			class="mb-8 flex flex-wrap gap-x-6 gap-y-2 border-b border-border-light opacity-0 transition-all duration-700 sm:mb-10 sm:gap-8"
 			use:reveal={"animate-fade-up"}
 			style="animation-delay: 0.15s"
 		>
 			{#each tracks as track, trackIndex}
 				<button
-					class="relative pb-4 text-sm tracking-wide transition-colors duration-300 {activeTrack ===
+					class="relative min-h-11 py-3 text-sm tracking-wide transition-colors duration-300 {activeTrack ===
 					track.id
 						? 'text-primary'
 						: 'text-muted hover:text-secondary'}"
@@ -157,7 +157,7 @@
 		<!-- Content -->
 		{#each tracks as track, trackIndex}
 			{#if activeTrack === track.id}
-				<div class="grid gap-12 lg:grid-cols-2 lg:gap-20">
+				<div class="grid gap-8 md:gap-12 lg:grid-cols-2 lg:gap-20">
 					<div
 						class="opacity-0 transition-all duration-500"
 						use:reveal={"animate-fade-up"}
@@ -189,7 +189,7 @@
 							/>
 						</p>
 						<button
-							class="group mt-8 inline-flex items-center gap-3 rounded-sm border border-primary bg-primary px-7 py-3.5 text-xs tracking-[0.15em] text-white uppercase transition-all duration-500 hover:border-secondary hover:bg-secondary"
+							class="group mt-8 inline-flex min-h-11 w-full items-center justify-center gap-3 rounded-sm border border-primary bg-primary px-7 py-3.5 text-center text-xs tracking-[0.15em] text-white uppercase transition-all duration-500 hover:border-secondary hover:bg-secondary sm:w-auto"
 							type="button"
 							data-metrika-goal="pages_designers_designerstracks_open"
 							data-goal-action="open"
@@ -208,7 +208,7 @@
 								richText={false}
 							/>
 							<svg
-								class="h-4 w-4 transition-transform duration-300 group-hover:translate-x-1"
+								class="h-4 w-4 shrink-0 transition-transform duration-300 group-hover:translate-x-1"
 								fill="none"
 								viewBox="0 0 24 24"
 								stroke="currentColor"

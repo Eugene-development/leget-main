@@ -81,9 +81,9 @@
 	});
 </script>
 
-<section bind:this={sectionEl} class="py-section-sm lg:py-section">
+<section bind:this={sectionEl} class="py-14 md:py-section-sm lg:py-section">
 	<div class="p2-container mx-auto">
-		<div class="mb-14 opacity-0 transition-all duration-700" use:reveal={"animate-fade-up"}>
+		<div class="mb-8 opacity-0 transition-all duration-700 md:mb-14" use:reveal={"animate-fade-up"}>
 			<EditableField
 				fieldKey="CareersPerks.label"
 				label="Лейбл"
@@ -120,7 +120,7 @@
 		<div class="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
 			{#each perks as perk, i}
 				<div
-					class="group border border-border-light bg-white p-8 opacity-0 shadow-card transition-all duration-500 hover:-translate-y-1 hover:shadow-elevated"
+					class="group border border-border-light bg-white p-5 opacity-0 shadow-card transition-all duration-500 hover:-translate-y-1 hover:shadow-elevated sm:p-8"
 					use:reveal={"animate-fade-up"}
 					style="animation-delay: {0.08 + i * 0.07}s"
 				>

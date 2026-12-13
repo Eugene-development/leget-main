@@ -160,11 +160,11 @@
 
 <section
 	bind:this={sectionEl}
-	class="relative -scroll-mt-6 bg-surface py-section-sm lg:py-section"
+	class="relative -scroll-mt-6 bg-surface py-14 sm:py-20 lg:py-section"
 	id="network-section"
 >
 	<div class="p2-container mx-auto">
-		<div class="grid items-start gap-16 lg:grid-cols-12 lg:gap-12">
+		<div class="grid items-start gap-10 lg:grid-cols-12 lg:gap-12">
 			<!-- Left Column: Locations List -->
 			<div class="flex flex-col opacity-0 lg:col-span-5" use:reveal={"animate-fade-up"}>
 				<h2 class="text-section-title text-primary" style="font-family: var(--font-heading);">
@@ -180,13 +180,13 @@
 				</h2>
 
 				<div
-					class="mt-8 flex flex-col items-start gap-4 border-b border-border-light pb-6 sm:flex-row sm:items-center"
+					class="mt-6 flex flex-col items-stretch gap-3 border-b border-border-light pb-6 sm:mt-8 sm:flex-row sm:items-center sm:gap-4"
 				>
 					<!-- City selector -->
-					<div class="relative">
+					<div class="relative w-full min-w-0 sm:w-auto">
 						<select
 							bind:value={selectedCity}
-							class="h-12 cursor-pointer appearance-none rounded-sm border border-border-medium bg-white pr-10 pl-4 text-xs tracking-[0.1em] text-primary transition-all duration-300 hover:border-secondary focus:border-secondary focus:outline-none"
+							class="h-12 w-full max-w-full cursor-pointer appearance-none rounded-sm border border-border-medium bg-white pr-10 pl-4 text-base tracking-[0.04em] text-primary transition-all duration-300 hover:border-secondary focus:border-secondary focus:outline-none sm:text-xs sm:tracking-[0.1em]"
 						>
 							{#each Object.keys(showroomAddresses) as country}
 								<optgroup label={country}>
@@ -234,16 +234,16 @@
 							type="text"
 							bind:value={searchQuery}
 							placeholder="Поиск по адресу..."
-							class="h-12 w-full rounded-sm border border-border-medium bg-transparent pr-4 pl-10 text-sm text-primary transition-all duration-300 placeholder:text-muted focus:border-secondary focus:outline-none"
+							class="h-12 w-full rounded-sm border border-border-medium bg-transparent pr-4 pl-10 text-base text-primary transition-all duration-300 placeholder:text-muted focus:border-secondary focus:outline-none sm:text-sm"
 						/>
 					</div>
 				</div>
 
 				<!-- Cities List -->
-				<div class="relative -mx-2 mt-8 px-2">
+				<div class="relative -mx-2 mt-6 px-2 sm:mt-8">
 					<div
-						class="flex flex-col gap-10 {totalPlaces > 3
-							? 'max-h-[400px] overflow-y-auto pr-4 pb-10 [&::-webkit-scrollbar]:w-1.5 [&::-webkit-scrollbar-thumb]:rounded-full [&::-webkit-scrollbar-thumb]:bg-border-light/80 [&::-webkit-scrollbar-track]:bg-transparent'
+						class="flex flex-col gap-8 sm:gap-10 {totalPlaces > 3
+							? 'max-h-[300px] overflow-y-auto pr-4 pb-10 lg:max-h-[400px] [&::-webkit-scrollbar]:w-1.5 [&::-webkit-scrollbar-thumb]:rounded-full [&::-webkit-scrollbar-thumb]:bg-border-light/80 [&::-webkit-scrollbar-track]:bg-transparent'
 							: ''}"
 					>
 						{#each filteredShowrooms as cityData (cityData.city)}
@@ -287,10 +287,10 @@
 									/>
 								</h3>
 
-								<div class="mt-6 flex flex-col gap-6">
+								<div class="mt-4 flex flex-col gap-2 sm:mt-6 sm:gap-3">
 									{#each cityData.places as place, i (place.address + i)}
 										<button
-											class="group block w-full cursor-pointer border-l-2 border-border-light pl-6 text-left transition-colors duration-300 hover:border-secondary"
+											class="group flex min-h-11 w-full cursor-pointer items-center border-l-2 border-border-light py-2 pl-4 text-left transition-colors duration-300 hover:border-secondary sm:pl-6"
 											class:!border-secondary={selectedPlace === place}
 											onclick={() => {
 												selectedPlace = selectedPlace === place ? null : place;
@@ -372,14 +372,14 @@
 					</div>
 					{#if totalPlaces > 3}
 						<div
-							class="pointer-events-none absolute bottom-0 left-0 h-24 w-full bg-gradient-to-t from-surface to-transparent"
+							class="pointer-events-none absolute bottom-0 left-0 h-16 w-full bg-gradient-to-t from-surface to-transparent lg:h-24"
 						></div>
 					{/if}
 				</div>
 
-				<div class="mt-10 flex">
+				<div class="mt-8 flex sm:mt-10">
 					<button
-						class="group inline-flex items-center gap-3 rounded-sm border border-secondary bg-secondary px-6 py-3 text-xs tracking-[0.15em] text-white uppercase transition-colors duration-300 hover:border-primary hover:bg-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-secondary"
+						class="group inline-flex min-h-11 w-full items-center justify-center gap-3 rounded-sm border border-secondary bg-secondary px-6 py-3 text-center text-xs tracking-[0.15em] text-white uppercase transition-colors duration-300 hover:border-primary hover:bg-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-secondary sm:w-auto"
 						type="button"
 						data-metrika-goal="pages_showrooms_showroomsmap_open"
 						data-goal-action="open"
@@ -398,7 +398,7 @@
 							richText={false}
 						/>
 						<svg
-							class="h-4 w-4 transition-transform duration-300 group-hover:translate-x-1"
+							class="h-4 w-4 shrink-0 transition-transform duration-300 group-hover:translate-x-1"
 							fill="none"
 							viewBox="0 0 24 24"
 							stroke="currentColor"
@@ -416,7 +416,7 @@
 
 			<!-- Right Column: Yandex Map -->
 			<div
-				class="sticky top-32 h-[600px] opacity-0 lg:col-span-7 lg:h-[750px]"
+				class="h-[340px] opacity-0 sm:h-[420px] lg:sticky lg:top-32 lg:col-span-7 lg:h-[750px]"
 				use:reveal={"animate-fade-up"}
 				style="animation-delay: 0.3s"
 			>

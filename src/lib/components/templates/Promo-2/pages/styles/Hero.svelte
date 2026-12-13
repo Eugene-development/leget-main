@@ -33,7 +33,7 @@
 </script>
 
 <section
-	class="relative flex min-h-[90vh] flex-col items-center justify-center overflow-hidden border-b border-border-light px-4 py-20 text-center sm:px-6 xl:px-1"
+	class="relative flex min-h-hero-fold flex-col items-center justify-center overflow-hidden border-b border-border-light px-4 py-12 text-center sm:px-6 sm:py-20 sm:pb-28 xl:px-1"
 >
 	<div class="absolute inset-0">
 		<ImageFallback
@@ -52,7 +52,7 @@
 
 	<div
 		data-ds-surface="white"
-		class="hero-glass relative isolate z-10 mx-auto max-w-4xl rounded-2xl border border-white/60 bg-white/70 p-6 opacity-0 shadow-[0_20px_60px] shadow-primary/10 backdrop-blur-xl supports-[backdrop-filter:blur(1px)]:bg-white/35 md:p-10"
+		class="hero-glass relative isolate z-10 mx-auto max-w-4xl rounded-2xl border border-white/60 bg-white/70 p-5 opacity-0 shadow-[0_20px_60px] shadow-primary/10 backdrop-blur-xl supports-[backdrop-filter:blur(1px)]:bg-white/35 sm:p-6 md:p-10"
 		class:animate-fade-up={visible}
 		style="animation-delay: 0.2s"
 	>
@@ -84,7 +84,7 @@
 		>
 			{#snippet children(displayValue)}
 				<h1
-					class="mb-8 text-page-title text-primary"
+					class="mb-4 text-page-title text-primary sm:mb-8"
 					style="font-family: var(--font-heading);"
 				>
 					<RichText value={displayValue} />
@@ -106,17 +106,17 @@
 		>
 			{#snippet children(displayValue)}
 				<p
-					class="mx-auto mt-8 max-w-2xl text-prose font-normal text-primary"
+					class="mx-auto mt-4 max-w-2xl text-prose font-normal text-primary sm:mt-8"
 				>
 					<RichText value={displayValue} />
 				</p>
 			{/snippet}
 		</EditableField>
 
-		<div class="mt-12">
+		<div class="mt-8 sm:mt-12">
 			<a
 				href="#styles-grid"
-				class="group inline-flex items-center justify-center gap-3 rounded-sm bg-surface-warm px-8 py-4 text-xs tracking-[0.15em] text-primary uppercase transition-all duration-300 hover:bg-primary hover:text-surface-warm focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-primary"
+				class="group inline-flex w-full items-center justify-center gap-3 rounded-sm bg-surface-warm px-5 py-4 text-center text-xs tracking-[0.15em] text-primary uppercase transition-all duration-300 hover:bg-primary hover:text-surface-warm focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-primary sm:w-auto sm:px-8"
 			>
 				<ContentText
 					bind:data
@@ -129,7 +129,7 @@
 					richText={false}
 				/>
 				<svg
-					class="h-4 w-4 transition-transform duration-300 group-hover:translate-y-1"
+					class="h-4 w-4 shrink-0 transition-transform duration-300 group-hover:translate-y-1"
 					fill="none"
 					viewBox="0 0 24 24"
 					stroke="currentColor"
@@ -143,7 +143,7 @@
 
 	<!-- Scroll Indicator -->
 	<div
-		class="absolute bottom-10 left-1/2 -translate-x-1/2 opacity-0"
+		class="absolute bottom-10 left-1/2 hidden -translate-x-1/2 opacity-0 sm:block"
 		class:animate-fade-in={visible}
 		style="animation-delay: 1s"
 	>

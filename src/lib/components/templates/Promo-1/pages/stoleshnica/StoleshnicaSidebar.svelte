@@ -3,6 +3,7 @@
 	// Разметку и поведение отдаёт общий CatalogSidebar.
 	import SingleVersionSettings from '$lib/components/SingleVersionSettings.svelte';
 	import { type EditContext } from '$lib/utils/page-edit';
+	import AddCountertopBrand from './AddCountertopBrand.svelte';
 	import CatalogSidebar from '../_shared/CatalogSidebar.svelte';
 
 	let {
@@ -24,6 +25,7 @@
 	{isEditable}
 	componentType="StoleshnicaSidebar"
 	settings={componentSettings}
+	itemActions={materialActions}
 	itemsKey="categories"
 	basePath="/stoleshnica"
 	defaultTitle="Материалы столешниц"
@@ -49,4 +51,15 @@
 		resetId={componentId}
 		placement="inline"
 	/>
+{/snippet}
+
+{#snippet materialActions(material: { id?: string; slug: string })}
+	{#if isEditable && editContext && material.id}
+		<AddCountertopBrand
+			compact
+			licenseId={editContext.licenseId}
+			materials={data.categories}
+			initialSlug={material.slug}
+		/>
+	{/if}
 {/snippet}

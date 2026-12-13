@@ -71,9 +71,9 @@
 	});
 </script>
 
-<section bind:this={sectionEl} class="py-section-sm lg:py-section" id="how-it-works-steps">
+<section bind:this={sectionEl} class="py-14 md:py-section-sm lg:py-section" id="how-it-works-steps">
 	<div class="p2-container mx-auto">
-		<div class="mb-14 opacity-0 transition-all duration-700" use:reveal={"animate-fade-up"}>
+		<div class="mb-8 opacity-0 transition-all duration-700 md:mb-14" use:reveal={"animate-fade-up"}>
 			<EditableField
 				fieldKey="DesignersSteps.label"
 				label="Лейбл"
@@ -114,9 +114,9 @@
 					use:reveal={"animate-fade-up"}
 					style="animation-delay: {0.1 + i * 0.1}s"
 				>
-					<div class="mb-6 flex items-center gap-3">
+					<div class="mb-4 flex items-center gap-3 sm:mb-6">
 						<span
-							class="text-5xl leading-none font-light text-border-medium"
+							class="text-4xl leading-none font-light text-border-medium sm:text-5xl"
 							style="font-family: var(--font-heading);"
 						>
 							<ContentText

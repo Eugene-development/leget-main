@@ -53,7 +53,7 @@
 
 <section
 	bind:this={sectionEl}
-	class="relative min-h-[90vh] overflow-hidden bg-primary"
+	class="relative min-h-[70svh] overflow-hidden bg-primary md:min-h-[90svh]"
 	id="showrooms-hero"
 >
 	<!-- Background Image -->
@@ -75,11 +75,11 @@
 	</div>
 
 	<!-- Content -->
-	<div class="relative z-10 flex min-h-[90vh] items-center py-24">
+	<div class="relative z-10 flex min-h-[70svh] items-center py-12 sm:py-16 md:min-h-[90svh] md:py-24">
 		<div class="p2-container mx-auto w-full">
 			<div
 				data-ds-surface="primary"
-				class="hero-glass relative isolate max-w-xl rounded-2xl border border-white/25 bg-primary/90 p-6 shadow-[0_20px_60px] shadow-primary/20 backdrop-blur-2xl backdrop-saturate-150 supports-[backdrop-filter:blur(1px)]:bg-primary/45 md:p-10"
+				class="hero-glass relative isolate max-w-xl rounded-2xl border border-white/25 bg-primary/90 p-5 shadow-[0_20px_60px] shadow-primary/20 backdrop-blur-2xl backdrop-saturate-150 supports-[backdrop-filter:blur(1px)]:bg-primary/45 sm:p-6 md:p-10"
 			>
 				<div
 					class="pointer-events-none absolute inset-0 -z-10 rounded-[inherit] bg-linear-to-br from-white/20 via-white/5 to-transparent"
@@ -126,10 +126,10 @@
 					</EditableField>
 				</div>
 
-				<div class="mt-10 opacity-0" class:animate-fade-up={visible} style="animation-delay: 0.9s">
+				<div class="mt-6 opacity-0 md:mt-10" class:animate-fade-up={visible} style="animation-delay: 0.9s">
 					<a
 						href={String(data?.ctaLink ?? '#network-section')}
-						class="group inline-flex items-center gap-3 rounded-sm border border-secondary bg-secondary px-8 py-4 text-xs tracking-[0.15em] text-white uppercase transition-all duration-500 hover:bg-transparent"
+						class="group inline-flex w-full items-center justify-center gap-3 rounded-sm border border-secondary bg-secondary px-5 py-4 text-center text-xs tracking-[0.15em] text-white uppercase transition-all duration-500 hover:bg-transparent sm:w-auto sm:px-8"
 					>
 						<EditableField
 							fieldKey="Hero.ctaText"
@@ -143,7 +143,7 @@
 							{/snippet}
 						</EditableField>
 						<svg
-							class="h-4 w-4 transition-transform duration-300 group-hover:translate-y-1"
+							class="h-4 w-4 shrink-0 transition-transform duration-300 group-hover:translate-y-1"
 							fill="none"
 							viewBox="0 0 24 24"
 							stroke="currentColor"
@@ -163,7 +163,7 @@
 
 	<!-- Scroll Indicator -->
 	<div
-		class="absolute bottom-10 left-1/2 -translate-x-1/2 opacity-0"
+		class="absolute bottom-10 left-1/2 hidden -translate-x-1/2 opacity-0 sm:block"
 		class:animate-fade-up={visible}
 		style="animation-delay: 1.3s"
 	>

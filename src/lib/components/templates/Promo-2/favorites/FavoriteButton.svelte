@@ -8,7 +8,7 @@
 		toggleFavorite,
 		type FavoriteVariant
 	} from './storage';
-	let { item }: { item: FavoriteVariant } = $props();
+	let { item, inlineError = false }: { item: FavoriteVariant; inlineError?: boolean } = $props();
 	let selected = $state(false);
 	let error = $state('');
 	$effect(() => {
@@ -37,13 +37,15 @@
 	aria-label={`${selected ? 'Удалить из избранного' : 'Добавить в избранное'}: ${item.title}`}
 	aria-pressed={selected}
 	title={selected ? 'Удалить из избранного' : 'Добавить в избранное'}
-	class="group/favorite relative z-20 flex h-11 w-11 items-center justify-center rounded-full border border-border-light bg-surface/95 shadow-soft focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-header-action-outline"
+	class="group/favorite relative z-20 flex h-11 w-11 shrink-0 items-center justify-center rounded-full border border-border-light bg-surface/95 shadow-soft focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-header-action-outline"
 >
 	<Heart filled={selected} />
 </button>
 {#if error}<p
 		role="status"
-		class="absolute top-16 right-3 left-3 z-30 rounded-sm bg-surface p-3 text-sm text-primary shadow-soft"
+		class={inlineError
+			? 'order-last w-full rounded-sm bg-surface p-3 text-center text-sm text-primary shadow-soft'
+			: 'absolute top-16 right-3 left-3 z-30 rounded-sm bg-surface p-3 text-sm text-primary shadow-soft'}
 	>
 		{error}
 	</p>{/if}

@@ -44,10 +44,10 @@
 
 <section
 	bind:this={sectionEl}
-	class="relative grid min-h-[calc(100vh-64px)] border-border-light bg-white lg:min-h-[calc(100vh-120px)] lg:grid-cols-2 lg:border-b"
+	class="relative grid border-b border-border-light bg-white lg:min-h-hero-fold lg:grid-cols-2"
 >
 	<!-- Left: text -->
-	<div class="flex shrink-0 flex-col justify-center px-8 py-16 lg:px-20">
+	<div class="flex shrink-0 flex-col justify-center px-4 py-10 sm:px-6 sm:py-14 lg:px-20 lg:py-16">
 		<div
 			class="opacity-0 transition-all duration-700"
 			class:animate-slide-right={visible}
@@ -61,7 +61,7 @@
 				onSave={(v) => saveField('label', v)}
 			>
 				{#snippet children(displayValue)}
-					<span class="mb-6 block text-sm font-medium tracking-[0.3em] text-accent uppercase">
+					<span class="mb-4 block text-sm font-medium tracking-[0.2em] text-accent uppercase sm:mb-6 sm:tracking-[0.3em]">
 						<RichText value={displayValue} />
 					</span>
 				{/snippet}
@@ -77,7 +77,7 @@
 			>
 				{#snippet children(displayValue)}
 					<h1
-						class="mb-8 text-page-title text-primary"
+						class="mb-5 text-page-title text-primary lg:mb-8"
 						style="font-family: var(--font-heading);"
 					>
 						<RichText value={displayValue} />
@@ -98,14 +98,14 @@
 				class="block"
 			>
 				{#snippet children(displayValue)}
-					<p class="mb-12 max-w-lg text-prose text-secondary">
+					<p class="mb-8 max-w-lg text-prose text-secondary lg:mb-12">
 						<RichText value={displayValue} />
 					</p>
 				{/snippet}
 			</EditableField>
 
 			<button
-				class="group inline-flex items-center gap-3 rounded-sm border border-primary bg-primary px-8 py-4 text-xs tracking-[0.15em] text-white uppercase transition-all duration-500 hover:bg-transparent hover:text-primary"
+				class="group inline-flex w-full items-center justify-center gap-3 rounded-sm border border-primary bg-primary px-5 py-4 text-center text-xs tracking-[0.15em] text-white uppercase transition-all duration-500 hover:bg-transparent hover:text-primary sm:w-auto sm:px-8"
 				type="button"
 				data-metrika-goal="pages_wardrobes_hero_open"
 				data-goal-action="open"
@@ -125,7 +125,7 @@
 					{/snippet}
 				</EditableField>
 				<svg
-					class="h-4 w-4 transition-transform duration-300 group-hover:translate-x-1"
+					class="h-4 w-4 shrink-0 transition-transform duration-300 group-hover:translate-x-1"
 					fill="none"
 					viewBox="0 0 24 24"
 					stroke="currentColor"
@@ -138,7 +138,7 @@
 	</div>
 
 	<!-- Right: image -->
-	<div class="relative hidden overflow-hidden lg:block">
+	<div class="relative aspect-[4/3] w-full overflow-hidden lg:aspect-auto">
 		<ImageFallback
 			imagePath={['image']}
 			src={String(

@@ -4,6 +4,7 @@
 	import ContentText from '$lib/components/templates/Promo-2/ContentText.svelte';
 	// Артикул: 2.4.2.1 — см. docs/architecture/component-articles-map.md
 	import ImageFallback from '$lib/components/ImageFallback.svelte';
+	import StyleImageActions from './StyleImageActions.svelte';
 	import { getContext } from 'svelte';
 	import { editStore } from '$lib/stores/edit.svelte';
 	import {
@@ -31,7 +32,7 @@
 			name: 'Современный',
 			description:
 				'Чистые линии, минимализм, интегрированная техника и матовые текстуры для создания идеального пространства',
-			image: 'https://storage.yandexcloud.net/leget-main/templates/promo-2/legacy/zovtop/stiles/sovremjknvndgvhj.jpg',
+			image: 'https://storage.yandexcloud.net/leget-main/templates/promo-2/styles-modern-20261213.webp',
 			tags: ['Минимализм', 'Hi-Tech', 'Матовость']
 		},
 		{
@@ -39,7 +40,7 @@
 			name: 'Классика',
 			description:
 				'Традиционные формы, резные фасады, обилие дерева и теплые оттенки для уюта и респектабельности',
-			image: 'https://storage.yandexcloud.net/leget-main/templates/promo-2/legacy/zovtop/stiles/claskjdgnbkdgmj.jpg',
+			image: 'https://storage.yandexcloud.net/leget-main/templates/promo-2/styles-classic-20261213.webp',
 			tags: ['Дерево', 'Резьба', 'Патина']
 		},
 		{
@@ -47,7 +48,7 @@
 			name: 'Лофт',
 			description:
 				'Индустриальный шик: бетон, кирпич, металл и брутальные формы, создающие стильное современное пространство',
-			image: 'https://storage.yandexcloud.net/leget-main/templates/promo-2/legacy/zovtop/stiles/loftelkjbngrtobnhekrjthbn.jpg',
+			image: 'https://storage.yandexcloud.net/leget-main/templates/promo-2/styles-loft-20261213.webp',
 			tags: ['Бетон', 'Металл', 'Брутальность']
 		},
 		{
@@ -55,7 +56,7 @@
 			name: 'Минимализм',
 			description:
 				'Лаконичность, строгая геометрия форм без лишних деталей, нейтральная палитра для создания просторного интерьера',
-			image: 'https://storage.yandexcloud.net/leget-main/templates/promo-2/legacy/zovtop/stiles/minimkjfvnfsjnvk.jpg',
+			image: 'https://storage.yandexcloud.net/leget-main/templates/promo-2/styles-minimalist-20261213.webp',
 			tags: ['Лаконичность', 'Геометрия', 'Пространство']
 		},
 		{
@@ -63,7 +64,7 @@
 			name: 'Модерн',
 			description:
 				'Плавные линии, элегантная асимметрия, сочетание природных мотивов и современных материалов в каждой детали',
-			image: 'https://storage.yandexcloud.net/leget-main/templates/promo-2/legacy/zovtop/stiles/modernlkthetrlkmjkdrythk.jpg',
+			image: 'https://storage.yandexcloud.net/leget-main/templates/promo-2/styles-modern2-20261213.webp',
 			tags: ['Плавные линии', 'Элегантность', 'Природа']
 		},
 		{
@@ -71,7 +72,7 @@
 			name: 'Ретро',
 			description:
 				'Винтажный шарм, смелые цветовые акценты, стилизованная техника и эстетика, отсылающая к ярким эпохам прошлого',
-			image: 'https://storage.yandexcloud.net/leget-main/templates/promo-2/legacy/zovtop/stiles/retrofmsjvbjksdfvbnjksdjds.jpg',
+			image: 'https://storage.yandexcloud.net/leget-main/templates/promo-2/styles-retro-20261213.webp',
 			tags: ['Винтаж', 'Акценты', 'Стилизация']
 		},
 		{
@@ -79,7 +80,7 @@
 			name: 'Неоклассика',
 			description:
 				'Изящное сочетание традиционных элементов с современными материалами и светлыми интерьерными тонами',
-			image: 'https://storage.yandexcloud.net/leget-main/templates/promo-2/legacy/zovtop/stiles/neokjewtgniertwjv.jpg',
+			image: 'https://storage.yandexcloud.net/leget-main/templates/promo-2/styles-neoclassic-20261213.webp',
 			tags: ['Изящность', 'Мрамор', 'Светлые тона']
 		},
 		{
@@ -87,7 +88,7 @@
 			name: 'Скандинавский',
 			description:
 				'Максимум света и пространства, натуральные материалы, светлое дерево и функциональный лаконичный дизайн',
-			image: 'https://storage.yandexcloud.net/leget-main/templates/promo-2/legacy/zovtop/stiles/scandkjbfvkjsdenbkj.jpg',
+			image: 'https://storage.yandexcloud.net/leget-main/templates/promo-2/styles-scandinavian-20261213.webp',
 			tags: ['Свет', 'Уют', 'Функциональность']
 		},
 		{
@@ -95,7 +96,7 @@
 			name: 'Прованс',
 			description:
 				'Французский кантри с пастельными тонами, винтажной фурнитурой и домашним теплом',
-			image: 'https://storage.yandexcloud.net/leget-main/templates/promo-2/legacy/zovtop/stiles/provanjvngkjenbkjrn.jpg',
+			image: 'https://storage.yandexcloud.net/leget-main/templates/promo-2/styles-provence-20261213.webp',
 			tags: ['Кантри', 'Винтаж', 'Уют']
 		}
 	];
@@ -174,7 +175,7 @@
 		disabled={tagControlsDisabled}
 		onclick={() => changeTags(card, tagIndex)}
 		data-goal-ignore="удаление метки в редакторе"
-		class="flex size-8 shrink-0 cursor-pointer items-center justify-center rounded-sm border border-border-light text-secondary hover:border-secondary focus-visible:outline-2 focus-visible:outline-offset-2 disabled:cursor-default disabled:opacity-50"
+		class="flex size-11 shrink-0 cursor-pointer items-center justify-center rounded-sm border border-border-light text-secondary hover:border-secondary focus-visible:outline-2 focus-visible:outline-offset-2 disabled:cursor-default disabled:opacity-50 md:size-8"
 	>
 		<svg class="size-4" viewBox="0 0 24 24" fill="none" aria-hidden="true">
 			<path
@@ -193,7 +194,7 @@
 		disabled={tagControlsDisabled}
 		onclick={() => changeTags(card)}
 		data-goal-ignore="добавление метки в редакторе"
-		class="min-h-8 cursor-pointer rounded-sm border border-dashed border-border-light px-3 py-1 text-xs text-secondary hover:border-secondary focus-visible:outline-2 focus-visible:outline-offset-2 disabled:cursor-default disabled:opacity-50"
+		class="min-h-11 cursor-pointer rounded-sm border border-dashed border-border-light px-3 py-1 text-xs text-secondary hover:border-secondary focus-visible:outline-2 focus-visible:outline-offset-2 disabled:cursor-default disabled:opacity-50 md:min-h-8"
 	>
 		{savingCard === card ? 'Сохраняем…' : 'Добавить метку'}
 	</button>
@@ -205,8 +206,8 @@
 	{/if}
 {/snippet}
 
-<section id="styles-grid" class="p2-container mx-auto py-20" {@attach observeSection}>
-	<div class="grid grid-cols-1 gap-12 md:grid-cols-2 lg:gap-16">
+<section id="styles-grid" class="p2-container mx-auto py-12 md:py-20" {@attach observeSection}>
+	<div class="grid grid-cols-1 gap-8 md:grid-cols-2 md:gap-12 lg:gap-16">
 		{#each styles as style, i (i)}
 			<div
 				class="group flex cursor-pointer flex-col opacity-0"
@@ -228,8 +229,14 @@
 					/>
 					<!-- Subtle Hover Overlay -->
 					<div
-						class="absolute inset-0 bg-black/5 opacity-0 transition-opacity duration-500 peer-[:not([data-image-reveal])]:group-hover:opacity-100"
+						class="pointer-events-none absolute inset-0 bg-black/5 opacity-0 transition-opacity duration-500 peer-[:not([data-image-reveal])]:group-hover:opacity-100"
 					></div>
+					<StyleImageActions
+						id={style.id}
+						title={style.name}
+						description={style.description}
+						image={style.image}
+					/>
 				</div>
 
 				<!-- Content -->

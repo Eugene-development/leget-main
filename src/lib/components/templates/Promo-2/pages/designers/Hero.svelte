@@ -143,12 +143,12 @@
 			</div>
 
 			<div
-				class="mt-10 flex flex-wrap items-center gap-4 opacity-0"
+				class="mt-8 flex flex-col items-stretch gap-3 opacity-0 sm:mt-10 sm:flex-row sm:flex-wrap sm:items-center sm:gap-4"
 				class:animate-fade-up={visible}
 				style="animation-delay: 0.8s"
 			>
 				<button
-					class="group inline-flex items-center gap-3 rounded-sm border border-accent bg-accent px-8 py-4 text-xs tracking-[0.15em] text-primary uppercase transition-all duration-500 hover:border-accent hover:bg-transparent hover:text-accent"
+					class="group inline-flex items-center justify-center gap-3 rounded-sm border border-accent bg-accent px-5 py-4 text-center text-xs tracking-[0.15em] text-primary uppercase transition-all duration-500 hover:border-accent hover:bg-transparent hover:text-accent sm:px-8"
 					type="button"
 					data-metrika-goal="pages_designers_hero_open"
 					data-goal-action="open"
@@ -167,7 +167,7 @@
 						richText={false}
 					/>
 					<svg
-						class="h-4 w-4 transition-transform duration-300 group-hover:translate-x-1"
+						class="h-4 w-4 shrink-0 transition-transform duration-300 group-hover:translate-x-1"
 						fill="none"
 						viewBox="0 0 24 24"
 						stroke="currentColor"
@@ -182,7 +182,7 @@
 				</button>
 				<a
 					href="#how-it-works"
-					class="inline-flex items-center gap-2 rounded-sm border border-white/20 px-8 py-4 text-xs tracking-[0.15em] text-white/80 uppercase transition-all duration-500 hover:border-white/50 hover:text-white"
+					class="inline-flex items-center justify-center gap-2 rounded-sm border border-white/20 px-5 py-4 text-center text-xs tracking-[0.15em] text-white/80 uppercase transition-all duration-500 hover:border-white/50 hover:text-white sm:px-8"
 				>
 					<ContentText
 						bind:data
@@ -200,14 +200,14 @@
 
 		<!-- Stats row -->
 		<div
-			class="stats-glass mt-20 grid grid-cols-2 opacity-0 md:grid-cols-4"
+			class="stats-glass mt-10 grid grid-cols-1 opacity-0 min-[380px]:grid-cols-2 sm:mt-14 md:mt-20 md:grid-cols-4"
 			class:animate-fade-up={visible}
 			style="animation-delay: 1s"
 		>
 			{#each stats as stat, statIndex}
-				<div class="stats-glass-item flex flex-col gap-1.5 px-6 py-6 xl:px-8">
+				<div class="stats-glass-item flex min-w-0 flex-col gap-1.5 px-4 py-4 sm:px-6 sm:py-6 xl:px-8">
 					<span
-						class="text-3xl font-light text-white"
+						class="text-2xl font-light text-white sm:text-3xl"
 						style="font-family: var(--font-heading);"
 						><ContentText
 							bind:data
@@ -221,7 +221,7 @@
 							richText={false}
 						/></span
 					>
-					<span class="text-xs tracking-wide text-white/80"
+					<span class="text-xs tracking-wide wrap-break-word text-white/80"
 						><ContentText
 							bind:data
 							{editContext}
@@ -269,12 +269,22 @@
 		pointer-events: none;
 	}
 
-	.stats-glass-item:nth-child(even) {
-		border-left: 1px solid rgb(255 255 255 / 14%);
+	.stats-glass-item + .stats-glass-item {
+		border-top: 1px solid rgb(255 255 255 / 14%);
 	}
 
-	.stats-glass-item:nth-child(n + 3) {
-		border-top: 1px solid rgb(255 255 255 / 14%);
+	@media (min-width: 380px) {
+		.stats-glass-item + .stats-glass-item {
+			border-top: 0;
+		}
+
+		.stats-glass-item:nth-child(even) {
+			border-left: 1px solid rgb(255 255 255 / 14%);
+		}
+
+		.stats-glass-item:nth-child(n + 3) {
+			border-top: 1px solid rgb(255 255 255 / 14%);
+		}
 	}
 
 	@media (min-width: 768px) {

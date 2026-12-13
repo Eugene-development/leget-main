@@ -43,13 +43,13 @@
 </script>
 
 <section
-	class="relative overflow-hidden bg-primary py-section-sm lg:py-section"
+	class="relative overflow-hidden bg-primary py-14 sm:py-20 lg:py-section"
 	bind:this={sectionEl}
 >
 	<div class="absolute top-0 left-0 h-32 w-32 border border-white/5 lg:h-64 lg:w-64"></div>
 	<div class="absolute right-0 bottom-0 h-48 w-48 border border-white/5 lg:h-80 lg:w-80"></div>
 
-	<div class="relative mx-auto max-w-3xl px-6 text-center xl:px-1">
+	<div class="relative mx-auto max-w-3xl px-4 text-center sm:px-6 xl:px-1">
 		<div class="opacity-0" use:reveal={"animate-fade-up"}>
 			<EditableField
 				fieldKey="HomeCTA.label"
@@ -99,17 +99,18 @@
 				{/snippet}
 			</EditableField>
 
-			<div class="mt-10 flex flex-col items-center justify-center gap-4">
+			<div class="mt-8 flex flex-col items-center justify-center gap-4 sm:mt-10">
 				<EditableField
 					fieldKey="HomeCTA.buttonText"
 					label="Текст кнопки"
 					value={editableText(data?.buttonText, 'Бесплатная консультация')}
 					{isEditable}
 					onSave={(v) => saveField('buttonText', v)}
+					class="w-full sm:w-auto"
 				>
 					{#snippet children(displayValue)}
 						<button
-							class="group inline-flex w-full cursor-pointer items-center justify-center gap-3 rounded-sm border border-primary-accent bg-primary-accent px-8 py-4 text-xs tracking-[0.15em] text-on-primary-accent uppercase transition-all duration-500 hover:border-primary-accent-hover hover:bg-primary-accent-hover focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-primary-accent sm:w-auto"
+							class="group inline-flex w-full cursor-pointer items-center justify-center gap-3 rounded-sm border border-primary-accent bg-primary-accent px-5 py-4 text-center text-xs tracking-[0.15em] text-on-primary-accent uppercase transition-all duration-500 hover:border-primary-accent-hover hover:bg-primary-accent-hover focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-primary-accent sm:w-auto sm:px-8"
 							type="button"
 							data-metrika-goal="pages_home_cta_open"
 							data-goal-action="open"
@@ -119,7 +120,7 @@
 						>
 							<RichText value={displayValue} />
 							<svg
-								class="h-4 w-4 transition-transform duration-300 group-hover:translate-x-1"
+								class="h-4 w-4 shrink-0 transition-transform duration-300 group-hover:translate-x-1"
 								fill="none"
 								viewBox="0 0 24 24"
 								stroke="currentColor"

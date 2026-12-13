@@ -234,7 +234,7 @@
 
 <section
 	id="actions-cards"
-	class="relative py-section-sm lg:py-section"
+	class="relative py-14 sm:py-20 lg:py-section"
 	class:p1-surface={theme === 'dark'}
 	data-p1-theme={theme}
 	bind:this={sectionEl}
@@ -300,7 +300,7 @@
 				{#each filters as filter, filterIndex (filter.key)}
 					<button
 						onclick={() => (activeFilter = filter.key)}
-						class="border px-5 py-2.5 text-xs tracking-[0.12em] uppercase transition-all duration-300"
+						class="min-h-11 border px-4 py-2.5 text-xs tracking-[0.12em] uppercase transition-all duration-300 sm:min-h-0 sm:px-5"
 						class:border-primary={activeFilter === filter.key}
 						class:bg-primary={activeFilter === filter.key}
 						class:text-inverse={activeFilter === filter.key}
@@ -404,7 +404,7 @@
 					</div>
 
 					<!-- Content -->
-					<div class="flex flex-1 flex-col p-6 lg:p-8">
+					<div class="flex flex-1 flex-col p-5 sm:p-6 lg:p-8">
 						<h3 class="p1-title text-card-title" style="font-family: var(--font-heading);">
 							<ContentText
 								bind:data
@@ -435,7 +435,7 @@
 
 						<!-- Price -->
 						<div class="mt-auto pt-5">
-							<div class="flex items-end justify-between">
+							<div class="flex flex-wrap items-end justify-between gap-x-4 gap-y-2">
 								<div>
 									{#if card.oldPrice || canManage}
 										<p class="p1-muted text-xs">
@@ -533,7 +533,7 @@
 							<!-- CTA -->
 							<div class="mt-4">
 								<button
-									class="group/btn flex w-full cursor-pointer items-center justify-center gap-2 rounded-sm border border-primary bg-primary px-4 py-3 text-xs tracking-[0.12em] text-inverse uppercase transition-all duration-500 hover:border-secondary hover:bg-secondary hover:text-on-accent"
+									class="group/btn flex min-h-11 w-full cursor-pointer items-center justify-center gap-2 rounded-sm border border-primary bg-primary px-4 py-3 text-xs tracking-[0.12em] text-inverse uppercase transition-all duration-500 hover:border-secondary hover:bg-secondary hover:text-on-accent"
 									type="button"
 									data-metrika-goal="pages_actions_actionscards_open"
 									data-goal-action="open"
@@ -552,7 +552,7 @@
 										richText={false}
 									/>
 									<svg
-										class="h-3.5 w-3.5 transition-transform duration-300 group-hover/btn:translate-x-1"
+										class="h-3.5 w-3.5 shrink-0 transition-transform duration-300 group-hover/btn:translate-x-1"
 										fill="none"
 										viewBox="0 0 24 24"
 										stroke="currentColor"

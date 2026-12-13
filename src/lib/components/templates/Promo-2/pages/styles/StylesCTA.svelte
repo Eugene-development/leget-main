@@ -42,7 +42,7 @@
 	});
 </script>
 
-<section class="border-t border-border-light bg-white py-24" bind:this={sectionEl}>
+<section class="border-t border-border-light bg-white py-12 sm:py-16 md:py-24" bind:this={sectionEl}>
 	<div class="mx-auto max-w-4xl px-4 text-center">
 		<div class="opacity-0" use:reveal={"animate-fade-up"}>
 			<EditableField
@@ -83,7 +83,7 @@
 			</EditableField>
 
 			<button
-				class="group inline-flex items-center justify-center gap-3 rounded-sm border border-primary bg-primary px-8 py-4 text-sm tracking-wider text-white uppercase transition-all duration-500 hover:border-secondary hover:bg-secondary"
+				class="group inline-flex w-full items-center justify-center gap-3 rounded-sm border border-primary bg-primary px-5 py-4 text-center text-sm tracking-wider text-white uppercase transition-all duration-500 hover:border-secondary hover:bg-secondary sm:w-auto sm:px-8"
 				type="button"
 				data-metrika-goal="pages_styles_stylescta_open"
 				data-goal-action="open"
@@ -103,7 +103,7 @@
 					{/snippet}
 				</EditableField>
 				<svg
-					class="h-4 w-4 transition-transform duration-300 group-hover:translate-x-1"
+					class="h-4 w-4 shrink-0 transition-transform duration-300 group-hover:translate-x-1"
 					fill="none"
 					viewBox="0 0 24 24"
 					stroke="currentColor"

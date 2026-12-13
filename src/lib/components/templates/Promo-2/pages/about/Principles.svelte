@@ -76,12 +76,12 @@
 </script>
 
 <section
-	class="relative -mt-12 bg-surface-warm pt-28 pb-section-sm lg:-mt-20 lg:pt-40 lg:pb-section"
+	class="relative -mt-8 bg-surface-warm pt-20 pb-14 sm:-mt-12 sm:pt-28 sm:pb-20 lg:-mt-20 lg:pt-40 lg:pb-section"
 	bind:this={sectionEl}
 >
 	<div class="p2-container mx-auto">
 		<!-- Header -->
-		<div class="mb-12 flex flex-col items-start justify-between gap-6 md:flex-row md:items-end">
+		<div class="mb-8 flex flex-col items-start justify-between gap-6 sm:mb-12 md:flex-row md:items-end">
 			<div class="opacity-0 transition-all duration-700" use:reveal={"animate-fade-up"}>
 				<EditableField
 					fieldKey="Principles.label"
@@ -134,7 +134,7 @@
 		<div class="grid gap-6 md:grid-cols-3">
 			{#each principles as principle, i}
 				<div
-					class="group border border-border-light bg-white p-8 shadow-card transition-all duration-500 hover:-translate-y-1 hover:shadow-elevated lg:p-10"
+					class="group border border-border-light bg-white p-5 shadow-card transition-all duration-500 hover:-translate-y-1 hover:shadow-elevated sm:p-6 md:p-8 lg:p-10"
 					use:reveal={"animate-fade-up"}
 					style="animation-delay: {0.2 + i * 0.1}s; opacity: 0;"
 				>

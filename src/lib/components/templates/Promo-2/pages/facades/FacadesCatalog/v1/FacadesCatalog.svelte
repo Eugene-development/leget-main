@@ -40,9 +40,9 @@
 	});
 </script>
 
-<section class="relative bg-surface py-section" id="facades-catalog" bind:this={sectionEl}>
+<section class="relative bg-surface py-14 sm:py-20 lg:py-section" id="facades-catalog" bind:this={sectionEl}>
 	<div class="p2-container mx-auto">
-		<div class="mb-16 opacity-0 lg:mb-24" class:animate-fade-up={true}>
+		<div class="mb-10 opacity-0 lg:mb-24" class:animate-fade-up={true}>
 			<h2 class="text-section-title text-primary" style="font-family: var(--font-heading);">
 				<ContentText
 					bind:data
@@ -67,9 +67,9 @@
 			</h2>
 		</div>
 
-		<div class="flex flex-col gap-20 lg:gap-32">
+		<div class="flex flex-col gap-12 md:gap-16 lg:gap-32">
 			{#each facades as facade, index}
-				<div class="grid items-center gap-12 lg:grid-cols-2 lg:gap-20" data-facade-id={facade.id}>
+				<div class="grid items-center gap-6 sm:gap-8 lg:grid-cols-2 lg:gap-20" data-facade-id={facade.id}>
 					<!-- Image Side -->
 					<div
 						class="relative aspect-[16/9] overflow-hidden opacity-0 lg:aspect-[4/3] {index % 2 !== 0
@@ -124,10 +124,10 @@
 						</p>
 
 						<!-- Specifications Table -->
-						<div class="mt-10 border-t border-border-light pt-6">
+						<div class="mt-8 border-t border-border-light pt-6 sm:mt-10">
 							<dl class="flex flex-col gap-4">
-								<div class="flex items-center justify-between border-b border-border-light/50 pb-4">
-									<dt class="text-xs tracking-wider text-muted uppercase">
+								<div class="flex flex-col gap-1 border-b border-border-light/50 pb-4 sm:flex-row sm:items-center sm:justify-between sm:gap-4">
+									<dt class="shrink-0 text-xs tracking-wider text-muted uppercase">
 										<ContentText
 											bind:data
 											{editContext}
@@ -138,7 +138,7 @@
 											label="Материал основы"
 										/>
 									</dt>
-									<dd class="text-right text-sm font-medium text-primary">
+									<dd class="text-left text-sm font-medium text-primary sm:text-right">
 										<ContentText
 											bind:data
 											{editContext}
@@ -151,8 +151,8 @@
 										/>
 									</dd>
 								</div>
-								<div class="flex items-center justify-between border-b border-border-light/50 pb-4">
-									<dt class="text-xs tracking-wider text-muted uppercase">
+								<div class="flex flex-col gap-1 border-b border-border-light/50 pb-4 sm:flex-row sm:items-center sm:justify-between sm:gap-4">
+									<dt class="shrink-0 text-xs tracking-wider text-muted uppercase">
 										<ContentText
 											bind:data
 											{editContext}
@@ -163,7 +163,7 @@
 											label="Покрытие"
 										/>
 									</dt>
-									<dd class="text-right text-sm font-medium text-primary">
+									<dd class="text-left text-sm font-medium text-primary sm:text-right">
 										<ContentText
 											bind:data
 											{editContext}
@@ -176,8 +176,8 @@
 										/>
 									</dd>
 								</div>
-								<div class="flex items-center justify-between border-b border-border-light/50 pb-4">
-									<dt class="text-xs tracking-wider text-muted uppercase">
+								<div class="flex flex-col gap-1 border-b border-border-light/50 pb-4 sm:flex-row sm:items-center sm:justify-between sm:gap-4">
+									<dt class="shrink-0 text-xs tracking-wider text-muted uppercase">
 										<ContentText
 											bind:data
 											{editContext}
@@ -188,7 +188,7 @@
 											label="Толщина"
 										/>
 									</dt>
-									<dd class="text-right text-sm font-medium text-primary">
+									<dd class="text-left text-sm font-medium text-primary sm:text-right">
 										<ContentText
 											bind:data
 											{editContext}
@@ -201,8 +201,8 @@
 										/>
 									</dd>
 								</div>
-								<div class="flex items-start justify-between pb-2">
-									<dt class="mt-0.5 text-xs tracking-wider text-muted uppercase">
+								<div class="flex flex-col gap-1 pb-2 sm:flex-row sm:items-start sm:justify-between sm:gap-4">
+									<dt class="mt-0.5 shrink-0 text-xs tracking-wider text-muted uppercase">
 										<ContentText
 											bind:data
 											{editContext}
@@ -224,7 +224,7 @@
 											/></span
 										>
 									</dt>
-									<dd class="text-right text-sm font-medium text-primary">
+									<dd class="text-left text-sm font-medium text-primary sm:text-right">
 										<ContentText
 											bind:data
 											{editContext}
@@ -235,9 +235,7 @@
 											label="Текст"
 											defaults={{ facades }}
 										/>
-										<br />
 										<span class="mx-1 text-xs text-muted">—</span>
-										<br class="sm:hidden" />
 										<ContentText
 											bind:data
 											{editContext}

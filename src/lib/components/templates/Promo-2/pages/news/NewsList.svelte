@@ -81,12 +81,14 @@
 </script>
 
 <!-- Filter Bar -->
-<div class="sticky top-[80px] z-20 border-b border-border-light bg-white/95 backdrop-blur-md">
+<div
+	class="sticky top-(--header-h,4rem) z-20 border-b border-border-light bg-white/95 backdrop-blur-md"
+>
 	<div class="p2-container mx-auto">
-		<div class="flex items-center gap-1 overflow-x-auto py-4" style="scrollbar-width: none;">
+		<div class="flex items-center gap-2 overflow-x-auto py-3 sm:py-4" style="scrollbar-width: none;">
 			{#each categories as cat}
 				<button
-					class="rounded-sm border px-4 py-1.5 text-xs tracking-wider whitespace-nowrap transition-all duration-300"
+					class="min-h-11 rounded-sm border px-4 py-2.5 text-xs tracking-wider whitespace-nowrap transition-all duration-300 sm:min-h-0 sm:py-1.5"
 					class:border-primary={activeCategory === cat}
 					class:bg-primary={activeCategory === cat}
 					class:text-white={activeCategory === cat}
@@ -112,18 +114,18 @@
 </div>
 
 <!-- News List -->
-<section class="py-16 lg:py-20" bind:this={sectionEl}>
+<section class="py-10 sm:py-16 lg:py-20" bind:this={sectionEl}>
 	<div class="p2-container mx-auto">
 		<div class="divide-y divide-border-light">
 			{#each filteredNews as item, i (item.id)}
 				<article
-					class="group flex flex-col gap-3 rounded-sm py-8 opacity-0 transition-all duration-500 hover:bg-surface-warm/40 md:flex-row md:items-start md:gap-10 lg:px-4"
+					class="group flex flex-col gap-3 rounded-sm py-6 opacity-0 transition-all duration-500 hover:bg-surface-warm/40 sm:py-8 md:flex-row md:items-start md:gap-10 lg:px-4"
 					use:reveal={"animate-fade-up"}
 					style="animation-delay: {0.05 + i * 0.07}s"
 				>
 					<!-- Date + Category -->
 					<div
-						class="flex shrink-0 flex-row items-center gap-3 md:w-44 md:flex-col md:items-start md:gap-1.5"
+						class="flex shrink-0 flex-row flex-wrap items-center gap-3 md:w-44 md:flex-col md:items-start md:gap-1.5"
 					>
 						<time class="text-xs text-muted tabular-nums"
 							><ContentText

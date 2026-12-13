@@ -20,13 +20,16 @@
 {#snippet caption()}
 	<span
 		id={captionId}
-		class="text-start text-xs font-semibold tracking-[0.06em] text-primary uppercase sm:text-sm"
+		class={[
+			'min-w-0 text-xs font-semibold tracking-[0.06em] wrap-break-word text-primary uppercase sm:text-sm',
+			right ? 'text-end' : 'text-start'
+		]}
 	>
 		{@render children()}
 	</span>
 {/snippet}
 
-<div class="flex items-center gap-2 sm:gap-4" class:ml-auto={right}>
+<div class="flex min-w-0 items-center gap-2 sm:gap-4" class:ml-auto={right}>
 	{#if isEditable && right}{@render caption()}{/if}
 	<button
 		type="button"
@@ -34,7 +37,7 @@
 		data-goal-ignore="Навигация по галерее"
 		aria-label={right ? 'Листайте вправо' : 'Листайте влево'}
 		aria-labelledby={isEditable ? undefined : captionId}
-		class="group flex cursor-pointer items-center gap-2 rounded-xl focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-accent sm:gap-4"
+		class="group flex min-w-0 cursor-pointer items-center gap-2 rounded-xl focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-accent sm:gap-4"
 	>
 		{#if !isEditable && right}{@render caption()}{/if}
 		<span

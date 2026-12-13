@@ -361,14 +361,99 @@ export function siteAppearanceStyle(value: unknown, designSystem = 'base'): stri
 	return [...variables, ...aliases].map(([name, token]) => `${name}: ${token}`).join('; ');
 }
 
+/**
+ * Система, чьи затравки контраста берутся для настроек сайта. Неизвестный slug
+ * считается Базовой — ровно так же, как в `siteAppearanceStyle`, поэтому
+ * нормализация не меняет результат, а только делает ключ кэша и URL каноничными.
+ */
+function contrastSystem(designSystem: unknown): string {
+	return typeof designSystem === 'string' && Object.hasOwn(CONTRAST_SEEDS, designSystem)
+		? designSystem
+		: 'base';
+}
+
+/**
+ * Таблица настроек сайта — ~17 тыс. переменных и ~1,1 МБ текста, расчёт контраста
+ * занимает сотни миллисекунд процессора. Результат зависит только от шести
+ * проверенных значений и системы, поэтому считаем его один раз на комбинацию.
+ * Кэш ограничен: число комбинаций — это число разных настроек у сайтов.
+ */
+const STYLESHEET_CACHE_LIMIT = 64;
+const stylesheetCache = new Map<string, string>();
+
 /** Root overrides must outrank every design system, including template defaults. */
 export function siteAppearanceStylesheet(value: unknown, designSystem = 'base'): string {
-	const declarations = siteAppearanceStyle(value, designSystem);
-	if (!declarations) return '';
-	return `:root { ${declarations
+	if (!hasSiteAppearance(value)) return '';
+	const appearance = normalizeSiteAppearance(value);
+	const system = contrastSystem(designSystem);
+	const key = JSON.stringify([system, appearance]);
+	const cached = stylesheetCache.get(key);
+	if (cached !== undefined) return cached;
+
+	const declarations = siteAppearanceStyle(appearance, system);
+	const stylesheet = `:root { ${declarations
 		.split('; ')
 		.map((entry) => `${entry} !important`)
 		.join('; ')} }`;
+	if (stylesheetCache.size >= STYLESHEET_CACHE_LIMIT) {
+		stylesheetCache.delete(stylesheetCache.keys().next().value!);
+	}
+	stylesheetCache.set(key, stylesheet);
+	return stylesheet;
+}
+
+/** Публичный адрес таблицы настроек сайта (маршрут `routes/site-appearance.css`). */
+export const SITE_APPEARANCE_STYLESHEET_PATH = '/site-appearance.css';
+
+/**
+ * Адрес внешней таблицы настроек сайта.
+ *
+ * Почему не `<style>` в HTML: таблица весит ~1,1 МБ и уходила в каждую страницу,
+ * а браузер при гидрации пересчитывал её заново — на телефоне это секунды
+ * занятого процессора. Внешний файл кэшируется браузером навсегда: адрес целиком
+ * определяет содержимое (все значения уже в нём), а `build` — версия сборки —
+ * сбрасывает кэш, когда меняется сам алгоритм контраста.
+ *
+ * В адрес попадают только нормализованные значения: hex-цвета, пресеты из списка
+ * и известный slug. Ни данных лицензии, ни произвольных строк там нет.
+ */
+export function siteAppearanceStylesheetHref(
+	value: unknown,
+	designSystem = 'base',
+	build = ''
+): string {
+	if (!hasSiteAppearance(value)) return '';
+	const appearance = normalizeSiteAppearance(value);
+	const params = new URLSearchParams({
+		p: appearance.primaryColor.slice(1),
+		a: appearance.accentColor.slice(1),
+		s: appearance.surfaceColor.slice(1),
+		t: appearance.textColor.slice(1),
+		f: appearance.fontPreset,
+		r: appearance.radiusPreset,
+		ds: contrastSystem(designSystem)
+	});
+	if (build) params.set('v', build);
+	return `${SITE_APPEARANCE_STYLESHEET_PATH}?${params}`;
+}
+
+/** Обратное к `siteAppearanceStylesheetHref`: параметры адреса → значения. */
+export function siteAppearanceFromSearch(params: URLSearchParams): {
+	value: SiteAppearance;
+	designSystem: string;
+} {
+	const hex = (name: string) => `#${params.get(name) ?? ''}`;
+	return {
+		value: normalizeSiteAppearance({
+			primaryColor: hex('p'),
+			accentColor: hex('a'),
+			surfaceColor: hex('s'),
+			textColor: hex('t'),
+			fontPreset: params.get('f'),
+			radiusPreset: params.get('r')
+		}),
+		designSystem: contrastSystem(params.get('ds'))
+	};
 }
 
 export function isHexColor(value: string): boolean {

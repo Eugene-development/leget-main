@@ -35,7 +35,7 @@
 	});
 </script>
 
-<section class="relative min-h-[90vh] overflow-hidden bg-primary">
+<section class="relative min-h-hero-fold overflow-hidden bg-primary">
 	<div class="absolute inset-0">
 		<ImageFallback
 			imagePath={['image']}
@@ -48,7 +48,7 @@
 		<div class="absolute inset-0 bg-linear-to-r from-primary/95 via-primary/70 to-primary/30"></div>
 	</div>
 
-	<div class="relative z-10 flex min-h-[90vh] items-center">
+	<div class="relative z-10 flex min-h-hero-fold items-center py-14 sm:py-20 sm:pb-28">
 		<div class="p2-container mx-auto w-full">
 			<div class="max-w-2xl">
 				<!-- Label -->
@@ -113,10 +113,10 @@
 					</EditableField>
 				</div>
 
-				<div class="mt-10 opacity-0" class:animate-fade-up={visible} style="animation-delay: 0.9s">
+				<div class="mt-8 opacity-0 sm:mt-10" class:animate-fade-up={visible} style="animation-delay: 0.9s">
 					<a
 						href="#facades-catalog"
-						class="group inline-flex cursor-pointer items-center gap-3 rounded-sm border border-secondary bg-secondary px-8 py-4 text-xs tracking-[0.15em] text-white uppercase transition-all duration-500 hover:bg-transparent"
+						class="group inline-flex w-full cursor-pointer items-center justify-center gap-3 rounded-sm border border-secondary bg-secondary px-5 py-4 text-center text-xs tracking-[0.15em] text-white uppercase transition-all duration-500 hover:bg-transparent sm:w-auto sm:px-8"
 					>
 						<ContentText
 							bind:data
@@ -129,7 +129,7 @@
 							richText={false}
 						/>
 						<svg
-							class="h-4 w-4 transition-transform duration-300 group-hover:translate-y-1"
+							class="h-4 w-4 shrink-0 transition-transform duration-300 group-hover:translate-y-1"
 							fill="none"
 							viewBox="0 0 24 24"
 							stroke="currentColor"
@@ -149,7 +149,7 @@
 
 	<!-- Scroll Indicator -->
 	<div
-		class="absolute bottom-10 left-1/2 -translate-x-1/2 opacity-0"
+		class="absolute bottom-10 left-1/2 hidden -translate-x-1/2 opacity-0 sm:block"
 		class:animate-fade-in={visible}
 		style="animation-delay: 1.3s"
 	>

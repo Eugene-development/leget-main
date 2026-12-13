@@ -44,14 +44,14 @@
 
 <section
 	bind:this={sectionEl}
-	class="relative overflow-hidden bg-primary py-section-sm lg:py-section"
+	class="relative overflow-hidden bg-primary py-14 sm:py-20 lg:py-section"
 >
 	<div
 		class="absolute inset-0 opacity-[0.03]"
 		style="background-image: url('data:image/svg+xml,%3Csvg width=\'60\' height=\'60\' viewBox=\'0 0 60 60\' xmlns=\'http://www.w3.org/2000/svg\'%3E%3Cg fill=\'none\' fill-rule=\'evenodd\'%3E%3Cg fill=\'%23ffffff\'%3E%3Cpath d=\'M36 34v-4h-2v4h-4v2h4v4h2v-4h4v-2h-4zm0-30V0h-2v4h-4v2h4v4h2V6h4V4h-4zM6 34v-4H4v4H0v2h4v4h2v-4h4v-2H6zM6 4V0H4v4H0v2h4v4h2V6h4V4H6z\'/%3E%3C/g%3E%3C/g%3E%3C/svg%3E');"
 	></div>
 
-	<div class="relative mx-auto max-w-4xl px-6 text-center xl:px-1">
+	<div class="relative mx-auto max-w-4xl px-4 text-center sm:px-6 xl:px-1">
 		<div class="opacity-0 transition-all duration-700" use:reveal={"animate-fade-up"}>
 			<EditableField
 				fieldKey="ShowroomsCTA.heading"
@@ -90,9 +90,9 @@
 				{/snippet}
 			</EditableField>
 
-			<div class="mt-10 flex flex-wrap items-center justify-center gap-4">
+			<div class="mt-8 flex flex-wrap items-center justify-center gap-4 sm:mt-10">
 				<button
-					class="group inline-flex items-center gap-3 rounded-sm border border-primary-accent bg-primary-accent px-8 py-4 text-xs tracking-[0.15em] text-on-primary-accent uppercase transition-all duration-500 hover:bg-primary-accent-hover focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-primary-accent"
+					class="group inline-flex w-full items-center justify-center gap-3 rounded-sm border border-primary-accent bg-primary-accent px-5 py-4 text-center text-xs tracking-[0.15em] text-on-primary-accent uppercase transition-all duration-500 hover:bg-primary-accent-hover focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-primary-accent sm:w-auto sm:px-8"
 					type="button"
 					data-metrika-goal="pages_showrooms_showroomscta_open"
 					data-goal-action="open"
@@ -112,7 +112,7 @@
 						{/snippet}
 					</EditableField>
 					<svg
-						class="h-4 w-4 transition-transform duration-300 group-hover:translate-x-1"
+						class="h-4 w-4 shrink-0 transition-transform duration-300 group-hover:translate-x-1"
 						fill="none"
 						viewBox="0 0 24 24"
 						stroke="currentColor"

@@ -83,10 +83,10 @@
 	});
 </script>
 
-<section bind:this={sectionEl} class="overflow-hidden bg-white py-section-sm lg:py-section">
+<section bind:this={sectionEl} class="overflow-hidden bg-white py-14 sm:py-20 lg:py-section">
 	<div class="p2-container mx-auto">
 		<div
-			class="mb-16 flex flex-col items-end justify-between gap-8 opacity-0 transition-all duration-700 lg:flex-row"
+			class="mb-10 flex flex-col items-start justify-between gap-6 opacity-0 transition-all duration-700 lg:mb-16 lg:flex-row lg:items-end lg:gap-8"
 			use:reveal={"animate-fade-up"}
 		>
 			<div class="max-w-2xl">

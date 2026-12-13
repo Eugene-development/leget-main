@@ -3,6 +3,7 @@
 	import { fly } from 'svelte/transition';
 	import MebelProcessV1 from './v1/MebelProcess.svelte';
 	import MebelProcessV2 from './v2/MebelProcess.svelte';
+	import MebelProcessV3 from './v3/MebelProcess.svelte';
 	import VersionSwitcher from '$lib/components/VersionSwitcher.svelte';
 
 	let {
@@ -17,8 +18,8 @@
 
 	// Версию читаем сразу при инициализации, а не только в $effect: на сервере
 	// эффекты не выполняются, и SSR отдавал бы v1 независимо от данных.
-	let selectedVersion = $state<'v1' | 'v2' | 'disabled'>(
-		(data?.mebelProcessVersion as 'v1' | 'v2' | 'disabled') ?? 'v1'
+	let selectedVersion = $state<'v1' | 'v2' | 'v3' | 'disabled'>(
+		(data?.mebelProcessVersion as 'v1' | 'v2' | 'v3' | 'disabled') ?? 'v1'
 	);
 	const p1_fly = withPromoMotion(fly);
 </script>
@@ -35,8 +36,8 @@
 			{isEditable}
 			componentType="MebelProcess"
 			versionKey="mebelProcessVersion"
-			versions={['v1', 'v2']}
-			themeVersions={['v2']}
+			versions={['v1', 'v2', 'v3']}
+			themeVersions={['v2', 'v3']}
 			themeDefault="light"
 			title="Как мы работаем"
 			bind:selectedVersion
@@ -62,7 +63,9 @@
 			</div>
 		{/if}
 
-		{#if selectedVersion === 'v2'}
+		{#if selectedVersion === 'v3'}
+			<MebelProcessV3 bind:data {editContext} {isEditable} />
+		{:else if selectedVersion === 'v2'}
 			<div
 				class="w-full"
 				in:p1_fly={{ x: 1200, duration: 600 }}

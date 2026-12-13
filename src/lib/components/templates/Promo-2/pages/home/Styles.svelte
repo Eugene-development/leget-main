@@ -68,11 +68,11 @@
 	});
 </script>
 
-<section class="relative z-10 mt-16 lg:mt-48" bind:this={sectionEl}>
+<section class="relative z-10 mt-10 sm:mt-16 lg:mt-48" bind:this={sectionEl}>
 	<div class="p2-container mx-auto">
 		<!-- Section Header -->
-		<div class="mb-12 flex flex-col items-start justify-between gap-6 md:flex-row md:items-end">
-			<div class="opacity-0 transition-all duration-700" use:reveal={"animate-fade-up"}>
+		<div class="mb-8 flex flex-col items-start justify-between gap-4 sm:mb-12 sm:gap-6 md:flex-row md:items-end">
+			<div class="min-w-0 opacity-0 transition-all duration-700" use:reveal={"animate-fade-up"}>
 				<EditableField
 					fieldKey="HomeStyles.label"
 					label="Лейбл"
@@ -108,7 +108,7 @@
 
 			<a
 				href={String(data?.allLink ?? '/styles')}
-				class="group flex items-center gap-2 text-sm text-secondary transition-colors duration-300 hover:text-secondary"
+				class="group inline-flex min-h-11 items-center gap-2 py-2 text-sm text-secondary transition-colors duration-300 hover:text-secondary"
 			>
 				<EditableField
 					fieldKey="HomeStyles.allLinkText"
@@ -122,7 +122,7 @@
 					{/snippet}
 				</EditableField>
 				<svg
-					class="h-4 w-4 transition-transform duration-300 group-hover:translate-x-1"
+					class="h-4 w-4 shrink-0 transition-transform duration-300 group-hover:translate-x-1"
 					fill="none"
 					viewBox="0 0 24 24"
 					stroke="currentColor"
@@ -142,7 +142,7 @@
 			{#each styles as style, i}
 				<a
 					href={String(data?.allLink ?? '/styles')}
-					class="styles-card group relative overflow-hidden shadow-card transition-all duration-500 hover:-translate-y-1 hover:shadow-elevated"
+					class="styles-card group relative min-w-0 overflow-hidden shadow-card transition-all duration-500 hover:-translate-y-1 hover:shadow-elevated"
 					style="animation-delay: {0.2 + i * 0.15}s"
 				>
 					<!-- Image -->
@@ -161,8 +161,11 @@
 					</div>
 
 					<!-- Content -->
-					<div class="p-6 lg:p-8">
-						<h3 class="text-subsection-title" style="font-family: var(--font-heading);">
+					<div class="p-5 sm:p-6 lg:p-8">
+						<h3
+							class="text-subsection-title wrap-break-word"
+							style="font-family: var(--font-heading);"
+						>
 							<ContentText
 								bind:data
 								{editContext}
@@ -175,7 +178,7 @@
 								richText={false}
 							/>
 						</h3>
-						<p class="mt-2 text-prose">
+						<p class="mt-2 text-prose wrap-break-word">
 							<ContentText
 								bind:data
 								{editContext}
