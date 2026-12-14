@@ -20,6 +20,8 @@ declare global {
 			 * не ставят; там остаётся Базовая из app.html.
 			 */
 			designSystem?: string;
+			/** Идентификатор шаблона сайта (1, 2, 3), чтобы <html> получил data-tpl без :root:has(...). */
+			templateId?: number | null;
 		}
 
 		interface Error {

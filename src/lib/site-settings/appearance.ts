@@ -1,5 +1,5 @@
 import { CONTRAST_SEEDS } from '$lib/design-systems/contrast-seeds';
-import { contrastDeclarations } from '$lib/design-systems/contrast';
+import { contrastDeclarations, type ContrastScope } from '$lib/design-systems/contrast';
 export const FONT_PRESETS = ['editorial', 'modern', 'classic'] as const;
 export const RADIUS_PRESETS = ['sharp', 'balanced', 'soft'] as const;
 
@@ -18,7 +18,7 @@ export interface SiteAppearance {
 export const DEFAULT_SITE_APPEARANCE: SiteAppearance = {
 	primaryColor: '#2c2c2c',
 	accentColor: '#8b3f35',
-	surfaceColor: '#faf9f7',
+	surfaceColor: '#ffffff',
 	textColor: '#1a1a1a',
 	fontPreset: 'editorial',
 	radiusPreset: 'balanced'
@@ -183,7 +183,11 @@ function scale(
  * Component versions still consume the complete design-system token contract;
  * this string only remaps the roles exposed on the settings page.
  */
-export function siteAppearanceStyle(value: unknown, designSystem = 'base'): string {
+export function siteAppearanceStyle(
+	value: unknown,
+	designSystem = 'base',
+	scope: ContrastScope = 'full'
+): string {
 	if (!hasSiteAppearance(value)) return '';
 
 	const appearance = normalizeSiteAppearance(value);
@@ -334,8 +338,8 @@ export function siteAppearanceStyle(value: unknown, designSystem = 'base'): stri
 			'action-hover': 'hover',
 			'action-active': 'active',
 			'on-action': 'on',
-			'on-action-hover': 'on-hover',
-			'on-action-active': 'on-active',
+			'on-action-hover': 'on',
+			'on-action-active': 'on',
 			'accent-text': 'text'
 		}).map(([name, role]): [string, string] => [
 			`--ds-color-${name}`,
@@ -344,12 +348,15 @@ export function siteAppearanceStyle(value: unknown, designSystem = 'base'): stri
 	);
 	variables.push(['--ds-color-surface-copy', 'var(--ds-contrast-surface-copy)']);
 	variables.push(
-		...contrastDeclarations({
-			...(Object.hasOwn(CONTRAST_SEEDS, designSystem)
-				? CONTRAST_SEEDS[designSystem]
-				: CONTRAST_SEEDS.base),
-			...Object.fromEntries(variables)
-		})
+		...contrastDeclarations(
+			{
+				...(Object.hasOwn(CONTRAST_SEEDS, designSystem)
+					? CONTRAST_SEEDS[designSystem]
+					: CONTRAST_SEEDS.base),
+				...Object.fromEntries(variables)
+			},
+			scope
+		)
 	);
 
 	// CSS aliases resolve where they are declared. Rebind them here as well:
@@ -382,15 +389,19 @@ const STYLESHEET_CACHE_LIMIT = 64;
 const stylesheetCache = new Map<string, string>();
 
 /** Root overrides must outrank every design system, including template defaults. */
-export function siteAppearanceStylesheet(value: unknown, designSystem = 'base'): string {
+export function siteAppearanceStylesheet(
+	value: unknown,
+	designSystem = 'base',
+	scope: ContrastScope = 'full'
+): string {
 	if (!hasSiteAppearance(value)) return '';
 	const appearance = normalizeSiteAppearance(value);
 	const system = contrastSystem(designSystem);
-	const key = JSON.stringify([system, appearance]);
+	const key = JSON.stringify([system, scope, appearance]);
 	const cached = stylesheetCache.get(key);
 	if (cached !== undefined) return cached;
 
-	const declarations = siteAppearanceStyle(appearance, system);
+	const declarations = siteAppearanceStyle(appearance, system, scope);
 	const stylesheet = `:root { ${declarations
 		.split('; ')
 		.map((entry) => `${entry} !important`)
@@ -405,22 +416,27 @@ export function siteAppearanceStylesheet(value: unknown, designSystem = 'base'):
 /** Публичный адрес таблицы настроек сайта (маршрут `routes/site-appearance.css`). */
 export const SITE_APPEARANCE_STYLESHEET_PATH = '/site-appearance.css';
 
+export function contrastScopeForTemplate(templateId: number | null | undefined): ContrastScope {
+	return Number(templateId) === 2 ? 'promo2' : 'full';
+}
+
 /**
  * Адрес внешней таблицы настроек сайта.
  *
- * Почему не `<style>` в HTML: таблица весит ~1,1 МБ и уходила в каждую страницу,
+ * Почему не `<style>` в HTML: таблица уходила в каждую страницу,
  * а браузер при гидрации пересчитывал её заново — на телефоне это секунды
  * занятого процессора. Внешний файл кэшируется браузером навсегда: адрес целиком
  * определяет содержимое (все значения уже в нём), а `build` — версия сборки —
  * сбрасывает кэш, когда меняется сам алгоритм контраста.
  *
- * В адрес попадают только нормализованные значения: hex-цвета, пресеты из списка
- * и известный slug. Ни данных лицензии, ни произвольных строк там нет.
+ * Для Promo-2 передаём `tpl=2`: шаблон получает только свои поверхности и акценты
+ * вместо всей матрицы Promo-1 (~130 КБ вместо ~1,1 МБ).
  */
 export function siteAppearanceStylesheetHref(
 	value: unknown,
 	designSystem = 'base',
-	build = ''
+	build = '',
+	templateId?: number | null
 ): string {
 	if (!hasSiteAppearance(value)) return '';
 	const appearance = normalizeSiteAppearance(value);
@@ -433,6 +449,7 @@ export function siteAppearanceStylesheetHref(
 		r: appearance.radiusPreset,
 		ds: contrastSystem(designSystem)
 	});
+	if (Number(templateId) === 2) params.set('tpl', '2');
 	if (build) params.set('v', build);
 	return `${SITE_APPEARANCE_STYLESHEET_PATH}?${params}`;
 }
@@ -441,6 +458,7 @@ export function siteAppearanceStylesheetHref(
 export function siteAppearanceFromSearch(params: URLSearchParams): {
 	value: SiteAppearance;
 	designSystem: string;
+	scope: ContrastScope;
 } {
 	const hex = (name: string) => `#${params.get(name) ?? ''}`;
 	return {
@@ -452,7 +470,8 @@ export function siteAppearanceFromSearch(params: URLSearchParams): {
 			fontPreset: params.get('f'),
 			radiusPreset: params.get('r')
 		}),
-		designSystem: contrastSystem(params.get('ds'))
+		designSystem: contrastSystem(params.get('ds')),
+		scope: params.get('tpl') === '2' ? 'promo2' : 'full'
 	};
 }
 

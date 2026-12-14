@@ -464,6 +464,8 @@
 	// При клиентской навигации серверный тег <html> не перерисовывается.
 	$effect(() => {
 		document.documentElement.dataset.ds = designSystem;
+		if (Number(siteTemplateId) === 2) document.documentElement.dataset.tpl = '2';
+		else delete document.documentElement.dataset.tpl;
 	});
 
 	// Footer (Promo-1) — теперь page-компонент на глобальной странице '__global__':
@@ -607,7 +609,11 @@
 	{/if}
 {/snippet}
 
-<SiteAppearance value={headerDataState.siteAppearance} {designSystem} />
+<SiteAppearance
+	value={headerDataState.siteAppearance}
+	{designSystem}
+	templateId={siteTemplateId}
+/>
 
 <div
 	class="contents"

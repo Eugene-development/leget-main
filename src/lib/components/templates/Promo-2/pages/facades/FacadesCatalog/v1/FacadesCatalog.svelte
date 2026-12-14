@@ -72,7 +72,7 @@
 				<div class="grid items-center gap-6 sm:gap-8 lg:grid-cols-2 lg:gap-20" data-facade-id={facade.id}>
 					<!-- Image Side -->
 					<div
-						class="relative aspect-[16/9] overflow-hidden opacity-0 lg:aspect-[4/3] {index % 2 !== 0
+						class="relative aspect-[16/9] overflow-hidden opacity-0 shadow-elevated lg:aspect-[4/3] {index % 2 !== 0
 							? 'lg:order-last'
 							: ''}"
 						class:animate-fade-up={itemVisibility[facade.id]}

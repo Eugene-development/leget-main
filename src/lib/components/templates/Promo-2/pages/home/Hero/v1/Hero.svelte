@@ -87,6 +87,11 @@
 		videoSourceKey;
 		return 0;
 	});
+	let videoPlaying = $derived.by(() => {
+		videoSourceKey;
+		isDesktop;
+		return false;
+	});
 
 	function onVideoTimeUpdate(i: number) {
 		const el = videoEls[i];
@@ -117,11 +122,12 @@
 	});
 </script>
 
-<section class="home-hero relative overflow-hidden bg-surface md:min-h-[90svh]" id="hero">
+<section class="home-hero relative overflow-hidden bg-surface" id="hero">
 	<HeroMobileBackground
 		poster={typeof data.mobileBackgroundPoster === 'string'
 			? data.mobileBackgroundPoster
 			: undefined}
+		imageOnly
 	/>
 	<div class="absolute inset-0 hidden md:block">
 		<!-- Desktop: crossfade videos -->
@@ -131,14 +137,17 @@
 					<video
 						{src}
 						autoplay={i === 0}
-						preload="metadata"
+						preload={i === 0 ? 'auto' : 'metadata'}
 						muted
 						playsinline
 						bind:this={videoEls[i]}
+						onplaying={() => {
+							if (i === activeVideo) videoPlaying = true;
+						}}
 						ontimeupdate={() => onVideoTimeUpdate(i)}
 						class={[
 							'absolute inset-0 hidden h-full w-full object-cover transition-opacity duration-[1500ms] ease-in-out md:block',
-							activeVideo === i ? 'opacity-100' : 'opacity-0'
+							activeVideo === i && videoPlaying ? 'opacity-100' : 'opacity-0'
 						]}
 					></video>
 				{/each}
@@ -154,7 +163,7 @@
 
 	<!-- Content -->
 	<div
-		class="home-hero-content relative z-10 flex items-start pt-7 pb-20 md:min-h-[85svh] md:items-center md:py-0"
+		class="home-hero-content relative z-10 flex items-start pt-7 pb-20 md:items-center md:py-0"
 	>
 		<div class="p2-container mx-auto w-full">
 			<div class="max-w-2xl">
@@ -371,17 +380,23 @@
 		display: inline;
 	}
 
+	.home-hero {
+		min-height: calc(100svh - var(--header-h, 72px));
+	}
+
 	.home-hero-logo {
 		width: var(--home-hero-logo-width, 80px);
+	}
+
+	@media (width >= 768px) {
+		.home-hero-content {
+			min-height: calc(100svh - var(--header-h, 72px));
+		}
 	}
 
 	@media (width < 768px) {
 		.home-hero-logo {
 			width: var(--home-hero-logo-width-mobile, var(--home-hero-logo-width, 80px));
-		}
-
-		.home-hero {
-			min-height: calc(100svh - var(--header-h, 72px));
 		}
 
 		.home-hero-content::before {

@@ -57,6 +57,8 @@ export const PALETTE_ROLES = [
 	'on-hover',
 	'on-active'
 ] as const;
+export const COMPACT_PALETTE_ROLES = ['text', 'fill', 'hover', 'active', 'on'] as const;
+export type ContrastScope = 'full' | 'promo2';
 export function surfacePalette(background: string, seed: string) {
 	const fill = readable(seed, background, 3);
 	const endpoint = foreground(background);
@@ -171,6 +173,74 @@ export const SEEDS: Record<string, string> = {
 		Array.from({ length: 14 }, (_, i) => [`cat-${i + 1}`, `--ds-cat-${i + 1}-500`])
 	)
 };
+/** Surfaces and seeds actually used by Promo-2 pages and shared UI (modals, forms, editor drawers). */
+export const PROMO2_SURFACE_NAMES = [
+	'surface',
+	'warm',
+	'card',
+	'muted',
+	'primary',
+	'primary-light',
+	'secondary',
+	'accent',
+	'accent-light',
+	'accent-surface',
+	'accent-surface-deep',
+	'accent-ink-wash',
+	'white',
+	'black',
+	'raised',
+	'scrim',
+	'light',
+	'light-alt',
+	'light-card',
+	'light-card-hover',
+	'light-overlay',
+	'light-field',
+	'dark',
+	'dark-alt',
+	'dark-card',
+	'dark-card-hover',
+	'dark-overlay',
+	'dark-field',
+	'ink-50',
+	'ink-100',
+	'ink-200',
+	'ink-300',
+	'ink-400',
+	'ink-500',
+	'ink-600',
+	'ink-700',
+	'ink-800',
+	'ink-900',
+	'ink-950',
+	'link',
+	'link-50',
+	'link-100',
+	'link-400',
+	'link-600',
+	'link-700',
+	'brand',
+	'brand-600',
+	'cat-1-500',
+	'cat-2-400',
+	'cat-2-500',
+	'cat-6-100',
+	'cat-6-500'
+] as const;
+export const PROMO2_SEED_NAMES = [
+	'ink',
+	'scrim',
+	'accent',
+	'accent-surface',
+	'primary',
+	'secondary',
+	'brand',
+	'link',
+	'cat-1',
+	'cat-2',
+	'cat-6'
+] as const;
 /** Resolve only the color syntax authored by our design systems; fail on unknown syntax. */
 export function resolveColor(
 	value: string,
@@ -239,32 +309,46 @@ export function resolveColor(
 	if (mix) return blend(resolve(mix[3]), resolve(mix[1]), Number(mix[2]) / 100);
 	throw new Error(`Unsupported design-system color: ${value}`);
 }
-export function contrastDeclarations(tokens: Record<string, string>): Array<[string, string]> {
+export function contrastDeclarations(
+	tokens: Record<string, string>,
+	scope: ContrastScope = 'full'
+): Array<[string, string]> {
 	const declarations: Array<[string, string]> = [];
 	const cache = new Map<string, ReturnType<typeof surfacePalette>>();
-	for (const prefix of ['brand', 'link', 'cat-1', 'cat-4', 'cat-5', 'cat-9'])
-		for (const step of [50, 100, 500, 600]) {
-			const source = resolveColor(`--ds-${prefix}-${step}`, tokens);
-			declarations.push([`--ds-contrast-source-${prefix}-${step}-copy`, foreground(source)]);
-		}
+	const isPromo2 = scope === 'promo2';
+	const surfaceEntries: Array<[string, string]> = isPromo2
+		? PROMO2_SURFACE_NAMES.map((name) => [name, SURFACES[name]])
+		: Object.entries(SURFACES);
+	const seedEntries: Array<[string, string]> = isPromo2
+		? PROMO2_SEED_NAMES.map((name) => [name, SEEDS[name]])
+		: Object.entries(SEEDS);
+	const roles = isPromo2 ? COMPACT_PALETTE_ROLES : PALETTE_ROLES;
 
-	for (const [surface, source] of Object.entries(SURFACES)) {
+	if (!isPromo2) {
+		for (const prefix of ['brand', 'link', 'cat-1', 'cat-4', 'cat-5', 'cat-9'])
+			for (const step of [50, 100, 500, 600]) {
+				const source = resolveColor(`--ds-${prefix}-${step}`, tokens);
+				declarations.push([`--ds-contrast-source-${prefix}-${step}-copy`, foreground(source)]);
+			}
+	}
+
+	for (const [surface, source] of surfaceEntries) {
 		const backdrop = resolveColor(
 			surface.startsWith('dark') ? '--ds-dark-surface' : '--ds-color-surface',
 			tokens
 		);
 		const background = resolveColor(source, tokens, backdrop);
 		declarations.push([`--ds-contrast-${surface}-copy`, foreground(background)]);
-		for (const [seed, color] of Object.entries(SEEDS)) {
+		for (const [seed, color] of seedEntries) {
 			const seedColor = resolveColor(color, tokens);
 			const key = `${background}:${seedColor}`;
 			const palette = cache.get(key) ?? surfacePalette(background, seedColor);
 			cache.set(key, palette);
-			for (const role of PALETTE_ROLES)
+			for (const role of roles)
 				declarations.push([`--ds-contrast-${surface}-${seed}-${role}`, palette[role]]);
 		}
 	}
-	declarations.push(...gradientDeclarations(tokens));
+	if (!isPromo2) declarations.push(...gradientDeclarations(tokens));
 	return declarations;
 }
 

@@ -27,8 +27,8 @@ function gzipped(css: string, key: string): Uint8Array<ArrayBuffer> {
 }
 
 export const GET: RequestHandler = ({ url, request }) => {
-	const { value, designSystem } = siteAppearanceFromSearch(url.searchParams);
-	const css = siteAppearanceStylesheet(value, designSystem);
+	const { value, designSystem, scope } = siteAppearanceFromSearch(url.searchParams);
+	const css = siteAppearanceStylesheet(value, designSystem, scope);
 	const headers: Record<string, string> = {
 		'Content-Type': 'text/css; charset=utf-8',
 		'Cache-Control': 'public, max-age=31536000, immutable',
@@ -36,7 +36,7 @@ export const GET: RequestHandler = ({ url, request }) => {
 	};
 
 	if (/\bgzip\b/.test(request.headers.get('accept-encoding') ?? '')) {
-		const body = gzipped(css, JSON.stringify([designSystem, value]));
+		const body = gzipped(css, JSON.stringify([designSystem, scope, value]));
 		return new Response(body, { headers: { ...headers, 'Content-Encoding': 'gzip' } });
 	}
 	return new Response(css, { headers });

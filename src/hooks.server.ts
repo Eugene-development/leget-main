@@ -56,10 +56,11 @@ export const handle: Handle = async ({ event, resolve }) => {
 					.join('');
 				html = head + links + html.slice(headEnd);
 			}
-			const slug = event.locals.designSystem;
-			if (!slug || slug === BASE_SLUG) return html;
+			const slug = event.locals.designSystem || BASE_SLUG;
+			const tplAttr = Number(event.locals.templateId) === 2 ? ' data-tpl="2"' : '';
+			if (slug === BASE_SLUG && !tplAttr) return html;
 
-			return html.replace(HTML_TAG_DEFAULT, `<html lang="ru" data-ds="${slug}"`);
+			return html.replace(HTML_TAG_DEFAULT, `<html lang="ru" data-ds="${slug}"${tplAttr}`);
 		}
 	});
 

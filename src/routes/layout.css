@@ -6,7 +6,6 @@
  * Контракт: docs/architecture/design-system-tokens.md
  */
 @import '../lib/design-systems/tokens.css';
-@import '../lib/styles/surface-contrast.css';
 @import '../lib/styles/header-action.css';
 @plugin '@tailwindcss/forms';
 @plugin '@tailwindcss/typography';
@@ -50,18 +49,6 @@
 @keyframes page-fade-in {
 	from {
 		opacity: var(--page-entry-opacity, 0);
-	}
-}
-
-@keyframes page-load-in {
-	from {
-		opacity: 0;
-	}
-}
-
-@media (prefers-reduced-motion: no-preference) {
-	body:not(.page-entering) {
-		animation: var(--ds-motion-duration-ui) var(--ds-motion-ease-ui) both page-load-in;
 	}
 }
 

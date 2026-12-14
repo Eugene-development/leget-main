@@ -274,7 +274,7 @@
 			>
 				{#each items as project, i (project.id)}
 					<div
-						class="group relative flex min-w-[82vw] snap-start flex-col overflow-hidden rounded-2xl bg-white opacity-0 shadow-soft transition-all duration-500 hover:-translate-y-2 hover:shadow-elevated sm:min-w-[75vw] md:min-w-[45vw] lg:block lg:aspect-[4/3] lg:min-w-[calc(50%-16px)]"
+						class="group relative flex min-w-[82vw] snap-start flex-col overflow-hidden rounded-2xl bg-white opacity-0 shadow-soft transition-all duration-500 hover:-translate-y-2 hover:shadow-elevated sm:min-w-[75vw] md:min-w-[45vw] lg:block lg:aspect-[4/3] lg:w-[calc((100%-64px)/3)] lg:min-w-[calc((100%-64px)/3)]"
 						use:reveal={"animate-fade-up"}
 						style="animation-delay: {0.1 + i * 0.05}s"
 					>

@@ -1,5 +1,5 @@
-/* Generated selectors for the shared surface contrast contract.
-   Values belong to design-systems/*.css and siteAppearance; selectors preserve legacy markup. */
+/* Generated selectors for the shared surface contrast contract (full).
+   Values belong to design-systems/palettes/*.css and siteAppearance; selectors preserve legacy markup. */
 
 :where([data-site-template], [data-ds-contrast-root]) {
 	--ds-copy: var(--ds-contrast-surface-copy);

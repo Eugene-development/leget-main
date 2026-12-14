@@ -130,6 +130,7 @@ export async function loadRenderPage(event: RequestEvent, slug: string, token?: 
 		const data = await client.request<RenderPageResponse>(RENDER_PAGE_QUERY, { slug });
 
 		event.locals.designSystem = readDesignSystem(data.renderPage.site.header?.data);
+		event.locals.templateId = data.renderPage.site.templateId;
 		const watermarkLogoUrl = await resolvePageWatermarkLogo(client, data.renderPage, slug, draftToken);
 		const siteWithLogo = watermarkLogoUrl
 			? { ...data.renderPage.site, watermarkLogoUrl }
@@ -161,6 +162,7 @@ export async function loadRenderPage(event: RequestEvent, slug: string, token?: 
 				// лицензии — она приходит в ответе на '/404'.
 				if (notFound) {
 					event.locals.designSystem = readDesignSystem(notFound.site.header?.data);
+					event.locals.templateId = notFound.site.templateId;
 				}
 
 				error(404, { message: 'Not found', pageData: notFound });
@@ -194,6 +196,7 @@ export async function loadRenderPage(event: RequestEvent, slug: string, token?: 
 			const offline = await loadOfflinePage(hostname, slug);
 			if (offline) {
 				event.locals.designSystem = readDesignSystem(offline.site.header?.data);
+				event.locals.templateId = offline.site.templateId;
 				event.setHeaders({ 'cache-control': 'private, no-store', 'x-robots-tag': 'noindex' });
 				return { pageData: offline, backendUnavailable: true };
 			}

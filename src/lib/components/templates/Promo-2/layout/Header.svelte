@@ -59,6 +59,9 @@
 		const node = headerContainer;
 		if (!node) return;
 		const root = document.documentElement;
+		// TopBar лежит внутри headerContainer и уже входит в --header-h;
+		// обнуляем дефолтный --banner-h из layout.css, чтобы --chrome-fold не вычитал полосу дважды.
+		root.style.setProperty('--banner-h', '0px');
 		const updateHeight = () => {
 			const h = Math.round(node.getBoundingClientRect().height);
 			if (h > 0) root.style.setProperty('--header-h', `${h}px`);
@@ -66,7 +69,10 @@
 		updateHeight();
 		const observer = new ResizeObserver(updateHeight);
 		observer.observe(node);
-		return () => observer.disconnect();
+		return () => {
+			observer.disconnect();
+			root.style.removeProperty('--banner-h');
+		};
 	});
 
 	function handleWindowKeydown(event: KeyboardEvent) {
@@ -197,7 +203,7 @@
 				<button
 					style={buttonStyle}
 					class:ds-header-action={!!buttonStyle}
-					class="showroom-button hidden lg:flex items-center gap-3 rounded-full text-sm font-medium"
+					class="showroom-button hidden lg:flex items-center gap-3 rounded-md text-sm font-medium"
 					type="button"
 					data-metrika-goal="layout_header_consultation_open_1"
 					data-goal-action="open"
@@ -321,7 +327,7 @@
 		<button
 			style={buttonStyle}
 			class:ds-header-action={!!buttonStyle}
-			class="showroom-button flex w-full justify-center items-center gap-3 rounded-full text-sm font-medium"
+			class="showroom-button flex w-full justify-center items-center gap-3 rounded-md text-sm font-medium"
 			type="button"
 			data-metrika-goal="layout_header_consultation_open_2"
 			data-goal-action="open"
@@ -452,7 +458,7 @@
 		width: 32px;
 		height: 32px;
 		padding: 8px;
-		border-radius: 50%;
+		border-radius: var(--radius-sm);
 		background: #4a4a4a;
 		color: #fff;
 	}

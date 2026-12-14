@@ -77,7 +77,7 @@ test('the stylesheet address carries only normalized values', async () => {
 		'../../etc'
 	);
 	assert.doesNotMatch(href, /script|alert|extra|etc/);
-	assert.match(href, /s=faf9f7/);
+	assert.match(href, /s=ffffff/);
 	assert.match(href, /ds=base/);
 
 	const css = await (await served('/site-appearance.css?s=%3C%2Fstyle%3E&f=x&ds=nope')).text();
@@ -153,7 +153,7 @@ test('untrusted values cannot close the style tag or add CSS declarations', () =
 		}
 	});
 	assert.doesNotMatch(head, /<script>|alert\(1\)/);
-	assert.match(head, /--ds-color-surface: #faf9f7 !important/);
+	assert.match(head, /--ds-color-surface: #ffffff !important/);
 	assert.equal((head.match(/<\/style>/g) ?? []).length, 1);
 });
 
@@ -272,4 +272,26 @@ test('an accent that already reads on the dark half is left untouched', () => {
 	});
 	assert.match(style, /--ds-dark-accent: #f87171/);
 	assert.match(style, /--ds-light-accent: #f87171/);
+});
+
+test('Promo-2 requests a compact template-scoped site-appearance stylesheet', async () => {
+	const { head } = render(Component, {
+		props: { value: colors, designSystem: 'base', templateId: 2 }
+	});
+	const href = stylesheetHref(head);
+	assert.ok(href, head);
+	assert.match(href, /[?&]tpl=2(?:&|$)/);
+
+	const response = await served(href);
+	assert.equal(response.status, 200);
+	const css = await response.text();
+	assert.equal(css, appearance.siteAppearanceStylesheet(colors, 'base', 'promo2'));
+	assert.ok(
+		css.length < 250_000,
+		`Promo-2 site-appearance.css must stay compact for mobile WebKit (got ${css.length} bytes)`
+	);
+	assert.match(css, /--ds-contrast-surface-accent-fill: #[0-9a-f]{6} !important/);
+	assert.match(css, /--ds-contrast-primary-copy: #[0-9a-f]{6} !important/);
+	assert.doesNotMatch(css, /--ds-gradient-/);
+	assert.doesNotMatch(css, /--ds-contrast-surface-cat-14-/);
 });

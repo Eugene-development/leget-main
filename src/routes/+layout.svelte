@@ -1,4 +1,7 @@
 <script>
+	import { version } from '$app/environment';
+	import { readDesignSystem } from '$lib/design-systems/registry';
+	import { hasSiteAppearance } from '$lib/site-settings/appearance';
 	import { canonicalUrl } from '$lib/seo.js';
 	import { afterNavigate, onNavigate, replaceState } from '$app/navigation';
 	import { navigating, page } from '$app/state';
@@ -134,9 +137,35 @@
 	const seoCanonical = $derived(canonicalUrl(page.url));
 
 	const seoPrivate = $derived(/^\/(?:admin|cabinet|partner|crm|curator|orders|site-settings|goals|_ds|favorites|selection|university\/(?:learn|student|auth|resources|interviews|certificate))(?:\/|$)/.test(page.url.pathname) || page.url.searchParams.has('draft'));
+
+	const isDsCatalog = $derived(page.url.pathname.startsWith('/_ds'));
+	const activeSite = $derived(
+		page.data?.pageData?.site ?? page.error?.pageData?.site ?? page.data?.site ?? null
+	);
+	const activeTemplateId = $derived(activeSite?.templateId ?? null);
+	const activeDesignSystem = $derived(readDesignSystem(activeSite?.header?.data));
+	const activeHasSiteAppearance = $derived(
+		hasSiteAppearance(activeSite?.header?.data?.siteAppearance)
+	);
+	const contrastScopeParam = $derived(Number(activeTemplateId) === 2 ? '2' : 'full');
+	const contrastVersionQuery = $derived(version ? `&v=${encodeURIComponent(version)}` : '');
+	const surfaceContrastHref = $derived(
+		isDsCatalog ? '' : `/surface-contrast.css?tpl=${contrastScopeParam}${contrastVersionQuery}`
+	);
+	const contrastPaletteHref = $derived(
+		isDsCatalog || activeHasSiteAppearance
+			? ''
+			: `/contrast-palette.css?ds=${encodeURIComponent(activeDesignSystem)}&tpl=${contrastScopeParam}${contrastVersionQuery}`
+	);
 </script>
 
 <svelte:head>
+	{#if surfaceContrastHref}
+		<link rel="stylesheet" href={surfaceContrastHref} data-surface-contrast />
+	{/if}
+	{#if contrastPaletteHref}
+		<link rel="stylesheet" href={contrastPaletteHref} data-contrast-palette />
+	{/if}
 	{#if seoPrivate}
 		<meta name="robots" content="noindex, nofollow" />
 	{:else if page.status >= 200 && page.status < 300}

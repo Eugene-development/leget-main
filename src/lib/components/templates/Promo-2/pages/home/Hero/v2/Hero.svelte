@@ -83,8 +83,12 @@
 		isEditable &&
 			(activeTitleKey === mobileTitleKey || (!isDesktop && activeTitleKey !== desktopTitleKey))
 	);
-	const showTopBand = $derived(Boolean(logoUrl) || isEditable || hasLabel);
 	const desktopVideoActive = $derived(backgroundMedia === 'video' && isDesktop && !reduceMotion);
+	let videoPlaying = $derived.by(() => {
+		videoSourceKey;
+		desktopVideoActive;
+		return false;
+	});
 
 	async function saveField(field: string, value: string) {
 		if (!editContext) return;
@@ -168,39 +172,41 @@
 	});
 </script>
 
-<section
-	class="home-hero-v2"
-	class:h2-editable={isEditable}
-	class:h2-video-mode={backgroundMedia === 'video'}
-	id="hero"
->
+<section class="home-hero-v2" class:h2-editable={isEditable} id="hero">
 	<!-- Background Media -->
 	{#if backgroundMedia === 'video'}
-		<HeroMobileBackground poster={mobilePoster} stopClass="top-4 right-4" />
+		<HeroMobileBackground poster={mobilePoster} imageOnly />
 		<div class="h2-media hidden md:block">
-			<ImageFallback
-				imagePath={['backgroundImage']}
-				imageLabel="Фоновое изображение"
-				src={backgroundImage}
-				alt=""
-				loading="eager"
-				fetchpriority="high"
-				class="h2-media-img"
-			/>
+			{#if reduceMotion}
+				<ImageFallback
+					imagePath={['backgroundImage']}
+					imageLabel="Фоновое изображение"
+					src={backgroundImage}
+					alt=""
+					loading="eager"
+					fetchpriority="high"
+					class="h2-media-img"
+				/>
+			{/if}
 			{#if desktopVideoActive}
 				{#key videoSourceKey}
 					{#each heroVideos as src, i (i)}
 						<video
 							{src}
 							autoplay={i === 0 && !videoPaused}
-							preload="metadata"
+							preload={i === 0 ? 'auto' : 'metadata'}
 							muted
 							playsinline
-							poster={i === 0 ? backgroundImage : undefined}
 							aria-hidden="true"
 							bind:this={videoEls[i]}
+							onplaying={() => {
+								if (i === activeVideo) videoPlaying = true;
+							}}
 							ontimeupdate={() => onVideoTimeUpdate(i)}
-							class={['h2-media-video', activeVideo === i ? 'opacity-100' : 'opacity-0']}
+							class={[
+								'h2-media-video',
+								activeVideo === i && videoPlaying ? 'opacity-100' : 'opacity-0'
+							]}
 						></video>
 					{/each}
 				{/key}
@@ -225,71 +231,30 @@
 
 	<!-- Editorial Frame -->
 	<div class="h2-frame p2-container">
-		<!-- Top Band: Logo + Showroom Badge -->
-		{#if showTopBand}
-			<div class="h2-top" class:h2-top--solo={!logoUrl}>
-				{#if logoUrl}
-					<div
-						class="h2-logo-slot"
-						class:h2-logo-plate={logoPlate}
-						style:--h2-logo-plate-fill={logoPlate ? `${logoPlateOpacity}%` : undefined}
-						style:--h2-logo-plate-border={logoPlate ? `${logoPlateBorder}%` : undefined}
-						style:--h2-logo-plate-rim={logoPlate ? `${logoPlateRim}%` : undefined}
-						style:--h2-logo-plate-ratio={logoPlate ? logoPlateRatio : undefined}
+		<!-- Top Band: Logo -->
+		{#if logoUrl}
+			<div class="h2-top">
+				<div
+					class="h2-logo-slot"
+					class:h2-logo-plate={logoPlate}
+					style:--h2-logo-plate-fill={logoPlate ? `${logoPlateOpacity}%` : undefined}
+					style:--h2-logo-plate-border={logoPlate ? `${logoPlateBorder}%` : undefined}
+					style:--h2-logo-plate-rim={logoPlate ? `${logoPlateRim}%` : undefined}
+					style:--h2-logo-plate-ratio={logoPlate ? logoPlateRatio : undefined}
+				>
+					<span
+						class="h2-logo-frame"
+						style:--h2-logo-width={`${logoWidth}px`}
+						style:--h2-logo-width-mobile={`${mobileLogoWidth}px`}
 					>
-						<span
-							class="h2-logo-frame"
-							style:--h2-logo-width={`${logoWidth}px`}
-							style:--h2-logo-width-mobile={`${mobileLogoWidth}px`}
-						>
-							<ImageFallback
-								imagePath={['logoUrl']}
-								src={logoUrl}
-								alt="Логотип компании"
-								class="h2-logo-img"
-							/>
-						</span>
-					</div>
-				{/if}
-
-				{#if isEditable || hasLabel}
-					<div class="h2-label-wrap">
-						<EditableField
-							fieldKey="HomeHero.label"
-							label="Лейбл"
-							value={label}
-							{isEditable}
-							inline
-							onSave={(v) => saveField('label', v)}
-						>
-							{#snippet children(displayValue)}
-								<svelte:element
-									this={isEditable ? 'span' : 'a'}
-									href={isEditable ? undefined : '/showrooms'}
-									class="h2-label-link"
-								>
-									<RichText value={displayValue} />
-									{#if !isEditable}
-										<svg
-											class="h2-label-arrow"
-											fill="none"
-											viewBox="0 0 24 24"
-											stroke="currentColor"
-											stroke-width="1.5"
-											aria-hidden="true"
-										>
-											<path
-												stroke-linecap="round"
-												stroke-linejoin="round"
-												d="M4.5 19.5l15-15m0 0H8.25m11.25 0v11.25"
-											/>
-										</svg>
-									{/if}
-								</svelte:element>
-							{/snippet}
-						</EditableField>
-					</div>
-				{/if}
+						<ImageFallback
+							imagePath={['logoUrl']}
+							src={logoUrl}
+							alt="Логотип компании"
+							class="h2-logo-img"
+						/>
+					</span>
+				</div>
 			</div>
 		{/if}
 
@@ -299,8 +264,47 @@
 		<!-- Bottom Editorial Stage -->
 		<div>
 			<div class="h2-stage">
-				<!-- Left: Commanding Heading -->
+				<!-- Left: Showroom Badge + Commanding Heading -->
 				<div class="h2-heading-col">
+					{#if isEditable || hasLabel}
+						<div class="h2-label-wrap">
+							<EditableField
+								fieldKey="HomeHero.label"
+								label="Лейбл"
+								value={label}
+								{isEditable}
+								inline
+								onSave={(v) => saveField('label', v)}
+							>
+								{#snippet children(displayValue)}
+									<svelte:element
+										this={isEditable ? 'span' : 'a'}
+										href={isEditable ? undefined : '/showrooms'}
+										class="h2-label-link"
+									>
+										<RichText value={displayValue} />
+										{#if !isEditable}
+											<svg
+												class="h2-label-arrow"
+												fill="none"
+												viewBox="0 0 24 24"
+												stroke="currentColor"
+												stroke-width="1.5"
+												aria-hidden="true"
+											>
+												<path
+													stroke-linecap="round"
+													stroke-linejoin="round"
+													d="M4.5 19.5l15-15m0 0H8.25m11.25 0v11.25"
+												/>
+											</svg>
+										{/if}
+									</svelte:element>
+								{/snippet}
+							</EditableField>
+						</div>
+					{/if}
+
 					<EditableField
 						fieldKey={editingMobileTitle ? mobileTitleKey : desktopTitleKey}
 						label="Заголовок"

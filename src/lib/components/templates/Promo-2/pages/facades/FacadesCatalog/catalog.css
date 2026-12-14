@@ -55,6 +55,10 @@
 .p2fc-media {
 	overflow: hidden;
 	aspect-ratio: 4/3;
+	box-shadow: var(--ds-shadow-elevated);
+}
+.facades-collection[data-p1-theme='dark'] .p2fc-media {
+	box-shadow: var(--p1-shadow);
 }
 .facades-collection .p2fc-photo {
 	width: 100%;
@@ -205,6 +209,8 @@
 	display: grid;
 	grid-template-columns: repeat(var(--facade-count, 5), minmax(160px, 1fr));
 	gap: 16px;
+	margin: -24px -24px -16px;
+	padding: 24px 24px 16px;
 }
 .p2fc-comparison-photos figure {
 	margin: 0;
@@ -360,9 +366,8 @@
 		overflow-x: auto;
 		grid-template-columns: repeat(var(--facade-count, 5), 160px);
 		overflow: auto;
-		margin-inline: -16px;
-		padding-inline: 16px;
-		padding-bottom: 16px;
+		margin: -16px -16px 0;
+		padding: 16px 16px 24px;
 	}
 	.p2fc-table-scroll :is(th, td) {
 		padding: 12px;

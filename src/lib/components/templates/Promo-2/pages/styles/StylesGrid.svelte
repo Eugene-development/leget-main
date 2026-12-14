@@ -213,7 +213,7 @@
 {/snippet}
 
 <section id="styles-grid" class="p2-container mx-auto py-12 md:py-20" {@attach observeSection}>
-	<div class="grid grid-cols-1 gap-8 md:grid-cols-2 md:gap-12 lg:gap-16">
+	<div class="grid grid-cols-1 gap-8 md:grid-cols-2 md:gap-10 lg:grid-cols-3 lg:gap-12">
 		{#each styles as style, i (i)}
 			<div
 				class="group flex cursor-pointer flex-col opacity-0"
@@ -237,19 +237,8 @@
 					<div
 						class="pointer-events-none absolute inset-0 bg-black/5 opacity-0 transition-opacity duration-500 peer-[:not([data-image-reveal])]:group-hover:opacity-100"
 					></div>
-					<StyleImageActions
-						id={style.id}
-						title={style.name}
-						description={style.description}
-						image={style.image}
-						logoUrl={heroLogoUrl}
-					/>
-				</div>
-
-				<!-- Content -->
-				<div class="flex flex-grow flex-col text-center">
 					<h2
-						class="mb-3 text-subsection-title text-primary transition-colors group-hover:text-secondary"
+						class="style-title-glass absolute bottom-3 left-3 z-10 max-w-[calc(100%-4.75rem)] text-sm leading-snug font-medium text-primary sm:text-base"
 						style="font-family: var(--font-heading);"
 					>
 						<ContentText
@@ -263,6 +252,17 @@
 							defaults={{ styles }}
 						/>
 					</h2>
+					<StyleImageActions
+						id={style.id}
+						title={style.name}
+						description={style.description}
+						image={style.image}
+						logoUrl={heroLogoUrl}
+					/>
+				</div>
+
+				<!-- Content -->
+				<div class="flex flex-grow flex-col text-center">
 					<p class="mb-6 line-clamp-3 text-prose text-secondary">
 						<ContentText
 							bind:data
@@ -309,3 +309,50 @@
 		{/each}
 	</div>
 </section>
+
+<style>
+	.style-title-glass {
+		isolation: isolate;
+		overflow: hidden;
+		padding: 0.375rem 0.75rem;
+		border-radius: var(--ds-radius-lg);
+		border: 1px solid color-mix(in srgb, var(--ds-surface-raised) 42%, transparent);
+		background-color: color-mix(in srgb, var(--ds-surface-raised) 46%, transparent);
+		box-shadow:
+			inset 0 1px 0 color-mix(in srgb, var(--ds-surface-raised) 58%, transparent),
+			inset 0 -1px 0 color-mix(in srgb, var(--ds-scrim) 10%, transparent),
+			0 12px 32px -8px color-mix(in srgb, var(--ds-scrim) 28%, transparent);
+		-webkit-backdrop-filter: blur(var(--ds-liquid-glass-blur))
+			saturate(var(--ds-liquid-glass-saturation));
+		backdrop-filter: blur(var(--ds-liquid-glass-blur)) saturate(var(--ds-liquid-glass-saturation));
+	}
+
+	.style-title-glass::before {
+		position: absolute;
+		z-index: -1;
+		inset: 0;
+		border-radius: inherit;
+		pointer-events: none;
+		content: '';
+		opacity: 0.55;
+		background: linear-gradient(
+			145deg,
+			color-mix(
+					in srgb,
+					var(--ds-surface-raised) calc(var(--ds-liquid-glass-specular) * 2),
+					transparent
+				)
+				0%,
+			transparent 52%,
+			color-mix(in srgb, var(--ds-surface-raised) var(--ds-liquid-glass-specular), transparent) 100%
+		);
+	}
+
+	@media (prefers-reduced-transparency: reduce) {
+		.style-title-glass {
+			background-color: var(--ds-surface-raised);
+			-webkit-backdrop-filter: none;
+			backdrop-filter: none;
+		}
+	}
+</style>

@@ -13,6 +13,10 @@ const exceptions = new Map([
 		'templates/Promo-1/pages/bytovaya-tehnika/BrandModal.svelte',
 		'Owner-only brand CRUD, not a service request'
 	],
+	[
+		'templates/Promo-1/pages/stoleshnica/AddCountertopBrand.svelte',
+		'Owner-only countertop brand CRUD, not a service request'
+	],
 	['templates/Promo-1/pages/mebel/MebelProjectDeleteDialog.svelte', 'Content editor'],
 	['templates/Promo-1/pages/mebel/MebelProjectEditModal.svelte', 'Content editor'],
 	[

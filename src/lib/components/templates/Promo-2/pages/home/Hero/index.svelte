@@ -301,8 +301,8 @@
 		<section class="flex flex-col gap-3 text-on-dark" aria-label="Фоновое видео для компьютера">
 			<h4 class="text-sm">Фоновое видео для компьютера</h4>
 			<p class="text-sm leading-relaxed text-ink-300">
-				Два ролика MP4 воспроизводятся по очереди. На телефоне используются два облегчённых ролика.
-				Стоп-кадр можно заменить в разделе «Изображения».
+				Два ролика MP4 воспроизводятся по очереди на компьютере. На телефоне показывается
+				изображение — его можно заменить в разделе «Изображения».
 			</p>
 			{#each HERO_VIDEO_SLOTS as { field, label, fallback }, index (field)}
 				<div class="flex flex-col gap-2">
