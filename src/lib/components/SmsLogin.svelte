@@ -43,6 +43,10 @@
 	async function submit(event: SubmitEvent) {
 		event.preventDefault();
 		if (busy) return;
+		if (!/^[+0-9 ().\u00a0\u202f-]+$/.test(phone.trim())) {
+			problem = 'Проверьте номер телефона. Введите номер без букв.';
+			return;
+		}
 		if (!challenge && SITE_KEY && !captchaToken) {
 			problem = 'Подтвердите, что вы не робот.';
 			return;

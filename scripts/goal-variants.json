@@ -129,6 +129,10 @@
 			"label": "Дизайнер на дом"
 		},
 		{
+			"value": "kitchen-render",
+			"label": "Рендер кухни"
+		},
+		{
 			"value": "kitchen-project",
 			"label": "Проект кухни"
 		},

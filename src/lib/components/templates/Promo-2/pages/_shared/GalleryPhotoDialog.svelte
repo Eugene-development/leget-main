@@ -10,10 +10,12 @@
 	let {
 		item,
 		image,
+		logoUrl = '',
 		onclose
 	}: {
 		item: FavoriteVariant;
 		image: string;
+		logoUrl?: string;
 		onclose: () => void;
 	} = $props();
 
@@ -50,7 +52,7 @@
 			await downloadImageWithLogo({
 				imageUrl: image,
 				filename: item.title || fallbackName,
-				logoUrl: resolveSiteLogoUrl(page.data),
+				logoUrl: resolveSiteLogoUrl(page.data, logoUrl),
 				signal: controller.signal
 			});
 		} catch {

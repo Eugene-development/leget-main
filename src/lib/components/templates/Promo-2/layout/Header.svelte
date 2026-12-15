@@ -199,7 +199,6 @@
 
 			<!-- Header actions -->
 			<div class="ml-auto flex shrink-0 items-center gap-2 sm:gap-3 lg:ml-0 lg:gap-4 lg:justify-self-end">
-				<FavoritesLink onclick={closeMenu} />
 				<button
 					style={buttonStyle}
 					class:ds-header-action={!!buttonStyle}
@@ -240,6 +239,7 @@
 						/>
 					</svg>
 				</button>
+				<FavoritesLink onclick={closeMenu} />
 			</div>
 
 			<!-- Mobile Burger -->
@@ -433,7 +433,12 @@
 
 {#if $promo2Request && !isEditable}
 	{#key $promo2Request}
-		<RequestModal request={$promo2Request} {data} />
+		<RequestModal
+			request={$promo2Request}
+			{data}
+			{siteName}
+			logoUrl={showLogo ? String(data.logoUrl) : ''}
+		/>
 	{/key}
 {/if}
 

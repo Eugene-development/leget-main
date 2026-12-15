@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { isContactPhone } from '$lib/utils/phone-validation.js';
 	import { requestError, UserError } from '$lib/utils/user-error.js';
 	import { notifyError } from '$lib/utils/notify-error';
 	import RememberMe from '$lib/components/RememberMe.svelte';
@@ -69,6 +70,9 @@
 	function validate(): boolean {
 		const errors: Record<string, string> = {};
 
+		if (isRegister && phone.trim() && !isContactPhone(phone)) {
+			errors.phone = 'Проверьте номер телефона. Введите от 7 до 15 цифр без букв.';
+		}
 		if (isRegister && !name.trim()) errors.name = 'Введите имя';
 
 		if (!email.trim()) errors.email = 'Введите email';
@@ -391,9 +395,14 @@
 								type="tel"
 								autocomplete="tel"
 								bind:value={phone}
+								aria-invalid={!!fieldErrors.phone}
+								aria-describedby={fieldErrors.phone ? 'client-phone-error' : undefined}
 								class={`${inputClass} border-ink-300`}
 								placeholder="+7 999 000-00-00"
 							/>
+							{#if fieldErrors.phone}
+								<p id="client-phone-error" role="alert" class="mt-1 text-sm">{fieldErrors.phone}</p>
+							{/if}
 						</div>
 
 						<div>

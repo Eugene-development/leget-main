@@ -127,7 +127,6 @@
 		poster={typeof data.mobileBackgroundPoster === 'string'
 			? data.mobileBackgroundPoster
 			: undefined}
-		imageOnly
 	/>
 	<div class="absolute inset-0 hidden md:block">
 		<!-- Desktop: crossfade videos -->

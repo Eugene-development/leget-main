@@ -3,10 +3,13 @@
 	import type { Editor } from '@tiptap/core';
 	import {
 		editorContent,
+		FONT_SIZE_MAX,
+		FONT_SIZE_MIN,
 		FONT_SIZES,
 		LINE_HEIGHTS,
 		normalizeFontSize,
 		normalizeLineHeight,
+		parseFontSizeInput,
 		serializeRichText
 	} from '$lib/utils/rich-text';
 
@@ -37,6 +40,9 @@
 	let editor = $state.raw<Editor | null>(null);
 	let revision = $state(0);
 	let loadError = $state('');
+	let customSizeInput = $state('');
+	let isEditingCustomSize = $state(false);
+	let customSizeDirty = false;
 	const selectedSize = $derived.by(() => {
 		revision;
 		if (!editor) return '';
@@ -53,19 +59,84 @@
 		});
 		return sizes.size > 1 ? 'mixed' : ([...sizes][0] ?? '');
 	});
+	const selectedSizeNumber = $derived(
+		selectedSize && selectedSize !== 'mixed' ? selectedSize.replace('px', '') : ''
+	);
+	const defaultSizeNumber = $derived(
+		defaultFontSize ? (normalizeFontSize(defaultFontSize)?.replace('px', '') ?? '') : ''
+	);
 
-	function setFontSize(value: string) {
+	$effect(() => {
+		const next = selectedSizeNumber;
+		if (!isEditingCustomSize) customSizeInput = next;
+	});
+
+	function setFontSize(value: string, focusEditor = true) {
 		if (!editor || disabled) return;
 		const size = normalizeFontSize(value);
 		if (value !== '' && !size) return;
 		const selection = editor.state.selection;
 		const wholeField = selection.empty && !editor.isEmpty;
-		const chain = editor.chain().focus();
+		const chain = editor.chain();
+		if (focusEditor) chain.focus();
 		if (wholeField) chain.selectAll();
 		if (size) chain.setMark('fontSize', { size });
 		else chain.unsetMark('fontSize');
 		if (wholeField) chain.setTextSelection(selection.from);
 		chain.run();
+	}
+
+	function commitCustomSize(focusEditor = false) {
+		isEditingCustomSize = false;
+		if (!customSizeDirty) {
+			customSizeInput = selectedSizeNumber;
+			return;
+		}
+		customSizeDirty = false;
+		const parsed = parseFontSizeInput(customSizeInput);
+		if (parsed === null) {
+			customSizeInput = selectedSizeNumber;
+			return;
+		}
+		customSizeInput = parsed ? parsed.replace('px', '') : '';
+		if (parsed !== selectedSize) setFontSize(parsed, focusEditor);
+		else if (focusEditor) editor?.commands.focus();
+	}
+
+	function handleCustomSizeKeydown(event: KeyboardEvent) {
+		if (event.key === 'Enter') {
+			if (event.ctrlKey || event.metaKey) {
+				commitCustomSize(false);
+				return;
+			}
+			event.preventDefault();
+			commitCustomSize(true);
+			return;
+		}
+		if (event.key === 'Escape') {
+			event.preventDefault();
+			event.stopPropagation();
+			customSizeDirty = false;
+			isEditingCustomSize = false;
+			customSizeInput = selectedSizeNumber;
+			editor?.commands.focus();
+			return;
+		}
+		if (event.key === 'ArrowUp' || event.key === 'ArrowDown') {
+			event.preventDefault();
+			const parsed = parseFontSizeInput(customSizeInput);
+			const base = Number(
+				(parsed && parsed.replace('px', '')) || selectedSizeNumber || defaultSizeNumber || 16
+			);
+			const step = event.shiftKey ? 4 : 1;
+			const next = Math.min(
+				FONT_SIZE_MAX,
+				Math.max(FONT_SIZE_MIN, base + (event.key === 'ArrowUp' ? step : -step))
+			);
+			customSizeInput = String(next);
+			customSizeDirty = false;
+			setFontSize(`${next}px`, false);
+		}
 	}
 
 	function paragraphsInScope(editor: Editor) {
@@ -297,27 +368,58 @@
 		aria-label="Форматирование текста"
 		class="flex shrink-0 flex-wrap gap-x-0.5 gap-y-1 border-b border-ink-200 bg-ink-50 p-2"
 	>
-		<select
-			aria-label="Размер шрифта"
-			title="Размер выделенного текста или всего поля"
-			value={selectedSize}
-			disabled={!editor || disabled}
-			onchange={(event) => setFontSize(event.currentTarget.value)}
-			class="h-10 max-w-full rounded-lg border border-ink-200 bg-surface-raised pr-9 pl-2 text-sm text-ink-700 focus-visible:ring-2 focus-visible:ring-link-500 focus-visible:outline-none disabled:cursor-not-allowed disabled:opacity-35"
-		>
-			<option value="">
-				{defaultFontSize
-					? `По умолчанию (${defaultFontSize.replace('px', ' px')})`
-					: 'По умолчанию'}
-			</option>
-			{#if selectedSize === 'mixed'}<option value="mixed" disabled>Разные размеры</option>{/if}
-			{#if selectedSize && selectedSize !== 'mixed' && !FONT_SIZES.some((size) => `${size}px` === selectedSize)}
-				<option value={selectedSize}>{selectedSize.replace('px', '')} px</option>
-			{/if}
-			{#each FONT_SIZES as size}
-				<option value={`${size}px`}>{size} px</option>
-			{/each}
-		</select>
+		<div class="flex max-w-full items-center gap-1">
+			<select
+				aria-label="Размер шрифта"
+				title="Размер выделенного текста или всего поля"
+				value={selectedSize}
+				disabled={!editor || disabled}
+				onchange={(event) => setFontSize(event.currentTarget.value)}
+				class="h-10 max-w-full rounded-lg border border-ink-200 bg-surface-raised pr-9 pl-2 text-sm text-ink-700 focus-visible:ring-2 focus-visible:ring-link-500 focus-visible:outline-none disabled:cursor-not-allowed disabled:opacity-35"
+			>
+				<option value="">
+					{defaultFontSize
+						? `По умолчанию (${defaultFontSize.replace('px', ' px')})`
+						: 'По умолчанию'}
+				</option>
+				{#if selectedSize === 'mixed'}<option value="mixed" disabled>Разные размеры</option>{/if}
+				{#if selectedSize && selectedSize !== 'mixed' && !FONT_SIZES.some((size) => `${size}px` === selectedSize)}
+					<option value={selectedSize}>{selectedSize.replace('px', '')} px</option>
+				{/if}
+				{#each FONT_SIZES as size}
+					<option value={`${size}px`}>{size} px</option>
+				{/each}
+			</select>
+			<div
+				class="flex h-10 shrink-0 items-center rounded-lg border border-ink-200 bg-surface-raised pr-2 focus-within:ring-2 focus-within:ring-link-500"
+				class:opacity-35={!editor || disabled}
+			>
+				<input
+					type="text"
+					inputmode="numeric"
+					aria-label="Свой размер шрифта в пикселях"
+					title={`Свой размер шрифта (${FONT_SIZE_MIN}–${FONT_SIZE_MAX} px). Enter — применить`}
+					placeholder={selectedSize === 'mixed' ? '—' : defaultSizeNumber || 'px'}
+					value={customSizeInput}
+					disabled={!editor || disabled}
+					onfocus={(event) => {
+						isEditingCustomSize = true;
+						customSizeDirty = false;
+						event.currentTarget.select();
+					}}
+					oninput={(event) => {
+						customSizeInput = event.currentTarget.value;
+						customSizeDirty = true;
+					}}
+					onkeydown={handleCustomSizeKeydown}
+					onblur={() => commitCustomSize(false)}
+					class="h-full w-11 border-0 bg-transparent pr-0.5 pl-2 text-right text-sm text-ink-700 tabular-nums focus:ring-0 focus:outline-none disabled:cursor-not-allowed"
+				/>
+				<span class="pointer-events-none text-xs text-ink-400 select-none" aria-hidden="true">
+					px
+				</span>
+			</div>
+		</div>
 		<select
 			aria-label="Межстрочный интервал"
 			title="Межстрочный интервал выделенных абзацев или всего поля"

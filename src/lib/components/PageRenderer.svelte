@@ -303,7 +303,7 @@
 	]);
 
 	const promo2ActionsComponentsWithSwitcher = new Set(['Hero']);
-	const promo2HomeComponentsWithSwitcher = new Set(['Hero']);
+	const promo2HomeComponentsWithSwitcher = new Set(['Hero', 'Styles', 'Advantages']);
 	const promo2FacadesComponentsWithSwitcher = new Set(['FacadesCatalog']);
 	const promo2EquipmentComponentsWithSwitcher = new Set([
 		'EquipmentHero',

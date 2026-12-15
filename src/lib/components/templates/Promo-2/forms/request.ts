@@ -13,6 +13,10 @@ export const formDefinitions = {
 		title: 'Вызвать дизайнера на дом',
 		type: 'design-project'
 	},
+	'kitchen-render': {
+		title: 'Заказать рендер кухни',
+		type: 'design-project'
+	},
 	'kitchen-project': {
 		title: 'Спроектировать кухню',
 		type: 'design-project'
@@ -43,12 +47,13 @@ export const formDefinitions = {
 	}
 } as const;
 export type Promo2FormKind = keyof typeof formDefinitions;
-export type Promo2Request = { kind: Promo2FormKind; subject: string };
+export type Promo2Request = { kind: Promo2FormKind; subject: string; styles?: string[] };
 export const promo2Request = writable<Promo2Request | null>(null);
 
-export function openPromo2Form(kind: Promo2FormKind, subject = '') {
+export function openPromo2Form(kind: Promo2FormKind, subject = '', styles?: string[]) {
 	promo2Request.set({
 		kind,
+		styles,
 		subject: subject
 			.replace(/<[^>]*>/g, '')
 			.trim()

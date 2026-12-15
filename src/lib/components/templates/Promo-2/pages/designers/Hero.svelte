@@ -1,4 +1,6 @@
 <script lang="ts">
+	import '$lib/components/templates/Promo-2/glass.css';
+	import { waitForGlass } from '$lib/components/templates/Promo-2/reveal';
 	import ContentText from '$lib/components/templates/Promo-2/ContentText.svelte';
 	import { editableText } from '$lib/utils/editable-text';
 	import { openPromo2Form } from '$lib/components/templates/Promo-2/forms/request';
@@ -200,12 +202,12 @@
 
 		<!-- Stats row -->
 		<div
-			class="stats-glass mt-10 grid grid-cols-1 opacity-0 min-[380px]:grid-cols-2 sm:mt-14 md:mt-20 md:grid-cols-4"
-			class:animate-fade-up={visible}
-			style="animation-delay: 1s"
+			class="stats-glass isolate mt-10 grid grid-cols-1 min-[380px]:grid-cols-2 sm:mt-14 md:mt-20 md:grid-cols-4"
+			class:p2-glass-enter={!isEditable}
+			use:waitForGlass
 		>
 			{#each stats as stat, statIndex}
-				<div class="stats-glass-item flex min-w-0 flex-col gap-1.5 px-4 py-4 sm:px-6 sm:py-6 xl:px-8">
+				<div class="stats-glass-item p2-glass-copy flex min-w-0 flex-col gap-1.5 px-4 py-4 sm:px-6 sm:py-6 xl:px-8">
 					<span
 						class="text-2xl font-light text-white sm:text-3xl"
 						style="font-family: var(--font-heading);"
@@ -260,7 +262,7 @@
 		backdrop-filter: blur(24px) saturate(145%);
 	}
 
-	.stats-glass::after {
+	.stats-glass::before {
 		content: '';
 		position: absolute;
 		inset: 6px;

@@ -1,16 +1,8 @@
 import { gzipSync } from 'node:zlib';
 import type { RequestHandler } from './$types';
+import { minifyCss } from '$lib/server/minify-css';
 import fullCss from '$lib/styles/surface-contrast.css?raw';
 import promo2Css from '$lib/styles/surface-contrast-promo2.css?raw';
-
-function minifyCss(css: string): string {
-	return css
-		.replace(/\/\*[\s\S]*?\*\//g, '')
-		.replace(/\s+/g, ' ')
-		.replace(/\s*([{}:;,])\s*/g, '$1')
-		.replace(/;}/g, '}')
-		.trim();
-}
 
 const cache = new Map<string, { text: string; gzip: Uint8Array<ArrayBuffer> }>();
 

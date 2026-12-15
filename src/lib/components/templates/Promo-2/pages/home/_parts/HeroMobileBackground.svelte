@@ -1,11 +1,9 @@
 <script lang="ts">
+	import { onMount } from 'svelte';
 	import ImageFallback, { IMAGE_REVEAL_DURATION_MS } from '$lib/components/ImageFallback.svelte';
 
-	let {
-		poster,
-		stopClass = 'right-3 bottom-6',
-		imageOnly = false
-	}: { poster?: string; stopClass?: string; imageOnly?: boolean } = $props();
+	let { poster, stopClass = 'right-3 bottom-6' }: { poster?: string; stopClass?: string } =
+		$props();
 	const mobileMedia = '(max-width: 767.98px)';
 	const storage = 'https://storage.yandexcloud.net/leget-main/templates/promo-2/';
 	const previews = [
@@ -28,10 +26,8 @@
 	let shownIndex = $state(-1);
 	const previewActive = $derived(preview === 'loading' || preview === 'playing');
 
-	$effect(() => {
-		if (imageOnly) return;
+	onMount(() => {
 		const surface = background;
-		if (!surface) return;
 		const motion = window.matchMedia('(prefers-reduced-motion: reduce)');
 		const mobileWidth = window.matchMedia(mobileMedia);
 		const dataPreference = window.matchMedia('(prefers-reduced-data: reduce)');
@@ -75,7 +71,7 @@
 	});
 
 	$effect(() => {
-		const eligible = !imageOnly && mobile && visible && pageVisible && !reduceMotion && !reduceData;
+		const eligible = mobile && visible && pageVisible && !reduceMotion && !reduceData;
 		if (previewActive) {
 			if (!eligible) finishPreview();
 			return;
@@ -142,20 +138,20 @@
 <div bind:this={background} class="absolute inset-0 overflow-hidden md:hidden">
 	<ImageFallback
 		imagePath={['mobileBackgroundPoster']}
-		imageLabel={imageOnly ? 'Телефон · Фоновое изображение' : 'Телефон · Стоп-кадр видео'}
+		imageLabel="Телефон · Стоп-кадр видео"
 		src={poster ?? defaultPoster}
 		sourceMedia={mobileMedia}
 		alt=""
 		width="960"
 		height="720"
 		loading="eager"
-		onload={imageOnly ? undefined : checkPoster}
-		onerror={imageOnly ? undefined : () => (posterReady = true)}
+		onload={checkPoster}
+		onerror={() => (posterReady = true)}
 		decoding="async"
 		draggable="false"
 		class="block h-full w-full object-cover"
 	/>
-	{#if !imageOnly && previewActive}
+	{#if previewActive}
 		{#each previews.slice(0, loadingIndex + 1) as src, index (src)}
 			<video
 				{src}

@@ -1,4 +1,5 @@
 <script lang="ts">
+	import '$lib/components/templates/Promo-2/glass.css';
 	import ContentText from '$lib/components/templates/Promo-2/ContentText.svelte';
 	import { editableText } from '$lib/utils/editable-text';
 	// Артикул: 2.11.1.1 — см. docs/architecture/component-articles-map.md
@@ -18,6 +19,19 @@
 		editContext?: EditContext | null;
 		isEditable?: boolean;
 	} = $props();
+
+	const entranceImage =
+		'https://storage.yandexcloud.net/leget-main/templates/promo-2/showrooms-zov-centered-20261215.webp';
+	const previousImages = new Map([
+		[
+			'https://storage.yandexcloud.net/leget-main/templates/promo-2/showrooms-zov-entrance-20261215.webp',
+			entranceImage
+		],
+		[
+			'https://storage.yandexcloud.net/leget-main/templates/promo-2/showrooms-hero-20261105.webp',
+			entranceImage
+		]
+	]);
 
 	const ctaText = $derived.by(() => {
 		const text = editableText(data?.ctaText, 'Адреса салонов');
@@ -60,12 +74,10 @@
 	<div class="absolute inset-0">
 		<ImageFallback
 			imagePath={['image']}
-			src={String(
-				data?.image ??
-					'https://storage.yandexcloud.net/leget-main/templates/promo-2/showrooms-hero-20261105.webp'
-			)}
-			alt="Интерьер салона"
-			class="h-full w-full object-cover transition-transform duration-[2s] {visible
+			src={String(data?.image ?? entranceImage)}
+			srcAliases={previousImages}
+			alt="Вход в мебельный салон ЗОВ"
+			class="h-full w-full object-cover origin-top object-[57%_0%] transition-transform duration-[2s] {visible
 				? 'scale-105'
 				: ''}"
 		/>
@@ -75,17 +87,20 @@
 	</div>
 
 	<!-- Content -->
-	<div class="relative z-10 flex min-h-[70svh] items-center py-12 sm:py-16 md:min-h-[90svh] md:py-24">
+	<div
+		class="relative z-10 flex min-h-[70svh] items-center pt-[24svh] pb-12 md:min-h-[90svh] md:py-24"
+	>
 		<div class="p2-container mx-auto w-full">
 			<div
 				data-ds-surface="primary"
+				class:p2-glass-enter={!isEditable}
 				class="hero-glass relative isolate max-w-xl rounded-2xl border border-white/25 bg-primary/90 p-5 shadow-[0_20px_60px] shadow-primary/20 backdrop-blur-2xl backdrop-saturate-150 supports-[backdrop-filter:blur(1px)]:bg-primary/45 sm:p-6 md:p-10"
 			>
 				<div
 					class="pointer-events-none absolute inset-0 -z-10 rounded-[inherit] bg-linear-to-br from-white/20 via-white/5 to-transparent"
 					aria-hidden="true"
 				></div>
-				<div class="opacity-0" class:animate-fade-up={visible} style="animation-delay: 0.5s">
+				<div class="p2-glass-copy">
 					<EditableField
 						fieldKey="Hero.title"
 						label="Заголовок"
@@ -95,17 +110,14 @@
 						class="block"
 					>
 						{#snippet children(displayValue)}
-							<h1
-								class="text-page-title text-white"
-								style="font-family: var(--font-heading);"
-							>
+							<h1 class="text-page-title text-white" style="font-family: var(--font-heading);">
 								<RichText value={displayValue} />
 							</h1>
 						{/snippet}
 					</EditableField>
 				</div>
 
-				<div class="opacity-0" class:animate-fade-up={visible} style="animation-delay: 0.7s">
+				<div class="p2-glass-copy">
 					<EditableField
 						fieldKey="Hero.description"
 						label="Описание"
@@ -126,7 +138,7 @@
 					</EditableField>
 				</div>
 
-				<div class="mt-6 opacity-0 md:mt-10" class:animate-fade-up={visible} style="animation-delay: 0.9s">
+				<div class="p2-glass-action mt-6 md:mt-10">
 					<a
 						href={String(data?.ctaLink ?? '#network-section')}
 						class="group inline-flex w-full items-center justify-center gap-3 rounded-sm border border-secondary bg-secondary px-5 py-4 text-center text-xs tracking-[0.15em] text-white uppercase transition-all duration-500 hover:bg-transparent sm:w-auto sm:px-8"
@@ -163,9 +175,8 @@
 
 	<!-- Scroll Indicator -->
 	<div
-		class="absolute bottom-10 left-1/2 hidden -translate-x-1/2 opacity-0 sm:block"
-		class:animate-fade-up={visible}
-		style="animation-delay: 1.3s"
+		class="absolute bottom-10 left-1/2 hidden -translate-x-1/2 sm:block"
+		class:p2-glass-hint={!isEditable}
 	>
 		<div class="flex flex-col items-center gap-2">
 			<span class="text-xs tracking-[0.3em] text-white/50 uppercase"

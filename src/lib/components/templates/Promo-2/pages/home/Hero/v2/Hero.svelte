@@ -1,4 +1,5 @@
 <script lang="ts">
+	import '$lib/components/templates/Promo-2/glass.css';
 	// Артикул: 2.1.1.2 — см. docs/architecture/component-articles-map.md
 	import HeroMobileBackground from '../../_parts/HeroMobileBackground.svelte';
 	import { editableText } from '$lib/utils/editable-text';
@@ -172,10 +173,15 @@
 	});
 </script>
 
-<section class="home-hero-v2" class:h2-editable={isEditable} id="hero">
+<section
+	class="home-hero-v2"
+	class:h2-editable={isEditable}
+	class:h2-video-mode={backgroundMedia === 'video'}
+	id="hero"
+>
 	<!-- Background Media -->
 	{#if backgroundMedia === 'video'}
-		<HeroMobileBackground poster={mobilePoster} imageOnly />
+		<HeroMobileBackground poster={mobilePoster} stopClass="top-4 right-4" />
 		<div class="h2-media hidden md:block">
 			{#if reduceMotion}
 				<ImageFallback
@@ -237,13 +243,14 @@
 				<div
 					class="h2-logo-slot"
 					class:h2-logo-plate={logoPlate}
+					class:p2-glass-enter={logoPlate && !isEditable}
 					style:--h2-logo-plate-fill={logoPlate ? `${logoPlateOpacity}%` : undefined}
 					style:--h2-logo-plate-border={logoPlate ? `${logoPlateBorder}%` : undefined}
 					style:--h2-logo-plate-rim={logoPlate ? `${logoPlateRim}%` : undefined}
 					style:--h2-logo-plate-ratio={logoPlate ? logoPlateRatio : undefined}
 				>
 					<span
-						class="h2-logo-frame"
+						class="h2-logo-frame p2-glass-copy"
 						style:--h2-logo-width={`${logoWidth}px`}
 						style:--h2-logo-width-mobile={`${mobileLogoWidth}px`}
 					>

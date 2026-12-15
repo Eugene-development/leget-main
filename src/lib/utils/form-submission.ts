@@ -1,3 +1,4 @@
+import { isContactPhone } from './phone-validation.js';
 import { UserError } from './user-error.js';
 
 export const formAcceptedEvent = 'form_accepted';
@@ -129,6 +130,11 @@ export function createFormSender(formId: string) {
 		if (!(payload instanceof FormData)) {
 			for (const [key, value] of Object.entries(payload)) {
 				if (value !== null && value !== undefined) body.append(key, String(value));
+			}
+		}
+		for (const phone of body.getAll('phone')) {
+			if (typeof phone !== 'string' || (phone.trim() && !isContactPhone(phone))) {
+				throw new UserError('Проверьте номер телефона. Введите от 7 до 15 цифр без букв.');
 			}
 		}
 		body.set('form_id', formId);

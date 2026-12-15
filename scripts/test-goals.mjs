@@ -56,7 +56,7 @@ for (const template of goalTemplates) {
 	const accepted = definitions.filter((goal) => goal.type === 'form_accepted');
 	assert.equal(
 		accepted.length,
-		{ 'Promo-1': 25, 'Promo-2': 15, 'Promo-3': 4, Test: 0 }[template],
+		{ 'Promo-1': 25, 'Promo-2': 16, 'Promo-3': 4, Test: 0 }[template],
 		template
 	);
 	assert.equal(new Set(accepted.map((goal) => goal.eventName)).size, accepted.length, template);
@@ -96,6 +96,10 @@ assert.equal(formGoalForReceipt('Promo-2', 'promo2-contact'), 'promo_2_form_acce
 assert.equal(
 	formGoalForReceipt('Promo-2', 'promo2-modal-estimate'),
 	'promo_2_form_accepted_modal_estimate'
+);
+assert.equal(
+	formGoalForReceipt('Promo-2', 'promo2-modal-kitchen-render'),
+	'promo_2_form_accepted_modal_kitchen_render'
 );
 assert.equal(formGoalForReceipt('Promo-2', 'promo1-contact'), undefined);
 assert.equal(formGoalForReceipt('Promo-2', 'order-question'), undefined);

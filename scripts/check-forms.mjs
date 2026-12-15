@@ -158,6 +158,13 @@ const frontHelperPath = resolve(root, '../leget-front/src/lib/utils/form-submiss
 const frontHelper = existsSync(frontHelperPath)
 	? readFileSync(frontHelperPath, 'utf8')
 	: mainHelper;
+const frontPhone = resolve(root, '../leget-front/src/lib/utils/phone-validation.js');
+if (
+	existsSync(frontHelperPath) &&
+	readFileSync(frontPhone, 'utf8') !==
+		readFileSync(resolve(root, 'src/lib/utils/phone-validation.js'), 'utf8')
+)
+	errors.push('Phone validation differs between deployment units.');
 if (mainHelper !== frontHelper)
 	errors.push('Frontend submission helpers differ; update both deployment units.');
 for (const path of ['src/routes/contact/+page.svelte', 'src/lib/components/Footer.svelte']) {

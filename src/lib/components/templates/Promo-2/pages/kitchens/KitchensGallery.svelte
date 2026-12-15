@@ -317,7 +317,17 @@
 				{/each}
 			</div>
 		</div>
-		<GallerySectionLinks bind:data {editContext} {isEditable} componentType="KitchensGallery" />
+		<GallerySectionLinks
+			bind:data
+			{editContext}
+			{isEditable}
+			componentType="KitchensGallery"
+			labels={{
+				facades: 'Фасадные материалы',
+				furniture: 'Фурнитура и аксессуары',
+				equipment: 'Комплектация мебели'
+			}}
+		/>
 	</div>
 </section>
 

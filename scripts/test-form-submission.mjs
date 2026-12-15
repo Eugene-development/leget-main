@@ -1,6 +1,30 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import ts from 'typescript';
+import { isContactPhone } from '../src/lib/utils/phone-validation.js';
+
+const phoneUrl = JSON.stringify(
+	new URL('../src/lib/utils/phone-validation.js', import.meta.url).href
+);
+const phoneSource = readFileSync(
+	new URL('../src/lib/utils/phone.ts', import.meta.url),
+	'utf8'
+).replace("'./phone-validation.js'", phoneUrl);
+const phoneJs = ts.transpileModule(phoneSource, {
+	compilerOptions: { target: ts.ScriptTarget.ES2022, module: ts.ModuleKind.ES2022 }
+}).outputText;
+const { cleanPhone, formatPhone, isValidPhone } = await import(
+	`data:text/javascript;base64,${Buffer.from(phoneJs).toString('base64')}`
+);
+for (const bad of ['+7 (999) 000-00-00я', '+79990a000000', 'A89990000000', '7999000000012345']) {
+	assert.equal(isContactPhone(bad), false);
+	assert.equal(isContactPhone(cleanPhone(bad)), false);
+	assert.equal(isValidPhone(formatPhone(bad)), false);
+}
+assert.equal(isContactPhone('+1 (555) 123-4567'), true);
+assert.equal(cleanPhone('+7 (999) 000-00-00'), '+79990000000');
+assert.equal(isValidPhone(formatPhone('89990000000')), true);
+
 const source = readFileSync(
 	new URL('../src/lib/utils/form-submission.ts', import.meta.url),
 	'utf8'
@@ -8,10 +32,12 @@ const source = readFileSync(
 	"import { getAuthApiUrl } from '$lib/utils/config';",
 	"const getAuthApiUrl = () => 'https://auth.example/api';"
 );
-const resolvableSource = source.replace(
-	"'./user-error.js'",
-	JSON.stringify(new URL('../src/lib/utils/user-error.js', import.meta.url).href)
-);
+const resolvableSource = source
+	.replace("'./phone-validation.js'", phoneUrl)
+	.replace(
+		"'./user-error.js'",
+		JSON.stringify(new URL('../src/lib/utils/user-error.js', import.meta.url).href)
+	);
 const { outputText } = ts.transpileModule(resolvableSource, {
 	compilerOptions: { target: ts.ScriptTarget.ES2022, module: ts.ModuleKind.ES2022 }
 });
@@ -41,6 +67,13 @@ globalThis.fetch = async (url, options) => {
 	);
 };
 const payload = { service_type: 'consultation', name: 'TEST', phone: '+79990000000' };
+for (const phone of ['+79990000000a', '+7 (999) 00Я-00-00', '1234567#', '1234567+89']) {
+	await assert.rejects(send({ ...payload, phone }), /номер телефона/);
+	const data = new FormData();
+	data.set('phone', phone);
+	await assert.rejects(send(data), /номер телефона/);
+}
+assert.equal(calls.length, 0, 'Invalid phones must never reach fetch');
 await assert.rejects(send(payload));
 assert.equal(accepted.length, 0, 'request failure is not acceptance');
 fail = false;

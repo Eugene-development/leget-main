@@ -3,10 +3,32 @@
 	import { editableText } from '$lib/utils/editable-text';
 	import { openPromo2Form } from '$lib/components/templates/Promo-2/forms/request';
 	// Артикул: 2.4.3.1 — см. docs/architecture/component-articles-map.md
-	import { onMount } from 'svelte';
+	import { getContext, onMount } from 'svelte';
+	import {
+		PAGE_COMPONENT_DATA_CONTEXT,
+		type PageComponentDataLookup
+	} from '$lib/utils/page-component-data';
+	import { richTextToPlainText } from '$lib/utils/rich-text';
+	import { kitchenStyles } from './styles';
+
 	import RichText from '$lib/components/RichText.svelte';
 	import EditableField from '$lib/components/EditableField.svelte';
 	import { saveComponentData, type EditContext } from '$lib/utils/page-edit';
+
+	const componentData = getContext<PageComponentDataLookup | undefined>(
+		PAGE_COMPONENT_DATA_CONTEXT
+	);
+	const styleNames = $derived([
+		...new Set(
+			kitchenStyles(componentData?.('StylesGrid'))
+				.map(({ name }) =>
+					richTextToPlainText(name ?? '')
+						.trim()
+						.slice(0, 255)
+				)
+				.filter(Boolean)
+		)
+	]);
 
 	let {
 		data = $bindable(),
@@ -17,6 +39,16 @@
 		editContext?: EditContext | null;
 		isEditable?: boolean;
 	} = $props();
+
+	// Existing pages can still contain the former showroom button copy.
+	const renderLabel = 'Заказать рендер кухни';
+	const savedLabel = $derived(editableText(data?.ctaText, renderLabel));
+	const buttonLabel = $derived(
+		richTextToPlainText(savedLabel).trim().replace(/\s+/g, ' ').toLowerCase() ===
+			'записаться в салон'
+			? renderLabel
+			: savedLabel
+	);
 
 	async function saveField(field: string, value: string) {
 		if (!editContext) return;
@@ -42,13 +74,16 @@
 	});
 </script>
 
-<section class="border-t border-border-light bg-white py-12 sm:py-16 md:py-24" bind:this={sectionEl}>
+<section
+	class="border-t border-border-light bg-white py-12 sm:py-16 md:py-24"
+	bind:this={sectionEl}
+>
 	<div class="mx-auto max-w-4xl px-4 text-center">
-		<div class="opacity-0" use:reveal={"animate-fade-up"}>
+		<div class="opacity-0" use:reveal={'animate-fade-up'}>
 			<EditableField
 				fieldKey="StylesCTA.heading"
 				label="Заголовок"
-				value={editableText(data?.heading, 'Поможем с выбором')}
+				value={editableText(data?.heading, 'Ваша кухня в выбранном стиле')}
 				{isEditable}
 				onSave={(v) => saveField('heading', v)}
 				class="block"
@@ -68,7 +103,7 @@
 				label="Описание"
 				value={editableText(
 					data?.description,
-					'Запишитесь на встречу с нашим дизайнером. Мы подберем идеальный стиль, материалы и фурнитуру, учитывая архитектуру вашего пространства.'
+					'Выберите стиль и расскажите, какой вы видите свою кухню. Мы уточним детали по телефону и пришлём рендер на электронную почту.'
 				)}
 				{isEditable}
 				multiline
@@ -87,14 +122,15 @@
 				type="button"
 				data-metrika-goal="pages_styles_stylescta_open"
 				data-goal-action="open"
+				data-goal-label="Заказать рендер кухни"
 				onclick={() => {
-					if (!isEditable) openPromo2Form('showroom', 'Выбор стиля кухни');
+					if (!isEditable) openPromo2Form('kitchen-render', '', styleNames);
 				}}
 			>
 				<EditableField
 					fieldKey="StylesCTA.ctaText"
 					label="Кнопка"
-					value={editableText(data?.ctaText, 'Записаться в салон')}
+					value={buttonLabel}
 					{isEditable}
 					onSave={(v) => saveField('ctaText', v)}
 				>

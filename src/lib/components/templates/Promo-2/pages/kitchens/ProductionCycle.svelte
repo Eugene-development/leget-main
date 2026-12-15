@@ -4,7 +4,6 @@
 	import { RICH_TEXT_PREFIX } from '$lib/utils/rich-text';
 	// Артикул: 2.9.3.1 — см. docs/architecture/component-articles-map.md
 	import ImageFallback from '$lib/components/ImageFallback.svelte';
-	import { onMount } from 'svelte';
 	import RichText from '$lib/components/RichText.svelte';
 	import EditableField from '$lib/components/EditableField.svelte';
 	import { saveComponentData, type EditContext } from '$lib/utils/page-edit';
@@ -26,24 +25,9 @@
 		data = updated;
 	}
 
-	let visible = $state(false);
-	let sectionEl: HTMLElement;
-
-	onMount(() => {
-		const observer = new IntersectionObserver(
-			(entries) => {
-				entries.forEach((entry) => {
-					if (entry.isIntersecting) visible = true;
-				});
-			},
-			{ threshold: 0.1 }
-		);
-		if (sectionEl) observer.observe(sectionEl);
-		return () => observer.disconnect();
-	});
 </script>
 
-<section bind:this={sectionEl} class="relative py-14 sm:py-20 lg:py-section">
+<section class="relative py-14 sm:py-20 lg:py-section">
 	<div class="p2-container mx-auto">
 		<!-- Section Header -->
 		<div

@@ -185,7 +185,10 @@ test('gradient copy and controls contrast across every stop and interpolated poi
 				])
 					for (let step = 0; step <= 100; step++) {
 						const background = engine.blend(a, b, step / 100);
-						assert.ok(engine.contrast(p.copy, background) >= 4.5, `gradient text ${slug} ${recipe}`);
+						assert.ok(
+							engine.contrast(p.copy, background) >= 4.5,
+							`gradient text ${slug} ${recipe}`
+						);
 						for (const state of ['fill', 'hover', 'active']) {
 							assert.ok(engine.contrast(p[state], background) >= 3);
 							assert.ok(engine.contrast(p[state], p.on) >= 4.5);
@@ -314,4 +317,63 @@ test('Promo-2 primary buttons follow the owner accent color when siteAppearance 
 	assert.ok(hover[2].includes('color: var(--ds-control-on-hover) !important'));
 	assert.ok(active[2].includes('background-color: var(--ds-control-active) !important'));
 	assert.ok(active[2].includes('color: var(--ds-control-on-active) !important'));
+});
+
+test('CSS minifier for /surface-contrast.css preserves descendant combinators before :is()/:where()', async () => {
+	const { minifyCss } = loadServerModule(
+		new URL('../src/lib/server/minify-css.ts', import.meta.url),
+		{}
+	);
+	const fullCss = readFileSync(
+		new URL('../src/lib/styles/surface-contrast.css', import.meta.url),
+		'utf8'
+	);
+	const promo2Css = readFileSync(
+		new URL('../src/lib/styles/surface-contrast-promo2.css', import.meta.url),
+		'utf8'
+	);
+	const endpoint = loadServerModule(
+		new URL('../src/routes/surface-contrast.css/+server.ts', import.meta.url),
+		{
+			'node:zlib': await import('node:zlib'),
+			'$lib/server/minify-css': { minifyCss },
+			'$lib/styles/surface-contrast.css?raw': fullCss,
+			'$lib/styles/surface-contrast-promo2.css?raw': promo2Css
+		}
+	);
+
+	for (const [scope, raw] of [
+		['full', fullCss],
+		['2', promo2Css]
+	]) {
+		const url = new URL(`/surface-contrast.css?tpl=${scope}`, 'https://one.test');
+		const response = await endpoint.GET({ url, request: new Request(url) });
+		assert.equal(response.status, 200);
+		const css = await response.text();
+		assert.equal(
+			(css.match(/\)\s+:is\(/g) ?? []).length,
+			(raw.match(/\)\s+:is\(/g) ?? []).length,
+			`tpl=${scope}: lost descendant ') :is(' combinators`
+		);
+		assert.equal(
+			(css.match(/\]\s+:is\(/g) ?? []).length,
+			(raw.match(/\]\s+:is\(/g) ?? []).length,
+			`tpl=${scope}: lost descendant '] :is(' combinators`
+		);
+		assert.match(
+			css,
+			/:where\(\[data-site-template\],\[data-ds-contrast-root\]\) :is\(:where\(\[data-p1-theme='dark'/,
+			`tpl=${scope}: dark block descendant rule must remain intact`
+		);
+		assert.match(
+			css,
+			/:where\(\[data-site-template\],\[data-ds-contrast-root\]\) :is\(\.text-accent,/,
+			`tpl=${scope}: .text-accent descendant rule must remain intact`
+		);
+		assert.match(
+			css,
+			/:where\(\[data-site-template\],\[data-ds-contrast-root\]\) :is\(:is\(button,a,\[role='button'\]\):is\(\.bg-accent,/,
+			`tpl=${scope}: button.bg-accent descendant rule must remain intact`
+		);
+	}
 });

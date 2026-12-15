@@ -1,4 +1,5 @@
 <script lang="ts">
+	import '$lib/components/templates/Promo-2/glass.css';
 	import ContentText from '$lib/components/templates/Promo-2/ContentText.svelte';
 	import { editableText } from '$lib/utils/editable-text';
 	// Артикул: 2.2.1.1 — см. docs/architecture/component-articles-map.md
@@ -58,6 +59,7 @@
 		<div class="p2-container mx-auto w-full">
 			<div
 				data-ds-surface={theme === 'light' ? 'white' : undefined}
+				class:p2-glass-enter={!isEditable}
 				class="hero-glass relative isolate max-w-2xl rounded-2xl border p-5 backdrop-blur-xl sm:p-6 md:p-10 {theme === 'light'
 					? 'border-white/60 bg-white/70 shadow-[0_20px_60px] shadow-primary/10 supports-[backdrop-filter:blur(1px)]:bg-white/35'
 					: 'p1-overlay p1-border'}"
@@ -69,7 +71,7 @@
 					></div>
 				{/if}
 				<!-- Heading -->
-				<div class="opacity-0" class:animate-fade-up={visible} style="animation-delay: 0.5s">
+				<div class="p2-glass-copy">
 					<EditableField
 						fieldKey="Hero.title"
 						label="Заголовок"
@@ -90,7 +92,7 @@
 				</div>
 
 				<!-- Description -->
-				<div class="opacity-0" class:animate-fade-up={visible} style="animation-delay: 0.7s">
+				<div class="p2-glass-copy">
 					<EditableField
 						fieldKey="Hero.description"
 						label="Описание"
@@ -115,9 +117,7 @@
 
 				<!-- CTA -->
 				<div
-					class="mt-6 flex flex-wrap items-center gap-4 opacity-0 md:mt-10"
-					class:animate-fade-up={visible}
-					style="animation-delay: 0.9s"
+					class="p2-glass-action mt-6 flex flex-wrap items-center gap-4 md:mt-10"
 				>
 					<a
 						href={String(data?.ctaPrimaryLink ?? '/showrooms')}
@@ -155,9 +155,8 @@
 
 	<!-- Scroll Indicator -->
 	<div
-		class="absolute bottom-10 left-1/2 hidden -translate-x-1/2 opacity-0 sm:block"
-		class:animate-fade-in={visible}
-		style="animation-delay: 1.3s"
+		class="absolute bottom-10 left-1/2 hidden -translate-x-1/2 sm:block"
+		class:p2-glass-hint={!isEditable}
 	>
 		<div class="flex flex-col items-center gap-2">
 			<span class="text-xs tracking-[0.3em] text-muted uppercase"

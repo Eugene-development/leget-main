@@ -7,8 +7,12 @@
 		data = $bindable(),
 		editContext = null,
 		isEditable = false,
-		componentType
-	}: PageComponentProps & { componentType: 'KitchensGallery' | 'WardrobesGallery' } = $props();
+		componentType,
+		labels = {}
+	}: PageComponentProps & {
+		componentType: 'KitchensGallery' | 'WardrobesGallery';
+		labels?: Partial<Record<string, string>>;
+	} = $props();
 </script>
 
 <nav
@@ -16,6 +20,8 @@
 	class="grid gap-3 border-t border-border-light pt-6 sm:grid-cols-3"
 >
 	{#each promo2GalleryDestinations as { path, page } (path)}
+		{@const slug = path.slice(1)}
+		{@const text = labels[slug] ?? page}
 		<a
 			href={isEditable ? undefined : path}
 			data-gallery-destination
@@ -26,9 +32,9 @@
 				{editContext}
 				{isEditable}
 				{componentType}
-				path={['copy', 'galleryLinks', path.slice(1)]}
-				fallback={page}
-				label={page}
+				path={['copy', 'galleryLinks', slug]}
+				fallback={text}
+				label={text}
 				richText={false}
 			/>
 			<span class="shrink-0" aria-hidden="true">→</span>

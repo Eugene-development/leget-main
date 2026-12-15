@@ -1,8 +1,8 @@
 <script lang="ts">
+	import { reveal } from '$lib/components/templates/Promo-2/reveal';
 	import ContentText from '$lib/components/templates/Promo-2/ContentText.svelte';
 	// Артикул: 2.6.3.1 — см. docs/architecture/component-articles-map.md
 	import ImageFallback from '$lib/components/ImageFallback.svelte';
-	import { onMount } from 'svelte';
 	import { saveComponentData, type EditContext } from '$lib/utils/page-edit';
 
 	let {
@@ -14,8 +14,6 @@
 		editContext?: EditContext | null;
 		isEditable?: boolean;
 	} = $props();
-
-	let brandVisibility = $state<Record<string, boolean>>({});
 
 	const defaultBrands = [
 		{
@@ -70,35 +68,18 @@
 			? (data.brands as typeof defaultBrands)
 			: defaultBrands
 	);
-
-	onMount(() => {
-		const observer = new IntersectionObserver(
-			(entries) => {
-				entries.forEach((entry) => {
-					if (entry.isIntersecting) {
-						const id = (entry.target as HTMLElement).dataset.brandId;
-						if (id) brandVisibility = { ...brandVisibility, [id]: true };
-					}
-				});
-			},
-			{ threshold: 0.15 }
-		);
-
-		document.querySelectorAll('[data-brand-id]').forEach((el) => observer.observe(el));
-		return () => observer.disconnect();
-	});
 </script>
 
 <section class="relative bg-surface-warm pb-14 sm:pb-20 lg:pb-section">
 	<div class="p2-container mx-auto pt-12 md:pt-20">
 		<div class="flex flex-col gap-14 md:gap-20 lg:gap-32">
 			{#each brands as brand, brandIndex (brand.id)}
-				<div class="grid items-center gap-8 lg:grid-cols-2 lg:gap-16" data-brand-id={brand.id}>
+				<div class="grid items-center gap-8 lg:grid-cols-2 lg:gap-16">
 					<!-- Content Box -->
 					<div
 						class="flex flex-col justify-center opacity-0 {brand.reverse ? 'lg:order-last' : ''}"
-						class:animate-fade-up={brandVisibility[brand.id]}
-						style="animation-delay: 0.2s"
+						use:reveal={"animate-fade-up"}
+						style="animation-delay: 0.1s"
 					>
 						<span class="text-[11px] tracking-[0.3em] text-secondary uppercase"
 							><ContentText
@@ -174,8 +155,8 @@
 					<!-- Image Box -->
 					<div
 						class="relative aspect-[4/3] overflow-hidden opacity-0 shadow-soft lg:aspect-square"
-						class:animate-fade-up={brandVisibility[brand.id]}
-						style="animation-delay: 0.4s"
+						use:reveal={"animate-fade-up"}
+						style="animation-delay: 0.2s"
 					>
 						<ImageFallback
 							imagePath={['brands', brands.indexOf(brand), 'image']}

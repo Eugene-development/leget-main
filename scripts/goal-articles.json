@@ -1515,13 +1515,25 @@
 		"article": "2.1.2.1",
 		"template": "Promo-2",
 		"page": "/",
-		"source": "templates/Promo-2/pages/home/Styles.svelte"
+		"source": "templates/Promo-2/pages/home/Styles/v1/Styles.svelte"
+	},
+	{
+		"article": "2.1.2.2",
+		"template": "Promo-2",
+		"page": "/",
+		"source": "templates/Promo-2/pages/home/Styles/v2/Styles.svelte"
 	},
 	{
 		"article": "2.1.3.1",
 		"template": "Promo-2",
 		"page": "/",
-		"source": "templates/Promo-2/pages/home/Advantages.svelte"
+		"source": "templates/Promo-2/pages/home/Advantages/v1/Advantages.svelte"
+	},
+	{
+		"article": "2.1.3.2",
+		"template": "Promo-2",
+		"page": "/",
+		"source": "templates/Promo-2/pages/home/Advantages/v2/Advantages.svelte"
 	},
 	{
 		"article": "2.1.4.1",

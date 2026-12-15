@@ -1,6 +1,7 @@
 import { gzipSync } from 'node:zlib';
 import type { RequestHandler } from './$types';
 import { resolveDesignSystem } from '$lib/design-systems/registry';
+import { minifyCss } from '$lib/server/minify-css';
 import baseFull from '$lib/design-systems/palettes/base.css?raw';
 import basePromo2 from '$lib/design-systems/palettes/base-promo2.css?raw';
 import appleFull from '$lib/design-systems/palettes/apple.css?raw';
@@ -19,15 +20,6 @@ const RAW_PALETTES: Record<string, { full: string; promo2: string }> = {
 	iris: { full: irisFull, promo2: irisPromo2 },
 	ochre: { full: ochreFull, promo2: ochrePromo2 }
 };
-
-function minifyCss(css: string): string {
-	return css
-		.replace(/\/\*[\s\S]*?\*\//g, '')
-		.replace(/\s+/g, ' ')
-		.replace(/\s*([{}:;,])\s*/g, '$1')
-		.replace(/;}/g, '}')
-		.trim();
-}
 
 const cache = new Map<string, { text: string; gzip: Uint8Array<ArrayBuffer> }>();
 

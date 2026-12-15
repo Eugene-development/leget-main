@@ -2,6 +2,8 @@ import sanitizeHtml from 'sanitize-html';
 
 /** The marker distinguishes formatted content from literal text containing angle brackets. */
 export const RICH_TEXT_PREFIX = '<!--leget-rich-text:v1-->';
+export const FONT_SIZE_MIN = 8;
+export const FONT_SIZE_MAX = 96;
 export const FONT_SIZES = [8, 10, 12, 14, 16, 18, 20, 24, 28, 32, 40, 48, 56, 64, 72, 96];
 export const LINE_HEIGHTS = ['1', '1.1', '1.2', '1.3', '1.4', '1.5', '1.6', '1.75', '2', '2.5'];
 const fontSizePattern = /^(?:[89]|[1-8]\d|9[0-6])px$/;
@@ -9,6 +11,15 @@ const lineHeightPattern = /^(?:1(?:\.[1-6]|\.75)?|2(?:\.5)?)$/;
 
 export function normalizeFontSize(value: unknown): string | null {
 	return typeof value === 'string' && fontSizePattern.test(value) ? value : null;
+}
+
+export function parseFontSizeInput(value: string): string | null {
+	const trimmed = value.trim().toLowerCase();
+	if (!trimmed) return '';
+	const match = /^(\d+)(?:\s*px)?$/.exec(trimmed);
+	if (!match) return null;
+	const clamped = Math.min(FONT_SIZE_MAX, Math.max(FONT_SIZE_MIN, Number(match[1])));
+	return normalizeFontSize(`${clamped}px`);
 }
 
 export function normalizeLineHeight(value: unknown): string | null {

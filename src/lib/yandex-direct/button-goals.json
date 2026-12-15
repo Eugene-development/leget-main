@@ -2268,7 +2268,6 @@
 			{ "template": "Promo-2", "page": "/", "article": "2.1.1.2" },
 			{ "template": "Promo-2", "page": "/kitchens", "article": "2.9.5.1" },
 			{ "template": "Promo-2", "page": "/showrooms", "article": "2.11.2.1" },
-			{ "template": "Promo-2", "page": "/styles", "article": "2.4.3.1" },
 			{ "template": "Promo-2", "page": "/wardrobes", "article": "2.10.5.1" }
 		]
 	},
@@ -2289,6 +2288,19 @@
 			{ "template": "Promo-2", "page": "/showrooms", "article": "2.11.3.1" },
 			{ "template": "Promo-2", "page": "/yandex-direct", "article": "2.14.1.1" }
 		]
+	},
+	{
+		"id": "request_modal_close_kitchen_render",
+		"action": "close",
+		"label": "Закрыть форму — Рендер кухни",
+		"templates": ["Promo-2"],
+		"source": "templates/Promo-2/forms/RequestModal.svelte",
+		"route": null,
+		"mock": false,
+		"baseId": "request_modal_close",
+		"variant": "kitchen-render",
+		"serviceType": null,
+		"locations": [{ "template": "Promo-2", "page": "/styles", "article": "2.4.3.1" }]
 	},
 	{
 		"id": "request_modal_close_kitchen_project",
@@ -2435,7 +2447,6 @@
 			{ "template": "Promo-2", "page": "/", "article": "2.1.1.2" },
 			{ "template": "Promo-2", "page": "/kitchens", "article": "2.9.5.1" },
 			{ "template": "Promo-2", "page": "/showrooms", "article": "2.11.2.1" },
-			{ "template": "Promo-2", "page": "/styles", "article": "2.4.3.1" },
 			{ "template": "Promo-2", "page": "/wardrobes", "article": "2.10.5.1" }
 		]
 	},
@@ -2456,6 +2467,19 @@
 			{ "template": "Promo-2", "page": "/showrooms", "article": "2.11.3.1" },
 			{ "template": "Promo-2", "page": "/yandex-direct", "article": "2.14.1.1" }
 		]
+	},
+	{
+		"id": "request_modal_success_close_kitchen_render",
+		"action": "close",
+		"label": "Вернуться на сайт — Рендер кухни",
+		"templates": ["Promo-2"],
+		"source": "templates/Promo-2/forms/RequestModal.svelte",
+		"route": null,
+		"mock": false,
+		"baseId": "request_modal_success_close",
+		"variant": "kitchen-render",
+		"serviceType": null,
+		"locations": [{ "template": "Promo-2", "page": "/styles", "article": "2.4.3.1" }]
 	},
 	{
 		"id": "request_modal_success_close_kitchen_project",
@@ -2602,7 +2626,6 @@
 			{ "template": "Promo-2", "page": "/", "article": "2.1.1.2" },
 			{ "template": "Promo-2", "page": "/kitchens", "article": "2.9.5.1" },
 			{ "template": "Promo-2", "page": "/showrooms", "article": "2.11.2.1" },
-			{ "template": "Promo-2", "page": "/styles", "article": "2.4.3.1" },
 			{ "template": "Promo-2", "page": "/wardrobes", "article": "2.10.5.1" }
 		]
 	},
@@ -2623,6 +2646,19 @@
 			{ "template": "Promo-2", "page": "/showrooms", "article": "2.11.3.1" },
 			{ "template": "Promo-2", "page": "/yandex-direct", "article": "2.14.1.1" }
 		]
+	},
+	{
+		"id": "request_modal_submit_kitchen_render",
+		"action": "submit_click",
+		"label": "Отправить заявку — Рендер кухни",
+		"templates": ["Promo-2"],
+		"source": "templates/Promo-2/forms/RequestModal.svelte",
+		"route": null,
+		"mock": false,
+		"baseId": "request_modal_submit",
+		"variant": "kitchen-render",
+		"serviceType": null,
+		"locations": [{ "template": "Promo-2", "page": "/styles", "article": "2.4.3.1" }]
 	},
 	{
 		"id": "request_modal_submit_kitchen_project",
@@ -3042,7 +3078,7 @@
 	{
 		"id": "pages_styles_stylescta_open",
 		"action": "open",
-		"label": "Открыть форму",
+		"label": "Заказать рендер кухни",
 		"templates": ["Promo-2"],
 		"source": "templates/Promo-2/pages/styles/StylesCTA.svelte",
 		"route": "/styles",

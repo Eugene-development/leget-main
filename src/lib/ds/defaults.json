@@ -2296,6 +2296,8 @@
                     "allLink": "/styles"
                 },
                 "Video": {
+                    "label": "Производство",
+                    "heading": "Как создаётся наша мебель",
                     "src": "https://storage.yandexcloud.net/leget-main/templates/promo-2/zov.mp4"
                 },
                 "Advantages": {
@@ -2383,9 +2385,9 @@
                 },
                 "StylesGrid": {},
                 "StylesCTA": {
-                    "heading": "Поможем с выбором",
-                    "description": "Запишитесь на встречу с нашим дизайнером. Мы подберем идеальный стиль, материалы и фурнитуру, учитывая архитектуру вашего пространства.",
-                    "ctaText": "Записаться в салон",
+                    "heading": "Ваша кухня в выбранном стиле",
+                    "description": "Выберите стиль и расскажите, какой вы видите свою кухню. Мы уточним детали по телефону и пришлём рендер на электронную почту.",
+                    "ctaText": "Заказать рендер кухни",
                     "ctaLink": "/contact"
                 }
             },
@@ -2517,7 +2519,7 @@
                     "label": "Функциональность",
                     "title": "Безупречное движение",
                     "description": "Мебель премиум-класса требует фурнитуры соответствующего уровня. Мы предлагаем решения от ведущих европейских брендов, которые сделают каждое движение фасада или ящика плавным и комфортным.",
-                    "image": "https://storage.yandexcloud.net/leget-main/templates/promo-2/furniture-hero-20261105.webp"
+                    "image": "https://storage.yandexcloud.net/leget-main/templates/promo-2/furniture-hero-blum-plate-20261215.webp"
                 },
                 "FurnitureIntro": {
                     "eyebrow": "Качество в деталях",
@@ -2730,7 +2732,7 @@
                     "description": "Посетите один из наших фирменных салонов. Оцените качество материалов вживую.",
                     "ctaText": "Адреса салонов",
                     "ctaLink": "#network-section",
-                    "image": "https://storage.yandexcloud.net/leget-main/templates/promo-2/showrooms-hero-20261105.webp"
+                    "image": "https://storage.yandexcloud.net/leget-main/templates/promo-2/showrooms-zov-centered-20261215.webp"
                 },
                 "ShowroomsMap": {},
                 "ShowroomsCTA": {
@@ -3141,6 +3143,8 @@
         },
         "2": {
             "/:Hero": 2,
+            "/:Styles": 2,
+            "/:Advantages": 2,
             "/actions:Hero": 4,
             "/facades:FacadesCatalog": 4,
             "/equipment:EquipmentHero": 3,

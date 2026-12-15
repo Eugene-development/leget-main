@@ -88,6 +88,13 @@ for (const path of svelteFiles()) {
 				parents.some((p) => p.name === 'time')
 			)
 				return;
+			// The site identity and style options are edited in site settings and StylesGrid.
+			if (
+				file === 'forms/RequestModal.svelte' &&
+				node.type === 'ExpressionTag' &&
+				(text === 'siteName' || (text === 'style' && parents.some((p) => p.name === 'option')))
+			)
+				return;
 			// Errors, computed counters and map selector labels derive from editable content or runtime state.
 			if (
 				node.type === 'ExpressionTag' &&

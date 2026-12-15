@@ -49,7 +49,7 @@ function inspect(directory) {
 }
 inspect(root);
 assert.equal(triggers, 30, 'Audit new CTA locations when this changes');
-assert.equal(kinds.size, 10, 'Every target form must have a trigger');
+assert.equal(kinds.size, 11, 'Every target form must have a trigger');
 console.log(
-	'PASS: 30 Promo-2 CTA locations open 10 target forms; no contact redirects; goals and editor guards present.'
+	'PASS: 30 Promo-2 CTA locations open 11 target forms; no contact redirects; goals and editor guards present.'
 );

@@ -1,8 +1,8 @@
 <script lang="ts">
+	import { reveal } from '$lib/components/templates/Promo-2/reveal';
 	import ContentText from '$lib/components/templates/Promo-2/ContentText.svelte';
 	// Артикул: 2.5.2.1 — см. docs/architecture/component-articles-map.md
 	import ImageFallback from '$lib/components/ImageFallback.svelte';
-	import { onMount } from 'svelte';
 	import { resolveFacades } from '../data';
 	import { saveComponentData, type EditContext } from '$lib/utils/page-edit';
 
@@ -16,33 +16,12 @@
 		isEditable?: boolean;
 	} = $props();
 
-	let visible = $state(false);
-	let sectionEl: HTMLElement;
-	let itemVisibility = $state<Record<string, boolean>>({});
-
 	const facades = $derived(resolveFacades(data));
-
-	onMount(() => {
-		const observer = new IntersectionObserver(
-			(entries) => {
-				entries.forEach((entry) => {
-					if (entry.isIntersecting) {
-						const id = (entry.target as HTMLElement).dataset.facadeId;
-						if (id) itemVisibility = { ...itemVisibility, [id]: true };
-					}
-				});
-			},
-			{ threshold: 0.15 }
-		);
-
-		document.querySelectorAll('[data-facade-id]').forEach((el) => observer.observe(el));
-		return () => observer.disconnect();
-	});
 </script>
 
-<section class="relative bg-surface py-14 sm:py-20 lg:py-section" id="facades-catalog" bind:this={sectionEl}>
+<section class="relative bg-surface py-14 sm:py-20 lg:py-section" id="facades-catalog">
 	<div class="p2-container mx-auto">
-		<div class="mb-10 opacity-0 lg:mb-24" class:animate-fade-up={true}>
+		<div class="mb-10 opacity-0 lg:mb-24" use:reveal={"animate-fade-up"}>
 			<h2 class="text-section-title text-primary" style="font-family: var(--font-heading);">
 				<ContentText
 					bind:data
@@ -69,14 +48,14 @@
 
 		<div class="flex flex-col gap-12 md:gap-16 lg:gap-32">
 			{#each facades as facade, index}
-				<div class="grid items-center gap-6 sm:gap-8 lg:grid-cols-2 lg:gap-20" data-facade-id={facade.id}>
+				<div class="grid items-center gap-6 sm:gap-8 lg:grid-cols-2 lg:gap-20">
 					<!-- Image Side -->
 					<div
 						class="relative aspect-[16/9] overflow-hidden opacity-0 shadow-elevated lg:aspect-[4/3] {index % 2 !== 0
 							? 'lg:order-last'
 							: ''}"
-						class:animate-fade-up={itemVisibility[facade.id]}
-						style="animation-delay: 0.2s"
+						use:reveal={"animate-fade-up"}
+						style="animation-delay: 0.1s"
 					>
 						<ImageFallback
 							imagePath={['facades', index, 'image']}
@@ -94,8 +73,8 @@
 					<!-- Content Side -->
 					<div
 						class="flex flex-col opacity-0"
-						class:animate-fade-up={itemVisibility[facade.id]}
-						style="animation-delay: 0.4s"
+						use:reveal={"animate-fade-up"}
+						style="animation-delay: 0.2s"
 					>
 						<h3 class="text-subsection-title text-primary" style="font-family: var(--font-heading);">
 							<ContentText

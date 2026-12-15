@@ -13,6 +13,7 @@ new Function('require', 'module', 'exports', compiled)(require, module, module.e
 const {
 	RICH_TEXT_PREFIX: prefix,
 	normalizeFontSize,
+	parseFontSizeInput,
 	normalizeLineHeight,
 	editorContent,
 	serializeRichText,
@@ -82,6 +83,15 @@ assert.equal(
 );
 assert.equal(richTextToPlainText(serializeRichText(sizedText)), 'Крупный текст и обычный');
 assert.equal(normalizeFontSize('24px'), '24px');
+assert.equal(normalizeFontSize('22px'), '22px');
+assert.equal(parseFontSizeInput(''), '');
+assert.equal(parseFontSizeInput('   '), '');
+assert.equal(parseFontSizeInput('22'), '22px');
+assert.equal(parseFontSizeInput(' 22 px '), '22px');
+assert.equal(parseFontSizeInput('5'), '8px');
+assert.equal(parseFontSizeInput('120'), '96px');
+for (const value of ['abc', '-12', '14.5', '22em', '22px; color:red'])
+	assert.equal(parseFontSizeInput(value), null);
 for (const value of [
 	'7px',
 	'97px',

@@ -39,7 +39,7 @@
 			imagePath={['image']}
 			src={String(
 				data?.image ??
-					'https://storage.yandexcloud.net/leget-main/templates/promo-2/furniture-hero-20261105.webp'
+					'https://storage.yandexcloud.net/leget-main/templates/promo-2/furniture-hero-blum-plate-20261215.webp'
 			)}
 			alt="Премиальная мебельная фурнитура"
 			class="h-full w-full object-cover transition-transform duration-[2.5s] {visible

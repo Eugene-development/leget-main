@@ -13,7 +13,7 @@
 /* Shared content grid for Promo-2, including CSS-authored component variants.
    Text measures and dialogs keep their own narrower limits. */
 :root {
-	--p2-content-max: 100rem;
+	--p2-content-max: 110rem;
 }
 
 @utility p2-container {

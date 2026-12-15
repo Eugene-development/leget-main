@@ -1,4 +1,5 @@
 <script lang="ts">
+	import '$lib/components/templates/Promo-2/glass.css';
 	import ContentText from '$lib/components/templates/Promo-2/ContentText.svelte';
 	import { editableText } from '$lib/utils/editable-text';
 	// Артикул: 2.8.1.1 — см. docs/architecture/component-articles-map.md
@@ -75,6 +76,7 @@
 		<div class="p2-container mx-auto w-full">
 			<div
 				data-ds-surface="white"
+				class:p2-glass-enter={!isEditable}
 				class="hero-glass relative isolate max-w-xl rounded-2xl border border-white/60 bg-white/70 p-5 shadow-[0_20px_60px] shadow-primary/10 backdrop-blur-xl supports-[backdrop-filter:blur(1px)]:bg-white/35 sm:p-6 md:p-10"
 			>
 				<div
@@ -92,9 +94,8 @@
 				>
 					{#snippet children(displayValue)}
 						<h1
-							class="text-page-title text-primary opacity-0"
-							style="font-family: var(--font-heading); animation-delay: 0.5s"
-							class:animate-fade-up={heroVisible}
+							class="p2-glass-copy text-page-title text-primary"
+							style="font-family: var(--font-heading);"
 						>
 							<RichText value={displayValue} />
 						</h1>
@@ -116,9 +117,7 @@
 				>
 					{#snippet children(displayValue)}
 						<p
-							class="mt-6 max-w-lg text-prose font-medium text-primary opacity-0"
-							class:animate-fade-up={heroVisible}
-							style="animation-delay: 0.65s"
+							class="p2-glass-copy mt-6 max-w-lg text-prose font-medium text-primary"
 						>
 							<RichText value={displayValue} />
 						</p>
@@ -127,9 +126,7 @@
 
 				<!-- Stats row -->
 				<div
-					class="mt-6 flex flex-wrap items-center gap-x-5 gap-y-3 opacity-0 sm:gap-8 md:mt-10"
-					class:animate-fade-up={heroVisible}
-					style="animation-delay: 0.75s"
+					class="p2-glass-copy mt-6 flex flex-wrap items-center gap-x-5 gap-y-3 sm:gap-8 md:mt-10"
 				>
 					<div class="flex flex-col gap-1">
 						<span
@@ -215,9 +212,7 @@
 
 				<!-- CTA Button -->
 				<div
-					class="mt-6 flex flex-wrap items-center gap-4 opacity-0 md:mt-10"
-					class:animate-fade-up={heroVisible}
-					style="animation-delay: 0.9s"
+					class="p2-glass-action mt-6 flex flex-wrap items-center gap-4 md:mt-10"
 				>
 					<EditableField
 						fieldKey="Hero.scrollCtaText"
@@ -258,9 +253,8 @@
 
 	<!-- Scroll Indicator -->
 	<div
-		class="absolute bottom-10 left-1/2 hidden -translate-x-1/2 opacity-0 md:block"
-		class:animate-fade-in={heroVisible}
-		style="animation-delay: 1.3s"
+		class="absolute bottom-10 left-1/2 hidden -translate-x-1/2 md:block"
+		class:p2-glass-hint={!isEditable}
 	>
 		<div class="flex flex-col items-center gap-2">
 			<span class="text-xs tracking-[0.3em] text-muted uppercase"

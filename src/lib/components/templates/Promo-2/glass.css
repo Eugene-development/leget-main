@@ -1,0 +1,90 @@
+@media (prefers-reduced-motion: no-preference) {
+	.p2-glass-enter {
+		--ease-glass: cubic-bezier(0.22, 1, 0.36, 1);
+		animation: p2-glass-unfold 1700ms 500ms cubic-bezier(0.2, 0.75, 0.25, 1) backwards var(--glass-play, running);
+	}
+
+	.p2-glass-enter::before {
+		animation: p2-glass-frame 1040ms 1340ms var(--ease-glass) backwards var(--glass-play, running);
+	}
+
+	/* Compact plates already use ::before for the glass reflection. */
+	.p2-glass-enter:is(.style-title-glass, .h2-logo-plate)::before {
+		outline: 1px solid color-mix(in srgb, var(--ds-surface-raised) 55%, transparent);
+		outline-offset: -3px;
+	}
+
+	.p2-glass-enter .p2-glass-copy {
+		animation: p2-glass-reveal 1300ms 2020ms var(--ease-glass) backwards var(--glass-play, running);
+	}
+
+	.p2-glass-enter .p2-glass-action {
+		animation: p2-glass-reveal 1100ms 2340ms var(--ease-glass) backwards var(--glass-play, running);
+	}
+
+	.p2-glass-enter[data-glass-waiting] {
+		--glass-play: paused;
+	}
+
+	.p2-glass-enter:focus-within,
+	.p2-glass-enter:focus-within::before,
+	.p2-glass-enter:focus-within .p2-glass-copy,
+	.p2-glass-enter:focus-within .p2-glass-action {
+		animation-duration: 0s;
+		animation-delay: 0s;
+	}
+
+	.p2-glass-hint {
+		animation: p2-glass-reveal 1000ms 2900ms ease-out backwards;
+	}
+
+	.p2-glass-enter::after {
+		z-index: -1;
+		pointer-events: none;
+		content: '';
+		position: absolute;
+		inset: 0;
+		border-radius: inherit;
+		background: linear-gradient(115deg, transparent 38%, rgb(255 255 255 / 42%) 49%, transparent 58%)
+			100% 0 / 300% 100% no-repeat;
+		animation: p2-glass-glint 2200ms 700ms ease-in-out var(--glass-play, running);
+	}
+}
+
+@keyframes p2-glass-unfold {
+	from {
+		opacity: 0;
+		transform: scale(0.72, 0.48);
+		border-radius: 30% / 45%;
+	}
+	60% {
+		opacity: 1;
+		transform: scale(1.012, 0.99);
+	}
+}
+
+@keyframes p2-glass-frame {
+	from {
+		opacity: 0;
+		transform: scale(0.94, 0.9);
+	}
+}
+
+@keyframes p2-glass-glint {
+	to {
+		background-position: 0 0;
+	}
+}
+
+@keyframes p2-glass-reveal {
+	from {
+		opacity: 0;
+		transform: translateY(14px);
+	}
+}
+
+@media (prefers-reduced-transparency: reduce) {
+	.p2-glass-enter::after {
+		content: none;
+	}
+}

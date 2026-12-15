@@ -47,7 +47,9 @@
 	class="relative grid border-b border-border-light bg-white lg:min-h-hero-fold lg:grid-cols-2"
 >
 	<!-- Left: text -->
-	<div class="flex shrink-0 flex-col justify-center px-4 py-10 sm:px-6 sm:py-14 lg:px-20 lg:py-16">
+	<div
+		class="flex w-full shrink-0 flex-col justify-center px-4 py-10 sm:px-6 sm:py-14 lg:ml-auto lg:max-w-[calc(var(--p2-content-max)/2)] lg:py-16 lg:pr-12 xl:pr-20 xl:pl-8"
+	>
 		<div
 			class="opacity-0 transition-all duration-700"
 			class:animate-slide-right={visible}

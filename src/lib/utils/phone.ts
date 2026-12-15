@@ -1,9 +1,13 @@
+import { compactPhone, isContactPhone } from './phone-validation.js';
+
 /**
  * Вспомогательные функции для форматирования номера телефона (+7 (XXX) XXX-XX-XX)
  */
 
 export function formatPhone(value: string): string {
-	const numbers = value.replace(/\D/g, '');
+	const compact = compactPhone(value);
+	if (!/^\+?[0-9]*$/.test(compact)) return value;
+	const numbers = compact.replace(/^\+/, '');
 	if (!numbers) return '';
 
 	let formatted = '';
@@ -15,6 +19,7 @@ export function formatPhone(value: string): string {
 	}
 
 	const digits = numbers.substring(startIdx);
+	if (digits.length > 10) return value;
 
 	formatted = '+7 ';
 	if (digits.length > 0) {
@@ -34,11 +39,10 @@ export function formatPhone(value: string): string {
 }
 
 export function cleanPhone(value: string): string {
-	return '+' + value.replace(/\D/g, '');
+	const compact = compactPhone(value);
+	return compact && !compact.startsWith('+') ? '+' + compact : compact;
 }
 
 export function isValidPhone(value: string): boolean {
-	const cleaned = value.replace(/\D/g, '');
-	// Russian number is 11 digits (7 + 10 digits)
-	return cleaned.length === 11;
+	return isContactPhone(value) && /^\+?[78][0-9]{10}$/.test(compactPhone(value));
 }
