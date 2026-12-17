@@ -52,7 +52,7 @@
 </script>
 
 <section class="relative py-24 lg:py-32">
-	<div class="px-10 lg:px-24 xl:px-32">
+	<div class="px-4 sm:px-10 lg:px-24 xl:px-32">
 		<div class="grid items-start gap-16 lg:grid-cols-2 lg:gap-24">
 			<!-- Left: stats -->
 			<div>
@@ -86,10 +86,10 @@
 				</EditableField>
 
 				<!-- Stats grid -->
-				<div class="mt-12 grid grid-cols-2 gap-6">
+				<div class="mt-12 grid grid-cols-2 gap-3 sm:gap-6">
 					{#each stats as stat}
-						<div class="rounded-2xl border border-surface-700/50 bg-surface-800/30 p-6">
-							<div class="ds-numeric text-4xl text-accent-500">{stat.value}</div>
+						<div class="rounded-2xl border border-surface-700/50 bg-surface-800/30 p-3 wrap-anywhere sm:p-6">
+							<div class="ds-numeric text-3xl sm:text-4xl text-accent-500">{stat.value}</div>
 							<div class="mt-2 text-sm text-surface-300">{stat.label}</div>
 						</div>
 					{/each}

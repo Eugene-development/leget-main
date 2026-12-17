@@ -18,7 +18,8 @@ import {
 	isValidGoogleTagId,
 	isValidYandexCounterId,
 	normalizeGoogleTagId,
-	normalizeYandexCounterId
+	normalizeYandexCounterId,
+	normalizeYandexVerification
 } from '$lib/site-settings/analytics';
 import {
 	BASE_SLUG,
@@ -284,6 +285,7 @@ function publicSettings(license: LicenseSettings) {
 		faviconUrl: license.faviconUrl,
 		logoUrl: typeof headerData.logoUrl === 'string' ? headerData.logoUrl : null,
 		yandexMetrica: normalizeYandexCounterId(headerData.yandexMetrica),
+		yandexVerification: normalizeYandexVerification(headerData.yandexVerification),
 		googleAnalytics: normalizeGoogleTagId(headerData.googleAnalytics),
 		appearanceEnabled: hasSiteAppearance(headerData.siteAppearance),
 		headerButtonColor: normalizeHeaderButtonColor(headerData.headerButtonColor),
@@ -434,6 +436,8 @@ export const actions: Actions = {
 		const license = await ownedLicense(url.hostname, token);
 		const formData = await request.formData();
 		const yandexMetrica = field(formData, 'yandexMetrica');
+		const verificationInput = field(formData, 'yandexVerification');
+		const yandexVerification = normalizeYandexVerification(verificationInput);
 		const googleAnalytics = field(formData, 'googleAnalytics').toUpperCase();
 		const designSystem = field(formData, 'designSystem');
 		const appearanceEnabled = formData.get('appearanceEnabled') === 'on';
@@ -466,6 +470,9 @@ export const actions: Actions = {
 		if (!isValidYandexCounterId(yandexMetrica)) {
 			errors.yandexMetrica = 'Укажите только числовой ID счётчика Яндекс Метрики.';
 		}
+		if (verificationInput && !yandexVerification) {
+			errors.yandexVerification = 'Вставьте код из 16 символов (0–9, a–f) или метатег Яндекс Вебмастера.';
+		}
 		if (!isValidGoogleTagId(googleAnalytics)) {
 			errors.googleAnalytics = 'Используйте ID вида G-, GT-, AW- или DC-XXXXXXXX.';
 		}
@@ -483,6 +490,7 @@ export const actions: Actions = {
 			headerButtonColor,
 			...(updateLeadCatcher ? { leadCatcherEnabled, leadCatcherPolicyHref: leadCatcherPath } : {}),
 			yandexMetrica,
+			yandexVerification: yandexVerification || verificationInput,
 			googleAnalytics,
 			appearanceEnabled,
 			designSystem,
@@ -495,6 +503,7 @@ export const actions: Actions = {
 		const headerDataPatch = {
 			...(updateLeadCatcher ? { leadCatcherEnabled, leadCatcherPolicyHref } : {}),
 			yandexMetrica: yandexMetrica || null,
+			...(formData.has('yandexVerification') ? { yandexVerification: yandexVerification || null } : {}),
 			googleAnalytics: googleAnalytics || null,
 			siteAppearance: appearanceEnabled ? appearance : null,
 			headerButtonColor,

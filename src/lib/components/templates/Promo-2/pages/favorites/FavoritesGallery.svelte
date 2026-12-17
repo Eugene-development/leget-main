@@ -1,5 +1,4 @@
 <script lang="ts">
-	import { reportPromo2Interest } from '$lib/yandex-direct/site-behavior';
 	import ContentText from '$lib/components/templates/Promo-2/ContentText.svelte';
 	import { editableText } from '$lib/utils/editable-text';
 	// Артикул: 2.16.2.1 — см. docs/architecture/component-articles-map.md
@@ -67,7 +66,7 @@
 						<RichText {value} />
 					</h2>{/snippet}
 			</EditableField>
-			<div class="flex flex-wrap gap-2" aria-label="Тип мебели">
+			<div class="flex flex-wrap gap-1.5 sm:gap-2" aria-label="Тип мебели">
 				{#each filters as option}
 					<button
 						type="button"
@@ -76,7 +75,7 @@
 						}}
 						data-goal-ignore="Фильтр локального избранного без формы"
 						aria-pressed={filter === option.key}
-						class="min-h-11 rounded-full border px-5 py-2 text-sm transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent {filter ===
+						class="min-h-8 rounded-full border px-3 py-1.5 text-xs transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent sm:min-h-11 sm:px-5 sm:py-2 sm:text-sm {filter ===
 						option.key
 							? 'border-primary bg-primary text-surface'
 							: 'border-border-light text-primary hover:bg-surface-warm'}"
@@ -188,8 +187,7 @@
 						<div class="relative aspect-[4/3] overflow-hidden rounded-sm">
 							<button
 								type="button"
-								onclick={(event) => {
-									reportPromo2Interest(event, 'revisit', item.savedAt);
+								onclick={() => {
 									selectedPhoto = {
 										item,
 										image: new URL(publicMediaUrl(item.image), location.origin).href
@@ -209,34 +207,13 @@
 							</button>
 							<div class="absolute top-4 right-4 z-20"><FavoriteButton {item} /></div>
 						</div>
-						<div class="mt-4 flex flex-col gap-0.5 sm:mt-5 sm:flex-row sm:flex-wrap sm:items-baseline sm:gap-x-2">
-							<p
-								class="text-xl text-primary sm:text-2xl"
-								style="font-family: var(--font-heading);"
-							>
-								<ContentText
-									bind:data
-									{editContext}
-									{isEditable}
-									componentType="FavoritesGallery"
-									path={['copy', 'kindLabels', item.kind]}
-									fallback={item.kind === 'kitchen'
-										? 'Кухня'
-										: item.kind === 'wardrobe'
-											? 'Шкаф / гардеробная'
-											: 'Стиль'}
-									label="Тип мебели"
-									richText={false}
-								/>
-							</p>
-							<h3
-								class="min-w-0 text-card-title wrap-break-word text-primary"
-								style="font-family: var(--font-heading);"
-								title={item.title}
-							>
-								{item.title}
-							</h3>
-						</div>
+						<h3
+							class="mt-4 min-w-0 text-card-title wrap-break-word text-primary sm:mt-5"
+							style="font-family: var(--font-heading);"
+							title={item.title}
+						>
+							{item.title}
+						</h3>
 					</article>
 				{/each}
 			</div>

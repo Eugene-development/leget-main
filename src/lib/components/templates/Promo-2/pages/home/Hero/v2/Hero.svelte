@@ -8,7 +8,6 @@
 	import { onMount } from 'svelte';
 	import RichText from '$lib/components/RichText.svelte';
 	import EditableField from '$lib/components/EditableField.svelte';
-	import { editStore } from '$lib/stores/edit.svelte';
 	import { saveComponentData, type EditContext } from '$lib/utils/page-edit';
 	import { richTextToPlainText } from '$lib/utils/rich-text';
 	import {
@@ -40,15 +39,8 @@
 	const label = $derived(String(data?.label ?? ''));
 	const hasLabel = $derived(richTextToPlainText(label).trim().length > 0);
 	const desktopTitle = $derived(editableText(data?.title));
-	const mobileTitle = $derived(editableText(data?.mobileTitle));
-	const hasMobileTitle = $derived(richTextToPlainText(mobileTitle).trim().length > 0);
-	const phoneTitle = $derived(hasMobileTitle ? mobileTitle : desktopTitle);
 	const description = $derived(String(data?.description ?? ''));
 	const hasDescription = $derived(richTextToPlainText(description).trim().length > 0);
-	const desktopTitleKey = 'HomeHero.title';
-	const mobileTitleKey = 'HomeHero.mobileTitle';
-	const desktopTitleLabel = 'Заголовок для компьютера';
-	const mobileTitleLabel = 'Заголовок для телефона';
 
 	const logoUrl = $derived(typeof data?.logoUrl === 'string' ? data.logoUrl.trim() : '');
 	const logoWidth = $derived(logoWidthPreview ?? resolveHeroLogoWidth(data));
@@ -76,19 +68,33 @@
 	let videoEls = $state<HTMLVideoElement[]>([]);
 	let isDesktop = $state(false);
 	let reduceMotion = $state(false);
-	let videoPaused = $state(false);
-	let titleElement = $state<HTMLHeadingElement | null>(null);
 
-	const activeTitleKey = $derived(editStore.activeField?.key);
-	const editingMobileTitle = $derived(
-		isEditable &&
-			(activeTitleKey === mobileTitleKey || (!isDesktop && activeTitleKey !== desktopTitleKey))
-	);
+	const VIDEO_LOAD_TIMEOUT_MS = 1000;
 	const desktopVideoActive = $derived(backgroundMedia === 'video' && isDesktop && !reduceMotion);
 	let videoPlaying = $derived.by(() => {
 		videoSourceKey;
 		desktopVideoActive;
 		return false;
+	});
+	let videoFallback = $derived.by(() => {
+		videoSourceKey;
+		desktopVideoActive;
+		return false;
+	});
+	let switchingVideo = false;
+
+	$effect(() => {
+		videoSourceKey;
+		desktopVideoActive;
+		switchingVideo = false;
+	});
+
+	$effect(() => {
+		if (!desktopVideoActive || videoPlaying || videoFallback) return;
+		const timer = window.setTimeout(() => {
+			videoFallback = true;
+		}, VIDEO_LOAD_TIMEOUT_MS);
+		return () => window.clearTimeout(timer);
 	});
 
 	async function saveField(field: string, value: string) {
@@ -98,57 +104,57 @@
 		data = updated;
 	}
 
-	function saveDesktopTitle(value: string) {
-		return saveField('title', value);
-	}
-
-	function saveMobileTitle(value: string) {
-		return saveField('mobileTitle', value);
-	}
-
-	function openTitleEditor(field: 'title' | 'mobileTitle') {
-		const forPhone = field === 'mobileTitle';
-		editStore.open({
-			key: forPhone ? mobileTitleKey : desktopTitleKey,
-			kind: 'text',
-			label: forPhone ? mobileTitleLabel : desktopTitleLabel,
-			value: forPhone ? phoneTitle : desktopTitle,
-			multiline: false,
-			richText: true,
-			defaultFontSize: titleElement ? getComputedStyle(titleElement).fontSize : undefined,
-			onSave: forPhone ? saveMobileTitle : saveDesktopTitle
-		});
+	function advanceVideo(i: number) {
+		const el = videoEls[i];
+		if (!el || i !== activeVideo || switchingVideo) return;
+		const next = (i + 1) % heroVideos.length;
+		const nextEl = videoEls[next];
+		if (!nextEl || nextEl === el || nextEl.error) {
+			el.currentTime = 0;
+			void el.play().catch(() => {
+				if (!videoPlaying) videoFallback = true;
+			});
+			return;
+		}
+		switchingVideo = true;
+		nextEl.muted = true;
+		nextEl.currentTime = 0;
+		activeVideo = next;
+		void nextEl.play().then(
+			() => {
+				el.pause();
+				switchingVideo = false;
+			},
+			() => {
+				switchingVideo = false;
+				if (videoEls[next] === nextEl) {
+					activeVideo = i;
+					el.currentTime = 0;
+					void el.play().catch(() => {
+						if (!videoPlaying) videoFallback = true;
+					});
+				}
+			}
+		);
 	}
 
 	function onVideoTimeUpdate(i: number) {
-		if (videoPaused) return;
 		const el = videoEls[i];
 		if (!el || i !== activeVideo) return;
 		if (el.duration && el.currentTime >= el.duration - 0.5) {
-			const next = (i + 1) % heroVideos.length;
-			const nextEl = videoEls[next];
-			if (!nextEl || nextEl.error) return;
-			el.pause();
-			nextEl.currentTime = 0;
-			activeVideo = next;
-			void nextEl.play().catch(() => {
-				if (videoEls[next] === nextEl) activeVideo = i;
-			});
+			advanceVideo(i);
 		}
 	}
 
-	function toggleDesktopVideo() {
-		const current = videoEls[activeVideo];
-		if (!current) return;
-		if (videoPaused) {
-			videoPaused = false;
-			void current.play().catch(() => {
-				videoPaused = true;
-			});
-		} else {
-			current.pause();
-			videoPaused = true;
+	function onVideoError(i: number) {
+		if (i !== activeVideo) return;
+		const next = (i + 1) % heroVideos.length;
+		const nextEl = videoEls[next];
+		if (next !== i && nextEl && !nextEl.error) {
+			advanceVideo(i);
+			return;
 		}
+		if (!videoPlaying) videoFallback = true;
 	}
 
 	onMount(() => {
@@ -156,7 +162,6 @@
 		const motion = window.matchMedia('(prefers-reduced-motion: reduce)');
 		const syncDesktop = () => {
 			activeVideo = 0;
-			videoPaused = false;
 			isDesktop = desktop.matches;
 		};
 		const syncMotion = () => {
@@ -173,17 +178,12 @@
 	});
 </script>
 
-<section
-	class="home-hero-v2"
-	class:h2-editable={isEditable}
-	class:h2-video-mode={backgroundMedia === 'video'}
-	id="hero"
->
+<section class="home-hero-v2" class:h2-editable={isEditable} id="hero">
 	<!-- Background Media -->
 	{#if backgroundMedia === 'video'}
-		<HeroMobileBackground poster={mobilePoster} stopClass="top-4 right-4" />
+		<HeroMobileBackground poster={mobilePoster} {isEditable} />
 		<div class="h2-media hidden md:block">
-			{#if reduceMotion}
+			{#if reduceMotion || (desktopVideoActive && videoFallback && !videoPlaying)}
 				<ImageFallback
 					imagePath={['backgroundImage']}
 					imageLabel="Фоновое изображение"
@@ -199,16 +199,21 @@
 					{#each heroVideos as src, i (i)}
 						<video
 							{src}
-							autoplay={i === 0 && !videoPaused}
+							autoplay={i === 0}
 							preload={i === 0 ? 'auto' : 'metadata'}
 							muted
 							playsinline
 							aria-hidden="true"
 							bind:this={videoEls[i]}
 							onplaying={() => {
-								if (i === activeVideo) videoPlaying = true;
+								if (i === activeVideo) {
+									videoPlaying = true;
+									videoFallback = false;
+								}
 							}}
 							ontimeupdate={() => onVideoTimeUpdate(i)}
+							onended={() => advanceVideo(i)}
+							onerror={() => onVideoError(i)}
 							class={[
 								'h2-media-video',
 								activeVideo === i && videoPlaying ? 'opacity-100' : 'opacity-0'
@@ -313,43 +318,18 @@
 					{/if}
 
 					<EditableField
-						fieldKey={editingMobileTitle ? mobileTitleKey : desktopTitleKey}
+						fieldKey="HomeHero.title"
 						label="Заголовок"
-						value={editingMobileTitle ? phoneTitle : desktopTitle}
+						value={desktopTitle}
 						{isEditable}
-						onSave={editingMobileTitle ? saveMobileTitle : saveDesktopTitle}
+						onSave={(value) => saveField('title', value)}
 						visibilityKey="title"
 						visibilityLabel="заголовок"
 						class="block"
 					>
-						{#snippet editActions()}
-							<div class="grid min-w-0 gap-1">
-								<button
-									type="button"
-									onclick={() => openTitleEditor('mobileTitle')}
-									data-goal-ignore="Редактирование мобильного заголовка владельцем сайта"
-									class="cursor-pointer rounded-lg px-2 py-3.5 text-left text-sm leading-snug hover:bg-on-dark/10 focus-visible:outline-2 focus-visible:outline-link-400"
-								>
-									{mobileTitleLabel}
-								</button>
-								<button
-									type="button"
-									onclick={() => openTitleEditor('title')}
-									data-goal-ignore="Редактирование заголовка для компьютера владельцем сайта"
-									class="cursor-pointer rounded-lg px-2 py-3.5 text-left text-sm leading-snug hover:bg-on-dark/10 focus-visible:outline-2 focus-visible:outline-link-400"
-								>
-									{desktopTitleLabel}
-								</button>
-							</div>
-						{/snippet}
 						{#snippet children(displayValue)}
-							<h1 bind:this={titleElement} class="h2-title text-page-title">
-								{#if !isEditable && hasMobileTitle}
-									<span class="md:hidden"><RichText value={mobileTitle} /></span>
-									<span class="hidden md:inline"><RichText value={displayValue} /></span>
-								{:else}
-									<RichText value={displayValue} />
-								{/if}
+							<h1 class="h2-title text-page-title">
+								<RichText value={displayValue} />
 							</h1>
 						{/snippet}
 					</EditableField>
@@ -437,31 +417,6 @@
 					</div>
 				</div>
 			</div>
-
-			{#if desktopVideoActive}
-				<div class="h2-footer-bar">
-					<button
-						type="button"
-						class="h2-video-toggle"
-						onclick={toggleDesktopVideo}
-						aria-label={videoPaused
-							? 'Воспроизвести фоновое видео'
-							: 'Поставить фоновое видео на паузу'}
-						aria-pressed={videoPaused}
-						data-goal-ignore="Пауза фонового видео первого экрана"
-					>
-						{#if videoPaused}
-							<svg class="size-4" fill="currentColor" viewBox="0 0 24 24" aria-hidden="true">
-								<path d="M8 5.14v14l11-7-11-7z" />
-							</svg>
-						{:else}
-							<svg class="size-4" fill="currentColor" viewBox="0 0 24 24" aria-hidden="true">
-								<path d="M6 5h4v14H6V5zm8 0h4v14h-4V5z" />
-							</svg>
-						{/if}
-					</button>
-				</div>
-			{/if}
 		</div>
 	</div>
 </section>

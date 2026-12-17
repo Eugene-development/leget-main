@@ -23,7 +23,7 @@
 		event.stopPropagation();
 		const result = toggleFavorite(item);
 		selected = result.selected;
-		if (result.saved && result.selected) reportPromo2Interest(event, 'favorite');
+		if (result.saved && result.selected) reportPromo2Interest(event, 'favorite', item.id);
 		error = result.saved
 			? ''
 			: 'Не удалось сохранить. Разрешите хранение данных сайта в браузере и попробуйте снова.';

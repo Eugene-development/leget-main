@@ -8,7 +8,8 @@
 	async function copyLink(event: MouseEvent & { currentTarget: HTMLButtonElement }) {
 		const dialog = event.currentTarget.closest('dialog');
 		const copied = await writeToClipboard(url, dialog ?? undefined);
-		if (copied) reportPromo2Interest(event, 'copy');
+		if (copied && dialog?.dataset.projectPhoto)
+			reportPromo2Interest(event, 'copy', dialog.dataset.projectPhoto);
 		status = copied ? 'Ссылка скопирована' : 'Не удалось скопировать ссылку';
 	}
 </script>

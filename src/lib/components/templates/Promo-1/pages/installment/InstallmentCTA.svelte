@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { page } from '$app/state';
 	import { editableText } from '$lib/utils/editable-text';
 	// Артикул: 1.8.7.1 — см. docs/architecture/component-articles-map.md
 	import RichText from '$lib/components/RichText.svelte';
@@ -19,6 +20,12 @@
 		isEditable?: boolean;
 		sitePhone?: string | null;
 	} = $props();
+	const consultationHref = $derived(
+		page.url.pathname === '/installment' &&
+			(page.url.hostname === 'novostroy.org' || page.url.hostname === 'www.novostroy.org')
+			? '/consultation'
+			: '/contact'
+	);
 	const phone = $derived(resolveSitePhone(sitePhone));
 	const phoneHref = $derived(sitePhoneHref(sitePhone));
 
@@ -139,7 +146,7 @@
 						class="it-item it-d4 mt-10 flex flex-wrap items-center justify-center gap-3 sm:gap-4"
 					>
 						<a
-							href="/contact"
+							href={consultationHref}
 							class="group inline-flex items-center justify-center gap-2.5 rounded-full bg-linear-to-r from-cat-3-500 to-cat-4-500 px-7 py-3.5 text-sm font-semibold text-on-accent shadow-[0_18px_45px_-18px] shadow-cat-3-500/95 transition duration-300 hover:from-cat-3-400 hover:to-cat-4-400 hover:shadow-[0_22px_55px_-16px] hover:shadow-cat-3-500 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-cat-3-300 motion-safe:hover:-translate-y-0.5"
 						>
 							<EditableField

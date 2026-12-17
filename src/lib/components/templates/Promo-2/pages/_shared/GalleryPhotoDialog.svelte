@@ -70,6 +70,7 @@
 
 <dialog
 	bind:this={photoDialog}
+	data-project-photo={item.id}
 	{onclose}
 	onclick={(event) => {
 		if (event.target === photoDialog) closePhoto();

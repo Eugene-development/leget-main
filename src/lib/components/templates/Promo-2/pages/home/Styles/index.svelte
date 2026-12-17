@@ -109,34 +109,12 @@
 	<section
 		class={[
 			'relative z-10',
-			selectedVersion === 'v2' ? 'py-10 sm:py-14 lg:py-24' : 'mt-10 sm:mt-16 lg:mt-48',
+			selectedVersion === 'v2'
+				? 'collection-surface py-10 sm:py-14 lg:py-24'
+				: 'mt-10 sm:mt-16 lg:mt-48',
 			{ 'opacity-40': selectedVersion === 'disabled' }
 		]}
 	>
-		{#if selectedVersion === 'v2'}
-			<div
-				class="collection-art pointer-events-none absolute inset-0 -z-10 overflow-hidden"
-				aria-hidden="true"
-			>
-				{#each ['top-0 right-0', 'bottom-0 left-0 rotate-180'] as position}
-					<svg class={['absolute w-3/4 text-accent', position]} viewBox="0 0 1000 480" fill="none">
-						<path
-							d="M140 0H1000V430C665 400 720 110 420 104Q250 100 140 0Z"
-							fill="currentColor"
-							opacity=".12"
-						/>
-						{#each { length: 18 } as _, i}
-							<path
-								d={`M${30 + i * 22} -20 C330 ${380 - i * 16} 640 ${-180 + i * 15} 1040 ${360 - i * 6}`}
-								stroke="currentColor"
-								stroke-opacity=".48"
-								vector-effect="non-scaling-stroke"
-							/>
-						{/each}
-					</svg>
-				{/each}
-			</div>
-		{/if}
 		<VersionSwitcher
 			bind:data
 			{editContext}
@@ -231,12 +209,7 @@
 {/if}
 
 <style>
-	.collection-art {
-		background: linear-gradient(
-			125deg,
-			var(--ds-color-surface-warm),
-			color-mix(in srgb, var(--ds-color-accent) 12%, var(--ds-color-surface)) 54%,
-			var(--ds-color-surface-warm)
-		);
+	.collection-surface {
+		background: var(--ds-color-surface-warm);
 	}
 </style>

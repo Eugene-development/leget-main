@@ -8,9 +8,15 @@
 	import GalleryPhotoDialog from '../_shared/GalleryPhotoDialog.svelte';
 	import GallerySectionLinks from '../_shared/GallerySectionLinks.svelte';
 	import GalleryScrollButton from '../_shared/GalleryScrollButton.svelte';
+	import { scrollGallery } from '../_shared/gallery-scroll';
 	import type { CatalogProduct } from '../_shared/product-catalog';
 	import FavoriteButton from '../../favorites/FavoriteButton.svelte';
-	import { favoriteVariant, type FavoriteVariant } from '../../favorites/storage';
+	import {
+		favoriteVariant,
+		readFavorites,
+		sameFavorite,
+		type FavoriteVariant
+	} from '../../favorites/storage';
 	import ImageFallback from '$lib/components/ImageFallback.svelte';
 	import { onMount } from 'svelte';
 	import RichText from '$lib/components/RichText.svelte';
@@ -49,7 +55,9 @@
 				: null;
 		if (!image?.currentSrc) return;
 		selectedPhoto = { item: favoriteVariant('wardrobe', project), image: image.currentSrc };
-		reportZovGalleryPhotoOpen(event);
+		const { item } = selectedPhoto;
+		const saved = readFavorites().find((entry) => sameFavorite(entry, item));
+		reportZovGalleryPhotoOpen(event, item.id, saved?.savedAt);
 	}
 
 	let visible = $state(false);
@@ -58,16 +66,11 @@
 	let scrollContainer: HTMLElement;
 
 	function scrollLeft() {
-		if (scrollContainer) {
-			scrollContainer.scrollBy({ left: -scrollContainer.offsetWidth * 0.8, behavior: 'smooth' });
-		}
+		scrollGallery(scrollContainer, -1);
 	}
 
 	function scrollRight() {
-		if (scrollContainer) {
-			const scrollAmount = scrollContainer.offsetWidth * 0.8;
-			scrollContainer.scrollBy({ left: scrollAmount, behavior: 'smooth' });
-		}
+		scrollGallery(scrollContainer, 1);
 	}
 
 	onMount(() => {
@@ -149,7 +152,7 @@
 <section data-zov-gallery bind:this={sectionEl} class="bg-white py-14 sm:py-20 lg:py-section">
 	<div class="p2-container mx-auto">
 		<div class="mb-10 text-center">
-			<div class="opacity-0 transition-all duration-700" use:reveal={"animate-fade-up"}>
+			<div class="opacity-0 transition-all duration-700" use:reveal={'animate-fade-up'}>
 				<EditableField
 					fieldKey="WardrobesGallery.label"
 					label="Лейбл"
@@ -253,8 +256,8 @@
 			>
 				{#each items as project, i (project.id)}
 					<div
-						class="group relative flex min-w-[82vw] snap-start flex-col overflow-hidden rounded-2xl bg-white opacity-0 shadow-soft transition-all duration-500 hover:-translate-y-2 hover:shadow-elevated sm:min-w-[75vw] md:min-w-[45vw] lg:block lg:aspect-[4/3] lg:w-[calc((100%-64px)/3)] lg:min-w-[calc((100%-64px)/3)]"
-						use:reveal={"animate-fade-up"}
+						class="group relative flex min-w-[82vw] snap-start snap-always flex-col overflow-hidden rounded-2xl bg-white opacity-0 shadow-soft transition-all duration-500 hover:-translate-y-2 hover:shadow-elevated sm:min-w-[75vw] md:min-w-[45vw] lg:block lg:aspect-[4/3] lg:w-[calc((100%-64px)/3)] lg:min-w-[calc((100%-64px)/3)] lg:snap-normal"
+						use:reveal={'animate-fade-up'}
 						style="animation-delay: {0.1 + i * 0.1}s"
 					>
 						<div class="relative aspect-[4/3] w-full shrink-0 overflow-hidden lg:h-full">

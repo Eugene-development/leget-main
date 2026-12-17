@@ -1,9 +1,8 @@
 <script lang="ts">
 	import { onMount } from 'svelte';
-	import ImageFallback, { IMAGE_REVEAL_DURATION_MS } from '$lib/components/ImageFallback.svelte';
+	import ImageFallback from '$lib/components/ImageFallback.svelte';
 
-	let { poster, stopClass = 'right-3 bottom-6' }: { poster?: string; stopClass?: string } =
-		$props();
+	let { poster, isEditable = false }: { poster?: string; isEditable?: boolean } = $props();
 	const mobileMedia = '(max-width: 767.98px)';
 	const storage = 'https://storage.yandexcloud.net/leget-main/templates/promo-2/';
 	const previews = [
@@ -11,20 +10,27 @@
 		storage + 'mobile-hero-second-preview.mp4'
 	];
 	const defaultPoster = storage + 'mobile-hero-kitchen-poster.webp';
-	type PreviewState = 'idle' | 'loading' | 'playing' | 'finished';
+	const VIDEO_LOAD_TIMEOUT_MS = 1000;
 	type NetworkPreferences = EventTarget & { saveData?: boolean; effectiveType?: string };
 
 	let background: HTMLDivElement;
-	let visible = $state(false);
+	let visible = $state(true);
 	let pageVisible = $state(true);
 	let reduceMotion = $state(false);
 	let reduceData = $state(false);
 	let mobile = $state(false);
-	let posterReady = $state(false);
-	let preview = $state<PreviewState>('idle');
-	let loadingIndex = $state(0);
+	let videoEls = $state<HTMLVideoElement[]>([]);
+	let activeIndex = $state(0);
 	let shownIndex = $state(-1);
-	const previewActive = $derived(preview === 'loading' || preview === 'playing');
+	let videoLoaded = $state(false);
+	let fallbackVisible = $state(false);
+	let switching = false;
+
+	const videoEnabled = $derived(mobile && !reduceMotion && !reduceData);
+	const playbackActive = $derived(videoEnabled && visible && pageVisible);
+	const showStaticImage = $derived(
+		mobile && (reduceMotion || reduceData || (fallbackVisible && !videoLoaded))
+	);
 
 	onMount(() => {
 		const surface = background;
@@ -36,7 +42,6 @@
 		const syncPage = () => (pageVisible = !document.hidden);
 		const syncMobile = () => {
 			mobile = mobileWidth.matches;
-			if (mobile) checkPoster();
 		};
 		const syncData = () =>
 			(reduceData =
@@ -71,112 +76,138 @@
 	});
 
 	$effect(() => {
-		const eligible = mobile && visible && pageVisible && !reduceMotion && !reduceData;
-		if (previewActive) {
-			if (!eligible) finishPreview();
-			return;
+		if (!videoEnabled) {
+			activeIndex = 0;
+			shownIndex = -1;
+			videoLoaded = false;
+			fallbackVisible = false;
+			switching = false;
 		}
-		if (preview !== 'idle' || !eligible || !posterReady) return;
-		const timer = window.setTimeout(() => (preview = 'loading'), IMAGE_REVEAL_DURATION_MS);
+	});
+
+	$effect(() => {
+		if (!videoEnabled || videoLoaded || fallbackVisible) return;
+		const timer = window.setTimeout(() => {
+			fallbackVisible = true;
+		}, VIDEO_LOAD_TIMEOUT_MS);
 		return () => window.clearTimeout(timer);
 	});
 
 	$effect(() => {
-		if (preview !== 'loading') return;
-		const timer = window.setTimeout(finishPreview, 5000);
-		return () => window.clearTimeout(timer);
+		if (!videoEnabled) return;
+		const el = videoEls[activeIndex];
+		if (!el) return;
+		if (playbackActive) {
+			el.muted = true;
+			if (el.paused) {
+				void el.play().catch(() => {
+					if (!videoLoaded) fallbackVisible = true;
+				});
+			}
+		} else {
+			el.pause();
+		}
 	});
 
-	function checkPoster() {
-		const poster = background.querySelector<HTMLImageElement>('img');
-		// Cached images may load before hydration. The desktop picture fallback is an inline pixel.
-		posterReady =
-			!poster ||
-			(poster.complete && poster.naturalWidth > 1 && !poster.currentSrc.startsWith('data:'));
-	}
-
-	function finishPreview() {
-		preview = 'finished';
-	}
-
-	function onPreviewPlaying(index: number) {
-		if (preview !== 'loading' || index !== loadingIndex) return;
+	function onVideoPlaying(index: number) {
+		if (index !== activeIndex) return;
 		shownIndex = index;
-		preview = 'playing';
+		videoLoaded = true;
+		fallbackVisible = false;
 	}
 
-	function onPreviewEnded(index: number) {
-		if (preview !== 'playing' || index !== loadingIndex) return;
-		if (index + 1 === previews.length) {
-			finishPreview();
+	function advanceVideo(index: number) {
+		const el = videoEls[index];
+		if (!el || index !== activeIndex || switching) return;
+		const next = (index + 1) % previews.length;
+		const nextEl = videoEls[next];
+		if (!nextEl || nextEl === el || nextEl.error) {
+			el.currentTime = 0;
+			void el.play().catch(() => {
+				if (!videoLoaded) fallbackVisible = true;
+			});
 			return;
 		}
-		// Leave the previous frame visible while the next source starts.
-		loadingIndex = index + 1;
-		preview = 'loading';
+		switching = true;
+		nextEl.muted = true;
+		nextEl.currentTime = 0;
+		activeIndex = next;
+		void nextEl.play().then(
+			() => {
+				el.pause();
+				switching = false;
+			},
+			() => {
+				switching = false;
+				if (videoEls[next] === nextEl) {
+					activeIndex = index;
+					el.currentTime = 0;
+					void el.play().catch(() => {
+						if (!videoLoaded) fallbackVisible = true;
+					});
+				}
+			}
+		);
 	}
 
-	function onPreviewError(index: number) {
-		if (previewActive && index === loadingIndex) finishPreview();
+	function onVideoTimeUpdate(index: number) {
+		const el = videoEls[index];
+		if (!el || index !== activeIndex) return;
+		if (el.duration && el.currentTime >= el.duration - 0.5) {
+			advanceVideo(index);
+		}
 	}
 
-	function playPreview(video: HTMLVideoElement, index: number) {
-		let active = true;
-		video.muted = true;
-		void video.play().catch(() => {
-			if (active) onPreviewError(index);
-		});
-		return () => {
-			active = false;
-			video.pause();
-			video.removeAttribute('src');
-			video.load();
-		};
+	function onVideoError(index: number) {
+		if (index !== activeIndex) return;
+		const next = (index + 1) % previews.length;
+		const nextEl = videoEls[next];
+		if (next !== index && nextEl && !nextEl.error) {
+			advanceVideo(index);
+			return;
+		}
+		if (!videoLoaded) fallbackVisible = true;
 	}
 </script>
 
 <div bind:this={background} class="absolute inset-0 overflow-hidden md:hidden">
-	<ImageFallback
-		imagePath={['mobileBackgroundPoster']}
-		imageLabel="Телефон · Стоп-кадр видео"
-		src={poster ?? defaultPoster}
-		sourceMedia={mobileMedia}
-		alt=""
-		width="960"
-		height="720"
-		loading="eager"
-		onload={checkPoster}
-		onerror={() => (posterReady = true)}
-		decoding="async"
-		draggable="false"
-		class="block h-full w-full object-cover"
-	/>
-	{#if previewActive}
-		{#each previews.slice(0, loadingIndex + 1) as src, index (src)}
+	{#if showStaticImage || isEditable}
+		<ImageFallback
+			imagePath={['mobileBackgroundPoster']}
+			imageLabel="Телефон · Стоп-кадр видео"
+			src={poster ?? defaultPoster}
+			sourceMedia={mobileMedia}
+			alt=""
+			width="960"
+			height="720"
+			loading="eager"
+			decoding="async"
+			draggable="false"
+			class={[
+				'block h-full w-full object-cover',
+				!showStaticImage && 'pointer-events-none opacity-0'
+			]}
+		/>
+	{/if}
+	{#if videoEnabled}
+		{#each previews as src, index (src)}
 			<video
 				{src}
+				autoplay={index === 0}
+				preload={index === 0 ? 'auto' : 'metadata'}
 				muted
 				playsinline
-				preload="none"
 				aria-hidden="true"
-				class="pointer-events-none absolute inset-0 size-full object-cover"
-				class:opacity-0={shownIndex !== index}
-				onplaying={() => onPreviewPlaying(index)}
-				onended={() => onPreviewEnded(index)}
-				onerror={() => onPreviewError(index)}
-				{@attach (video: HTMLVideoElement) => playPreview(video, index)}
+				bind:this={videoEls[index]}
+				class={[
+					'pointer-events-none absolute inset-0 size-full object-cover transition-opacity duration-700 ease-in-out',
+					shownIndex === index ? 'opacity-100' : 'opacity-0'
+				]}
+				onplaying={() => onVideoPlaying(index)}
+				ontimeupdate={() => onVideoTimeUpdate(index)}
+				onended={() => advanceVideo(index)}
+				onerror={() => onVideoError(index)}
 			></video>
 		{/each}
-		<button
-			type="button"
-			class={`absolute z-20 grid size-11 place-items-center rounded-full focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-white ${stopClass}`}
-			aria-label="Остановить фоновое видео"
-			data-goal-ignore="Остановка декоративного видео"
-			onclick={finishPreview}
-		>
-			<span class="grid size-8 place-items-center rounded-full bg-ink-950/85">
-				<span class="size-2.5 rounded-xs bg-white" aria-hidden="true"></span>
-			</span>
-		</button>
 	{/if}
 </div>

@@ -1,5 +1,4 @@
 <script lang="ts">
-	import { reportPromo2Interest } from '$lib/yandex-direct/site-behavior';
 	import { writeToClipboard } from '$lib/utils/clipboard';
 	import { publicMediaUrl } from '$lib/utils/public-media';
 	import { downloadImageWithLogo, resolveSiteLogoUrl } from '$lib/utils/watermark-download';
@@ -44,7 +43,6 @@
 		const resolved = new URL(publicMediaUrl(image), window.location.origin).href;
 		const ok = await writeToClipboard(resolved);
 		if (!ok) return;
-		reportPromo2Interest(event, 'copy');
 		copied = true;
 		if (copyTimer) clearTimeout(copyTimer);
 		copyTimer = setTimeout(() => {
@@ -84,7 +82,6 @@
 		event.stopPropagation();
 		const result = toggleFavorite(favoriteItem);
 		favorited = result.selected;
-		if (result.saved && result.selected) reportPromo2Interest(event, 'favorite');
 	}
 
 	function toggleExpanded(event: MouseEvent) {

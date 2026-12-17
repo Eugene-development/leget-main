@@ -253,3 +253,22 @@ globalThis.fetch = async (_url, options) => {
 await staleSender({ service_type: 'kitchen-estimate', estimate_version: 'fresh' });
 assert.notEqual(estimateCalls[0], estimateCalls[1], 'recalculated version gets a fresh key');
 console.log('PASS: safe stale-estimate code, recalculated retry uses new version/key.');
+
+const deliveryCalls = [];
+globalThis.fetch = async (url, options) => {
+	if (url === '/forms/goal-result') {
+		deliveryCalls.push(Object.fromEntries(options.body));
+		assert.equal(options.keepalive, true);
+		throw new Error('tracking offline');
+	}
+	return Response.json({success:true,id:'new-id',goal_eligible:true,goal_receipt:'private-ticket'});
+};
+const stopDelivery = onFormAccepted((_form, receipt) => receipt.claimDelivery()('sent','123'));
+const confirmed = await createFormSender('promo1-contact')({name:'Private',message:'Secret'});
+assert.equal(confirmed.id,'new-id');
+assert.equal(confirmed.goal_receipt,undefined);
+assert.deepEqual(deliveryCalls,[{outcome:'sent',counter:'123',receipt:'private-ticket'}]);
+stopDelivery();
+await createFormSender('promo1-contact')({name:'Private'});
+assert.equal(deliveryCalls[1].outcome,'no_listener');
+console.log('PASS: receipt-only delivery diagnostics and failure isolation.');

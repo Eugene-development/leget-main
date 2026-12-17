@@ -1,4 +1,6 @@
 <script lang="ts">
+	import { CONTENT_DEVICE, DeviceContent, type Device, type DevicePicker } from '$lib/utils/device-content';
+	import { editStore } from '$lib/stores/edit.svelte';
 	import { notifyError } from '$lib/utils/notify-error';
 	import ContentBoundary from '$lib/components/ContentBoundary.svelte';
 	import { provideImageEditing } from '$lib/utils/image-editing.svelte';
@@ -79,7 +81,7 @@
 		headerData = null,
 		footerData = null,
 		seo = null,
-		editContext = null,
+		editContext: sourceContext = null,
 		ownerId = null,
 		children
 	}: {
@@ -107,27 +109,86 @@
 		(type) => components.find((component) => component.type === type)?.catalog ?? null
 	);
 
-	// Локальное состояние-зеркало headerData. Нужно для мгновенной реактивности:
-	// Header обновляет disabledRubrics/disabledServices через handleToggleRubric и
-	// присваивает `data = updatedData`. Чтобы Footer увидел это изменение без
-	// перезагрузки, прокидываем в Header через bind:, а Footer читает из того же
-	// стейта. $effect синхронизирует зеркало с внешним пропсом на случай обновления
-	// данных с сервера (например, invalidateAll после сброса блока).
-	// Начальное значение берём из пропса ПРИ ИНИЦИАЛИЗАЦИИ, а не только в $effect:
-	// на сервере эффекты не выполняются, и с пустым зеркалом SSR отдавал баннеру,
-	// хэдеру и bridge-полям футера дефолты вместо сохранённых данных — реальный
-	// номер телефона появлялся только после гидратации.
-	// svelte-ignore state_referenced_locally — начальный SSR-снимок намеренный;
-	// последующие изменения входного prop синхронизирует $effect ниже.
-	let headerDataState = $state<Record<string, unknown>>(headerData ?? {});
+	const mobile = new MediaQuery('(max-width: 767px)');
+	let mobileEditing = $state(false);
+	const tablet = new MediaQuery('(min-width: 768px) and (max-width: 1023px)');
+	const viewport: Device = $derived(mobile.current ? 'phone' : tablet.current ? 'tablet' : 'desktop');
+
+	// Инициализируем auth в браузере
 	$effect(() => {
-		headerDataState = headerData ?? {};
+		if (browser) {
+			auth.init();
+		}
 	});
-	// svelte-ignore state_referenced_locally — начальное значение нужно для SSR.
-	let footerDataState = $state<Record<string, unknown>>(footerData ?? {});
-	$effect(() => {
-		footerDataState = footerData ?? {};
+
+	// Вход/выход НЕ вызывают invalidateAll(). Серверная загрузка (loadRenderPage)
+	// ходит в leget-api без токена — она отдаёт один и тот же ответ гостю и
+	// владельцу, поэтому рефетч после входа не приносил ни одного нового байта.
+	// Стоил он при этом полного круга до API и второго прохода рендера всех
+	// блоков (`components` приезжали новыми объектами) ровно в тот момент, когда
+	// поток и так занят разворачиванием интерфейса редактирования, — это и была
+	// «заметная задержка» после входа. Режим редактирования включается чисто
+	// клиентски, по флагу ниже.
+	//
+	// Владение сайтом тоже проверяется здесь, на клиенте, и по той же причине:
+	// ответ renderPage одинаков для всех и кэшируется в API одним куском, так что
+	// «владелец ли ты» сервер сказать не может — он присылает ownerId, а сверять
+	// его с сессией некому, кроме браузера. Раньше сверки не было вовсе, и любой
+	// зарегистрированный пользователь платформы, войдя через футер на ЧУЖОМ сайте,
+	// видел там интерфейс редактора; сохранения при этом падали с AUTHORIZATION —
+	// владение проверяет UpsertPageComponent и соседние мутации. Здесь снимается
+	// именно этот косметический слой, серверная проверка остаётся источником истины.
+	//
+	// Незнакомый id (гость, чужой аккаунт, отсутствующий ownerId в ответе старого
+	// API) выключает редактор — правило закрытое по умолчанию.
+	const isOwner = $derived(
+		Boolean(ownerId) && $auth.userId !== null && String($auth.userId) === String(ownerId)
+	);
+
+	const draftMode = $derived(page.url.searchParams.has('draft'));
+	const sharedPreview = $derived(page.url.searchParams.get('preview') === '1');
+	const canEdit = $derived(
+		browser &&
+			$auth.isAuthenticated &&
+			isOwner &&
+			!sharedPreview &&
+			(!draftMode ||
+				($draftSession?.licenseId === sourceContext?.licenseId &&
+					$draftSession?.draft.slug === sourceContext?.slug)) &&
+			(sourceContext !== null || slug !== null) // Allow editing if we have a slug as fallback
+	);
+
+	const headerActions = provideMobileHeaderActions();
+	const isEditable = $derived(canEdit && (!mobile.current || mobileEditing));
+
+	let layoutTarget = $derived(viewport);
+	const layoutDevice = $derived(isEditable ? layoutTarget : viewport);
+	const headerContent = $derived(new DeviceContent($state.snapshot(headerData ?? {})));
+	const footerContent = $derived(new DeviceContent($state.snapshot(footerData ?? {})));
+	const blocks = $derived.by(() => {
+		const promo2Home = Number(templateId ?? sourceContext?.templateId) === 2 && slug === '/';
+		return new Map((components ?? []).map(({ type, data }) => [
+			type, new DeviceContent($state.snapshot(data ?? {}), promo2Home && type === 'Hero')
+		]));
 	});
+	setContext<DevicePicker>(CONTENT_DEVICE, {
+		get current() { return layoutDevice; },
+		select(target) { layoutTarget = target; }
+	});
+	const editContext: EditContext | null = $derived(sourceContext && {
+		...sourceContext,
+		device: {
+			target: layoutDevice,
+			text: () => editStore.isSaving && editStore.activeField?.kind !== 'image',
+			content: (type, layout) => layout
+				? type === 'Header' ? headerContent : footerContent
+				: blocks.get(type)
+		}
+	});
+
+	// Layout bindings and page blocks use the same device as their save callbacks.
+	let headerDataState = $derived(headerContent.read(layoutDevice));
+	let footerDataState = $derived(footerContent.read(layoutDevice));
 
 	// Banner и Header — соседние layout-компоненты одного headerData blob.
 	// Один общий менеджер сериализует их переключения и не даёт двум запросам
@@ -174,7 +235,12 @@
 	class ComponentsMirror {
 		items = $state<PageComponent[]>([]);
 		constructor(items: PageComponent[]) {
-			this.items = items;
+			// Returning to visitor mode discards local device previews.
+			void isEditable;
+			this.items = items.map((element) => ({
+				...element,
+				data: blocks.get(element.type)!.read(viewport)
+			}));
 		}
 	}
 	const componentsMirror = $derived(new ComponentsMirror(components ?? []));
@@ -404,55 +470,6 @@
 		return TEMPLATE_THEME_DEFAULTS[id]?.[`${slug}:${type}`] ?? null;
 	}
 
-	// Инициализируем auth в браузере
-	$effect(() => {
-		if (browser) {
-			auth.init();
-		}
-	});
-
-	// Вход/выход НЕ вызывают invalidateAll(). Серверная загрузка (loadRenderPage)
-	// ходит в leget-api без токена — она отдаёт один и тот же ответ гостю и
-	// владельцу, поэтому рефетч после входа не приносил ни одного нового байта.
-	// Стоил он при этом полного круга до API и второго прохода рендера всех
-	// блоков (`components` приезжали новыми объектами) ровно в тот момент, когда
-	// поток и так занят разворачиванием интерфейса редактирования, — это и была
-	// «заметная задержка» после входа. Режим редактирования включается чисто
-	// клиентски, по флагу ниже.
-	//
-	// Владение сайтом тоже проверяется здесь, на клиенте, и по той же причине:
-	// ответ renderPage одинаков для всех и кэшируется в API одним куском, так что
-	// «владелец ли ты» сервер сказать не может — он присылает ownerId, а сверять
-	// его с сессией некому, кроме браузера. Раньше сверки не было вовсе, и любой
-	// зарегистрированный пользователь платформы, войдя через футер на ЧУЖОМ сайте,
-	// видел там интерфейс редактора; сохранения при этом падали с AUTHORIZATION —
-	// владение проверяет UpsertPageComponent и соседние мутации. Здесь снимается
-	// именно этот косметический слой, серверная проверка остаётся источником истины.
-	//
-	// Незнакомый id (гость, чужой аккаунт, отсутствующий ownerId в ответе старого
-	// API) выключает редактор — правило закрытое по умолчанию.
-	const isOwner = $derived(
-		Boolean(ownerId) && $auth.userId !== null && String($auth.userId) === String(ownerId)
-	);
-
-	const draftMode = $derived(page.url.searchParams.has('draft'));
-	const sharedPreview = $derived(page.url.searchParams.get('preview') === '1');
-	const canEdit = $derived(
-		browser &&
-			$auth.isAuthenticated &&
-			isOwner &&
-			!sharedPreview &&
-			(!draftMode ||
-				($draftSession?.licenseId === editContext?.licenseId &&
-					$draftSession?.draft.slug === editContext?.slug)) &&
-			(editContext !== null || slug !== null) // Allow editing if we have a slug as fallback
-	);
-
-	const headerActions = provideMobileHeaderActions();
-	const mobile = new MediaQuery('(max-width: 767px)');
-	let mobileEditing = $state(false);
-	const isEditable = $derived(canEdit && (!mobile.current || mobileEditing));
-
 	const siteTemplateId = $derived(templateId ?? editContext?.templateId);
 	const catalogRubric = $derived(catalogRubricFromSlug(editContext?.templateId, slug));
 
@@ -586,9 +603,11 @@
 		     пропсом, а НЕ подмешиванием в element.data: saveComponentData пишет blob
 		     целиком, и подмешанный номер осел бы копией в данных блока при первой же
 		     правке любого поля — после смены номера в баннере копии разошлись бы. -->
+			{#key isEditable ? 'edit-' + viewport : blocks.get(element.type)?.hasOverrides ? viewport : 'public'}
 			<ContentBoundary message="Не удалось показать блок страницы.">
 			<EditableComponent
 				component={Component}
+				{viewport}
 				componentType={element.type}
 				promoMotion={Number(editContext?.templateId) === 1}
 				showSettings={!componentHasOwnSwitcher(element.type) &&
@@ -605,6 +624,7 @@
 						: null}
 			/>
 			</ContentBoundary>
+			{/key}
 		</div>
 	{/if}
 {/snippet}
@@ -659,6 +679,7 @@
 		</div>
 	{/if}
 
+	{#key isEditable ? 'editor' : headerContent.hasOverrides ? viewport : 'public'}
 	<ScrollChrome enabled={Boolean(Header && (PromoStrip || Banner))}>
 		{#snippet above()}
 			{#if PromoStrip}
@@ -700,6 +721,7 @@
 			{/if}
 		{/if}
 	</ScrollChrome>
+	{/key}
 
 	<!-- Акцент рубрики ограничен телом страницы: layout-хром выше и Footer ниже
 	     остаются в общей палитре сайта. `contents` не добавляет геометрию. -->
@@ -757,6 +779,7 @@
 		</div>
 	{/if}
 
+	{#key isEditable ? 'editor' : footerContent.hasOverrides || blocks.get('Footer')?.hasOverrides ? viewport : 'public'}
 	{#if Footer}
 		{#snippet pageSettings(triggerClass: string)}
 			{#if !sharedPreview}<CrmButton {triggerClass} />{/if}
@@ -787,7 +810,7 @@
 								logoUrl: headerDataState.logoUrl,
 								disabledRubrics: headerDataState.disabledRubrics,
 								disabledServices: headerDataState.disabledServices,
-								...footerData
+								...footerDataState
 							}}
 					editContext={footerComponent ? footerEditContext : editContext}
 					{isEditable}
@@ -796,6 +819,8 @@
 			{/if}
 		</div>
 	{/if}
+
+	{/key}
 
 	{#if isEditable}
 		<EditModal />

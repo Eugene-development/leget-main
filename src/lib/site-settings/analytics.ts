@@ -1,6 +1,21 @@
 const YANDEX_COUNTER_ID = /^\d{1,20}$/;
 const GOOGLE_TAG_ID = /^(?:G|GT|AW|DC)-[A-Z0-9-]{4,32}$/;
 
+// Accept the Webmaster snippet on paste, but only persist and render its token.
+const WEBMASTER_TAG =
+	/^<meta\s+name\s*=\s*["']yandex-verification["']\s+content\s*=\s*["']([a-f0-9]{16})["']\s*\/?\s*>$/i;
+
+export function normalizeYandexVerification(value: unknown): string {
+	if (typeof value !== 'string') return '';
+	const input = value.trim();
+	return /^[a-f0-9]{16}$/i.test(input) ? input : WEBMASTER_TAG.exec(input)?.[1] ?? '';
+}
+
+/** One headerDataPatch field per event keeps simultaneous changes independent. */
+export function goalPauseKey(counterId: string, eventName: string) {
+	return `metrikaPaused_${counterId}_${eventName}`;
+}
+
 export function normalizeYandexCounterId(value: unknown): string {
 	if (typeof value !== 'string') return '';
 	const normalized = value.trim();

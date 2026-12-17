@@ -6,9 +6,17 @@
 
 	let errorMessage = $state('');
 	onMount(async () => {
+		const query = new URLSearchParams(window.location.search);
+		const site = query.get('site') ?? '';
+		const incoming = query.get('incoming') ?? '';
+		const validId = /^[a-z0-9]{26}$/i;
+		const destination =
+			validId.test(site) && validId.test(incoming)
+				? `${resolve('/crm')}/incoming/${incoming}?site=${site}`
+				: resolve('/crm');
 		const token = getAuthToken();
 		if (!token) {
-			await goto(resolve('/crm'), { replaceState: true });
+			await goto(destination, { replaceState: true });
 			return;
 		}
 		try {
@@ -21,7 +29,7 @@
 				errorMessage = result.message || 'Не удалось проверить доступ к CRM.';
 				return;
 			}
-			await goto(resolve('/crm'), { replaceState: true });
+			await goto(destination, { replaceState: true });
 		} catch {
 			errorMessage = 'Сервис авторизации временно недоступен. Попробуйте ещё раз.';
 		}

@@ -1,4 +1,9 @@
 <script lang="ts">
+	import { setContext } from 'svelte';
+	import {
+		createEditableVisibility,
+		EDITABLE_VISIBILITY_CONTEXT
+	} from '$lib/utils/editable-visibility.svelte';
 	import { notifyError } from '$lib/utils/notify-error';
 	import ContentText from '../ContentText.svelte';
 	import { editableText } from '$lib/utils/editable-text';
@@ -23,6 +28,14 @@
 		isEditable?: boolean;
 		pageSettings?: Snippet<[triggerClass: string]>;
 	} = $props();
+
+	setContext(EDITABLE_VISIBILITY_CONTEXT, createEditableVisibility({
+		getComponentType: () => 'Footer',
+		getData: () => data,
+		setData: (next) => (data = next),
+		getEditContext: () => editContext,
+		save: (context, _type, next) => saveLayoutData(context, 'Footer', next)
+	}));
 
 	let showLoginModal = $state(false);
 	const footerAccount = createFooterAccount();

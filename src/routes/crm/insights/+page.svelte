@@ -1,24 +1,45 @@
 <script lang="ts">
 	import { invalidateAll } from '$app/navigation';
-	import { untrack } from 'svelte';
+	import { resolve } from '$app/paths';
 	import InsightsShell from '$lib/growth/InsightsShell.svelte';
 	import { crmRequest, money, dateTime } from '$lib/crm/api';
 	let { data } = $props();
-	let busy = $state(false),
-		message = $state(''),
+	const sectionRoute = $derived(
+		data.base === '/admin/crm' ? '/admin/crm/[...section]' : '/crm/[...section]'
+	);
+	class DeliveryForm {
+		readonly site: string;
+		constructor(site: string) {
+			this.site = site;
+		}
+		busy = $state(false);
+		message = $state('');
 		failure = $state('');
-	let token = $state('');
-	let retryConfirmed = $state<Record<string, boolean>>({});
+		token = $state('');
+		notes = $state<Record<string, string>>({});
+		uploads = $state<Record<string, string>>({});
+		retryConfirmed = $state<Record<string, boolean>>({});
+	}
 	const activeSite = $derived(data.siteId);
-	$effect(() => {
-		const site = activeSite;
-		untrack(() => {
-			token = '';
-			retryConfirmed = {};
-			failure = '';
-			message = '';
-		});
-	});
+	const current = $derived(new DeliveryForm(activeSite));
+	async function reconcile(id: string) {
+		const state = current;
+		state.busy = true;
+		state.failure = '';
+		state.message = '';
+		try {
+			await crmRequest(data.base, 'growth/sites/' + state.site + '/lead/reconcile/' + id, {
+				note: state.notes[id],
+				upload_id: state.uploads[id] || null
+			});
+			await invalidateAll();
+			state.message = 'Результат сверки сохранён.';
+		} catch {
+			state.failure = 'Не удалось сохранить сверку. Проверьте номер загрузки и обновите журнал.';
+		} finally {
+			state.busy = false;
+		}
+	}
 	const sourceNames: Record<string, string> = {
 		unknown: 'Источник не указан',
 		manual: 'Сделки без заявки',
@@ -30,13 +51,20 @@
 	};
 	const deliveryNames: Record<string, string> = {
 		queued: 'В очереди',
+		reviewed: 'Сверено вручную',
 		sending: 'Загружается',
 		uploaded: 'Обрабатывается Метрикой',
-		delivered: 'Обработана',
+		delivered: 'Обработана. Привязка не подтверждена',
+		dry_run: 'Проверка без отправки',
+		cancelled: 'Отменено',
 		failed: 'Требует исправления',
 		uncertain: 'Результат загрузки неизвестен'
 	};
 	function deliveryError(code: string) {
+		if (code === 'crm_correction') return 'Событие исправлено. Сверьте результат со счётчиком.';
+		if (code === 'stale_event') return 'Условия передачи изменились или срок привязки истёк.';
+		if (code === 'metrika_http_400') return 'Проверьте параметры цели и формат данных.';
+		if (code === 'attempt_limit') return 'Достигнут предел попыток. Проверьте загрузку.';
 		if (code === 'metrika_http_401' || code === 'metrika_http_403')
 			return 'Проверьте токен и право изменения счётчика.';
 		if (code === 'metrika_http_429')
@@ -49,42 +77,44 @@
 	}
 	async function save(event: SubmitEvent) {
 		event.preventDefault();
-		busy = true;
-		failure = '';
-		message = '';
+		const state = current;
+		state.busy = true;
+		state.failure = '';
+		state.message = '';
 		const form = new FormData(event.currentTarget as HTMLFormElement);
 		try {
-			await crmRequest(data.base, `growth/sites/${data.siteId}/metrika`, {
+			await crmRequest(data.base, `growth/sites/${state.site}/metrika`, {
 				counter_id: form.get('counter_id'),
-				oauth_token: token || null,
+				oauth_token: state.token || null,
 				signed_goal: form.get('signed_goal') || null,
 				paid_goal: form.get('paid_goal') || null,
 				enabled: form.get('enabled') === 'on',
 				version: data.metrika?.settings?.version
 			});
-			token = '';
+			state.token = '';
 			await invalidateAll();
-			message = 'Настройки Метрики сохранены.';
+			state.message = 'Настройки Метрики сохранены.';
 		} catch (error) {
-			failure = (error as Error).message;
+			state.failure = 'Не удалось сохранить настройки. Проверьте доступ и состояние очереди.';
 		} finally {
-			busy = false;
+			state.busy = false;
 		}
 	}
 	async function retry(id: string) {
-		busy = true;
-		failure = '';
-		message = '';
+		const state = current;
+		state.busy = true;
+		state.failure = '';
+		state.message = '';
 		try {
-			await crmRequest(data.base, `growth/sites/${data.siteId}/metrika/${id}/retry`, {
-				confirm_possible_duplicate: !!retryConfirmed[id]
+			await crmRequest(data.base, `growth/sites/${state.site}/metrika/${id}/retry`, {
+				confirm_possible_duplicate: !!state.retryConfirmed[id]
 			});
 			await invalidateAll();
-			message = 'Проверка конверсии запланирована.';
+			state.message = 'Проверка конверсии запланирована.';
 		} catch (error) {
-			failure = (error as Error).message;
+			state.failure = 'Не удалось повторить операцию. Проверьте счётчик и статус загрузки.';
 		} finally {
-			busy = false;
+			state.busy = false;
 		}
 	}
 </script>
@@ -141,7 +171,7 @@
 							><th>Оплачено</th><th>Возвраты</th><th>Чистые поступления</th></tr
 						></thead
 					><tbody
-						>{#each data.report.sources as source}<tr
+						>{#each data.report.sources as source (JSON.stringify( [source.source, source.campaign, source.medium] ))}<tr
 								><td data-label="Источник"
 									><span class="cell">{sourceNames[source.source] || source.source}</span></td
 								><td data-label="Кампания / канал"
@@ -165,7 +195,7 @@
 			</div>
 		{:else}<p>
 				За этот период заявок и сделок нет. Выберите другой период или откройте <a
-					href={`${data.base}/incoming?site=${data.siteId}`}>входящие</a
+					href="{resolve(sectionRoute, { section: 'incoming' })}?site={data.siteId}">входящие</a
 				>.
 			</p>{/if}
 		<p class="muted">
@@ -176,76 +206,90 @@
 	{#if data.metrika}
 		<section class="metrika crm-panel">
 			<h2>Подтверждённые конверсии в Метрике</h2>
-			<p>
-				Создайте в своём счётчике цели JavaScript с условием «совпадает». Передача начнётся для
-				новых подтверждённых договоров и оплат после включения. Нужен ClientID или yclid исходной
-				заявки.
-			</p>
-			<form onsubmit={save} class="settings">
-				<label
-					>Номер счётчика <input
-						name="counter_id"
-						inputmode="numeric"
-						pattern={'[1-9][0-9]{0,19}'}
-						value={data.metrika.settings?.counter_id || ''}
-						required
-					/></label
+			<a href="{resolve(sectionRoute, { section: 'settings' })}?site={data.siteId}"
+				>Настройки LeadID</a
+			>
+			{#if !data.metrika.settings?.lead_config}
+				<p>
+					Создайте в своём счётчике цели JavaScript с условием «совпадает». Передача начнётся для
+					новых подтверждённых договоров и оплат после включения. Нужен ClientID или yclid исходной
+					заявки.
+				</p>
+				<form onsubmit={save} class="settings">
+					<label
+						>Номер счётчика <input
+							name="counter_id"
+							inputmode="numeric"
+							pattern={'[1-9][0-9]{0,19}'}
+							value={data.metrika.settings?.counter_id || ''}
+							required
+						/></label
+					>
+					<label
+						>OAuth-токен <input
+							type="password"
+							autocomplete="new-password"
+							bind:value={current.token}
+							placeholder={data.metrika.settings?.has_token
+								? 'Сохранён; оставьте пустым для сохранения'
+								: 'Введите токен с доступом к счётчику'}
+						/></label
+					>
+					<label
+						>Цель подписанного договора <input
+							name="signed_goal"
+							value={data.metrika.settings?.signed_goal || ''}
+							placeholder="crm_signed"
+						/></label
+					>
+					<label
+						>Цель полной оплаты <input
+							name="paid_goal"
+							value={data.metrika.settings?.paid_goal || ''}
+							placeholder="crm_paid"
+						/></label
+					>
+					<label class="check"
+						><input type="checkbox" name="enabled" checked={!!data.metrika.settings?.enabled} /> Включить
+						передачу подтверждённых конверсий</label
+					>
+					<button class="primary" disabled={current.busy} data-goal-ignore="crm-metrika-settings"
+						>{current.busy ? 'Сохранение…' : 'Сохранить настройки'}</button
+					>
+				</form>
+			{/if}
+			{#if current.message}<p role="status">{current.message}</p>{/if}{#if current.failure}<p
+					role="alert"
 				>
-				<label
-					>OAuth-токен <input
-						type="password"
-						autocomplete="new-password"
-						bind:value={token}
-						placeholder={data.metrika.settings?.has_token
-							? 'Сохранён; оставьте пустым для сохранения'
-							: 'Введите токен с доступом к счётчику'}
-					/></label
-				>
-				<label
-					>Цель подписанного договора <input
-						name="signed_goal"
-						value={data.metrika.settings?.signed_goal || ''}
-						placeholder="crm_signed"
-					/></label
-				>
-				<label
-					>Цель полной оплаты <input
-						name="paid_goal"
-						value={data.metrika.settings?.paid_goal || ''}
-						placeholder="crm_paid"
-					/></label
-				>
-				<label class="check"
-					><input type="checkbox" name="enabled" checked={!!data.metrika.settings?.enabled} /> Включить
-					передачу подтверждённых конверсий</label
-				>
-				<button class="primary" disabled={busy} data-goal-ignore="crm-metrika-settings"
-					>{busy ? 'Сохранение…' : 'Сохранить настройки'}</button
-				>
-			</form>
-			{#if message}<p role="status">{message}</p>{/if}{#if failure}<p role="alert">
-					{failure}
+					{current.failure}
 				</p>{/if}
 			<h3>Очередь передачи</h3>
 			{#if data.metrika.deliveries.length}<div class="table-wrap crm-report-table">
 					<table>
 						<thead
 							><tr
-								><th>Сделка</th><th>Событие</th><th>Состояние</th><th>Попытки</th><th>Действие</th
+								><th>Карточка</th><th>Событие</th><th>Состояние</th><th>Запросы к API</th><th
+									>Действие</th
 								></tr
 							></thead
 						><tbody
 							>{#each data.metrika.deliveries as delivery (delivery.id)}<tr
-									><td data-label="Сделка"
+									><td data-label="Карточка"
 										><span class="cell"
-											><a href={`${data.base}/deals/${delivery.deal_id}?site=${data.siteId}`}
-												>Открыть сделку</a
-											><small>{dateTime(delivery.created_at)}</small></span
+											>{#if delivery.deal_id}<a
+													href="{resolve(sectionRoute, {
+														section: 'deals/' + delivery.deal_id
+													})}?site={data.siteId}">Открыть сделку</a
+												>{:else if delivery.request_id}<a
+													href="{resolve(sectionRoute, {
+														section: 'incoming/' + delivery.request_id
+													})}?site={data.siteId}">Открыть обращение</a
+												>{:else}Обращение{/if}<small>{dateTime(delivery.created_at)}</small></span
 										></td
 									><td data-label="Событие"
 										><span class="cell"
-											>{delivery.milestone === 'paid' ? 'Полная оплата' : 'Договор подписан'}<small
-												>{delivery.goal}</small
+											>{data.metrika.labels?.[delivery.milestone] || 'Цель CRM'}<small
+												>{delivery.goal} · LEGET{delivery.id}</small
 											></span
 										></td
 									><td data-label="Состояние"
@@ -254,29 +298,49 @@
 													>{deliveryError(delivery.error)}</small
 												>{/if}</span
 										></td
-									><td data-label="Попытки"><span class="cell">{delivery.attempts}</span></td><td
-										data-label="Действие"
+									><td data-label="Запросы к API"><span class="cell">{delivery.attempts}</span></td
+									><td data-label="Действие"
 										><span class="cell"
-											>{#if delivery.status === 'uncertain'}<label class="check"
-													><input type="checkbox" bind:checked={retryConfirmed[delivery.id]} /> Проверил
-													загрузки Метрики; принимаю возможный повтор</label
-												>{/if}{#if ['failed', 'uncertain'].includes(delivery.status)}<button
-													disabled={busy ||
-														(delivery.status === 'uncertain' && !retryConfirmed[delivery.id])}
-													onclick={() => retry(delivery.id)}
-													data-goal-ignore="crm-metrika-retry"
-													>{delivery.upload_id
-														? 'Проверить обработку'
-														: 'Повторить передачу'}</button
-												>{:else}—{/if}</span
+											>{#if delivery.status === 'uncertain'}
+												<label>Итог сверки<input bind:value={current.notes[delivery.id]} /></label>
+												{#if delivery.error !== 'crm_correction'}<label
+														>Номер найденной загрузки<input
+															inputmode="numeric"
+															bind:value={current.uploads[delivery.id]}
+														/></label
+													>{/if}
+												<button
+													disabled={current.busy || !current.notes[delivery.id]?.trim()}
+													onclick={() => reconcile(delivery.id)}
+													data-goal-ignore="Сверка передачи CRM"
+													>{current.uploads[delivery.id]
+														? 'Проверить найденную загрузку'
+														: 'Закрыть без отправки'}</button
+												>
+											{/if}{#if delivery.error === 'crm_correction'}Сверьте исправление в Метрике{:else}{#if delivery.status === 'uncertain'}<label
+														class="check"
+														><input
+															type="checkbox"
+															bind:checked={current.retryConfirmed[delivery.id]}
+														/> Проверил загрузки Метрики и принимаю риск повтора</label
+													>{/if}{#if ['failed', 'uncertain'].includes(delivery.status)}<button
+														disabled={current.busy ||
+															(delivery.status === 'uncertain' &&
+																!current.retryConfirmed[delivery.id])}
+														onclick={() => retry(delivery.id)}
+														data-goal-ignore="crm-metrika-retry"
+														>{delivery.upload_id
+															? 'Проверить обработку'
+															: 'Повторить передачу'}</button
+													>{:else}—{/if}{/if}</span
 										></td
 									></tr
 								>{/each}</tbody
 						>
 					</table>
 				</div>{:else}<p>
-					Конверсий в очереди пока нет. После нового подписания или полной оплаты система добавит
-					подтверждённое событие, если у заявки сохранён идентификатор визита.
+					Конверсий в очереди пока нет. Для передачи нужны подтверждённое событие, включённая цель и
+					привязка к посещению.
 				</p>{/if}
 		</section>
 	{/if}

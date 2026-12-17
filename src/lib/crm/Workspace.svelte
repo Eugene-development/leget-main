@@ -7,6 +7,7 @@
 	import { createFormSender } from '$lib/utils/form-submission';
 	import ContentLoading from '$lib/components/ContentLoading.svelte';
 	import NavigationBody from '$lib/components/NavigationBody.svelte';
+	import LeadPanel from './LeadPanel.svelte';
 	import CrmIcon from './CrmIcon.svelte';
 	import EditForm from './EditForm.svelte';
 	import ManagerForm from './ManagerForm.svelte';
@@ -753,6 +754,7 @@
 							href={href('stages')}>Этапы воронки <span>Порядок и правила</span></a
 						><a href={href('templates')}>Шаблоны документов <span>Договоры и акты</span></a>
 					</div>
+					{#key site}<LeadPanel {base} {site} settings />{/key}
 					<section class="crm-panel">
 						<h2>Реквизиты исполнителя</h2>
 						<p class="muted">
@@ -855,6 +857,7 @@
 							>
 						</section>
 					{:else if section === 'incoming'}
+						{#if row.service_type !== 'manager-access'}<LeadPanel {base} {site} {id} />{/if}
 						<section class="crm-panel">
 							<h2>{labels[row.service_type] || row.service_type}</h2>
 							<dl class="crm-facts">
@@ -1314,6 +1317,7 @@
 				{/key}
 			{:else}
 				{#if section === 'incoming'}
+					{#key site}<LeadPanel {base} {site} />{/key}
 					<nav class="crm-tabs" aria-label="Статус заявок">
 						{#each incomingTabs as [status, title] (status)}
 							<a

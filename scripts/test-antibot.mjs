@@ -251,6 +251,10 @@ test('gateway enforces origin/catalog/body bounds and signs only server-owned co
 	assert.equal((await POST(event(promo1Behavior))).status, 200);
 	assert.equal((await POST(event({ ...promo1Behavior, template: 'Promo-2' }))).status, 422);
 	for (const suffix of [
+		'kitchens_compared',
+		'wardrobes_compared',
+		'project_reconsidered',
+		'contact_after_comparison',
 		'favorite_added',
 		'kitchen_to_facade',
 		'favorite_revisited',
@@ -406,4 +410,13 @@ test('form verification records contact evidence and a matching native activatio
 	assert.equal(await proof.ticket, 'opening-proof');
 	action.destroy();
 	assert.equal(listeners.size, 0);
+});
+
+test('Promo-2 behavior requires positive approval even on server or transport failure', async () => {
+	for (const goal of ['promo_2_behavior_kitchens_compared', 'promo_2_zov_kitchens']) {
+		const check = request => checkEngagement('Promo-2', goal, new AbortController().signal, request);
+		assert.equal(await check(async () => new Response('', { status: 503 })), false);
+		assert.equal(await check(async () => { throw new Error('offline'); }), false);
+		assert.equal(await check(async () => Response.json({ allowed: true })), true);
+	}
 });

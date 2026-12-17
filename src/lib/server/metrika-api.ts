@@ -28,7 +28,11 @@ export interface PublishableGoal {
 	eventName: string;
 	name: string;
 }
-export type GoalRemoteState = { state: 'created' | 'missing' | 'conflict'; id?: number };
+export type GoalRemoteState =
+	| { state: 'created' | 'conflict'; id: number }
+	| { state: 'missing'; id?: never };
+
+export type SiteGoalState = GoalRemoteState | { state: 'paused'; id: number };
 
 export function counterHost(value: string): string {
 	try {
@@ -53,6 +57,13 @@ export function counterBelongsTo(counter: MetrikaCounter, domain: string): boole
 		].some((site) => typeof site === 'string' && counterHost(site) === host)
 	);
 }
+export const goalLimit = 200;
+
+export function goalCapacity(goals: MetrikaGoal[]) {
+	const used = goals.filter((goal) => goal.status?.toLowerCase() !== 'deleted').length;
+	return { used, limit: goalLimit, free: Math.max(0, goalLimit - used) };
+}
+
 export function remoteGoalState(
 	goals: MetrikaGoal[],
 	definition: PublishableGoal
@@ -95,16 +106,23 @@ export class MetrikaApi {
 				'Токен выдан другому приложению. Получите новый по ссылке для этого Client ID.'
 			);
 	}
-	private async call(path: string, body?: unknown): Promise<Record<string, unknown>> {
+	private async call(
+		path: string,
+		body?: unknown,
+		method = body ? 'POST' : 'GET',
+		report = false
+	): Promise<Record<string, unknown>> {
 		if (!this.token.trim()) throw new MetrikaError(503, 'Укажите OAuth-токен Метрики.');
 		let response: Response;
 		try {
 			response = await this.request(
 				path === 'profile'
 					? 'https://login.yandex.ru/info?format=json'
-					: `https://api-metrika.yandex.net/management/v1/${path}`,
+					: report
+						? `https://api-metrika.yandex.net/stat/v1/data?${path}`
+						: `https://api-metrika.yandex.net/management/v1/${path}`,
 				{
-					method: body ? 'POST' : 'GET',
+					method,
 					redirect: 'error',
 					signal: AbortSignal.timeout(12000),
 					headers: {
@@ -124,10 +142,14 @@ export class MetrikaApi {
 		if (!response.ok) {
 			const messages: Record<number, string> = {
 				401: 'Токен Метрики недействителен или отозван.',
-				403: 'Недостаточно прав: нужны metrika:write и полный доступ к счётчику.',
+				403: report
+					? 'Для чтения статистики нужен доступ metrika:read.'
+					: 'Недостаточно прав: нужны metrika:write и полный доступ к счётчику.',
 				404: 'Счётчик Метрики не найден.',
 				429: 'Достигнут лимит запросов Метрики. Повторите позже.',
-				400: 'Метрика отклонила цель. Проверьте настройки и лимит целей счётчика.'
+				400: report
+					? 'Метрика отклонила запрос статистики. Проверьте период и обновите статусы.'
+					: 'Метрика отклонила цель. Проверьте настройки и лимит целей счётчика.'
 			};
 			throw new MetrikaError(
 				response.status === 429 ? 429 : 502,
@@ -142,6 +164,54 @@ export class MetrikaApi {
 		} catch {
 			throw new MetrikaError(502, 'Метрика вернула некорректный ответ.');
 		}
+	}
+	async goalBreakdown(id: string, goalId: number, start: string, end: string) {
+		const query = new URLSearchParams({
+			ids: id,
+			metrics: `ym:s:goal${goalId}reaches`,
+			dimensions: 'ym:s:lastTrafficSource,ym:s:date',
+			date1: start,
+			date2: end,
+			timezone: '+03:00',
+			accuracy: 'full',
+			include_undefined: 'true',
+			lang: 'ru',
+			limit: '100000'
+		});
+		return this.call(query.toString(), undefined, 'GET', true);
+	}
+	async reportTotals(id: string, metrics: string[], date1: string, date2: string, byDate = false) {
+		const query = new URLSearchParams({
+			ids: id,
+			metrics: metrics.join(','),
+			date1,
+			date2,
+			timezone: '+03:00',
+			accuracy: 'full'
+		});
+		if (byDate) {
+			query.set('dimensions', 'ym:s:date');
+			query.set('limit', '100000');
+		}
+		const result = await this.call(query.toString(), undefined, 'GET', true);
+		const totals = result.totals;
+		if (
+			!Array.isArray(totals) ||
+			totals.length !== metrics.length ||
+			!totals.every((value) => Number.isFinite(value) && value >= 0)
+		)
+			throw new MetrikaError(
+				502,
+				'Метрика вернула неполную статистику. Попробуйте обновить её позже.'
+			);
+		return {
+			totals: totals as number[],
+			sampled: result.sampled === true,
+			days:
+				byDate && Array.isArray(result.data) && !(Number(result.total_rows) > result.data.length)
+					? result.data
+					: undefined
+		};
 	}
 	async counters(domain: string): Promise<{ id: string; name: string }[]> {
 		const result: { id: string; name: string }[] = [];
@@ -176,16 +246,47 @@ export class MetrikaApi {
 		if (!Array.isArray(data.goals)) throw new MetrikaError(502, 'Метрика не вернула список целей.');
 		return data.goals as MetrikaGoal[];
 	}
-	async create(
-		id: string,
-		definition: PublishableGoal
-	): Promise<{ id: number; outcome: 'created' | 'existing' }> {
-		const state = remoteGoalState(await this.goals(id), definition);
-		if (state.state === 'created') return { id: state.id!, outcome: 'existing' };
+	async deleteGoal(id: string, target: PublishableGoal, goalId: string) {
+		const goals = await this.goals(id);
+		const current = goals.find((goal) => String(goal.id) === goalId);
+		if (
+			!current ||
+			!Number.isSafeInteger(current.id) ||
+			current.id <= 0 ||
+			current.name !== target.name ||
+			remoteGoalState([current], target).state !== 'created'
+		)
+			throw new MetrikaError(409, 'Цель изменилась или уже удалена. Обновите статусы.');
+		let failure: unknown;
+		try {
+			const result = await this.call(`counter/${id}/goal/${current.id}`, undefined, 'DELETE');
+			if (result.success !== true)
+				throw new MetrikaError(502, 'Метрика не подтвердила удаление. Обновите статусы.');
+		} catch (error) {
+			failure = error;
+		}
+		// A lost response must never trigger a second DELETE.
+		const latest = await this.goals(id);
+		if (latest.some((goal) => goal.id === current.id && goal.status?.toLowerCase() !== 'deleted'))
+			throw failure ?? new MetrikaError(409, 'Цель ещё есть в Метрике. Обновите статусы.');
+		return latest;
+	}
+	async create(id: string, definition: PublishableGoal, remaining = 1) {
+		const goals = await this.goals(id);
+		const capacity = goalCapacity(goals);
+		const state = remoteGoalState(goals, definition);
+		if (state.state === 'created') return { id: state.id, outcome: 'existing', capacity };
 		if (state.state === 'conflict')
 			throw new MetrikaError(
 				409,
 				'В Метрике найдена цель с другим условием. Проверьте её вручную; существующая цель не изменена.'
+			);
+		if (!Number.isSafeInteger(remaining) || remaining < 1)
+			throw new MetrikaError(400, 'Некорректное количество целей.');
+		if (remaining > capacity.free)
+			throw new MetrikaError(
+				409,
+				`Недостаточно мест в Метрике. Свободно ${capacity.free} из ${capacity.limit}, требуется ${remaining}. Обновите статусы.`
 			);
 		try {
 			const result = await this.call(`counter/${id}/goals`, {
@@ -202,12 +303,14 @@ export class MetrikaApi {
 				remoteGoalState([goal], definition).state !== 'created'
 			)
 				throw new MetrikaError(502, 'Создание цели не подтверждено. Обновите статусы.');
-			return { id: goal.id, outcome: 'created' };
+			return { id: goal.id, outcome: 'created', capacity: goalCapacity([...goals, goal]) };
 		} catch (error) {
 			// A response may be lost after the write. Reconcile; never blindly retry POST.
 			try {
-				const state = remoteGoalState(await this.goals(id), definition);
-				if (state.state === 'created') return { id: state.id!, outcome: 'existing' };
+				const latest = await this.goals(id);
+				const state = remoteGoalState(latest, definition);
+				if (state.state === 'created')
+					return { id: state.id, outcome: 'existing', capacity: goalCapacity(latest) };
 			} catch {
 				/* Preserve the sanitized original error. */
 			}

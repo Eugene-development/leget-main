@@ -76,7 +76,10 @@
 						use:reveal={"animate-fade-up"}
 						style="animation-delay: 0.2s"
 					>
-						<h3 class="text-subsection-title text-primary" style="font-family: var(--font-heading);">
+						<h3
+							class="text-primary wrap-anywhere text-[length:calc(var(--ds-font-subsection-title-size)*1.15)] sm:text-[length:calc(var(--ds-font-subsection-title-size)*1.25)]"
+							style="font-family: var(--font-heading);"
+						>
 							<ContentText
 								bind:data
 								{editContext}

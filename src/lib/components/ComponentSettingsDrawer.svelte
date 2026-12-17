@@ -1,4 +1,5 @@
 <script lang="ts">
+	import DeviceChoice from './DeviceChoice.svelte';
 	import SideDrawer from '$lib/components/SideDrawer.svelte';
 	import ArticleBadge from '$lib/components/ArticleBadge.svelte';
 	import ComponentImageManager from '$lib/components/ComponentImageManager.svelte';
@@ -176,6 +177,7 @@
 		<!-- Отключение блока -->
 		<section class="border-t border-on-dark/10 pt-5">
 			<h4 class="text-xs text-on-dark/40 uppercase">Блок</h4>
+			<DeviceChoice />
 			<p class="mt-2 text-xs leading-relaxed text-ink-400">
 				{#if isDisabled}
 					Блок отключён и не отображается обычным посетителям.

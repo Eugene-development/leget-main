@@ -15,7 +15,7 @@ const source = readFileSync(
 const { outputText } = ts.transpileModule(source, {
 	compilerOptions: { target: ts.ScriptTarget.ES2022, module: ts.ModuleKind.ES2022 }
 });
-const { installGoalTracking, templateGoalName } = await import(
+const { observeScenarioButtons, templateGoalName } = await import(
 	`data:text/javascript;base64,${Buffer.from(outputText).toString('base64')}`
 );
 const behaviorSource = readFileSync(
@@ -41,10 +41,7 @@ const goalDefinitionsSource = readFileSync(
 	)
 	.replace("import { formGoals } from './form-goals';", '')
 	.replace(/import \{[^}]+\} from '\.\/site-behavior';/, stripImports(behaviorSource))
-	.replace(
-		"import { templateGoalName } from './tracking';",
-		`const templateGoalName = ${templateGoalName};`
-	);
+	.replace("import { templateGoalName } from './tracking';", `const templateGoalName = ${templateGoalName};`);
 const goalDefinitionsJs = ts.transpileModule(goalDefinitionsSource + '\n' + formGoalsSource, {
 	compilerOptions: { target: ts.ScriptTarget.ES2022, module: ts.ModuleKind.ES2022 }
 }).outputText;
@@ -60,6 +57,11 @@ for (const template of goalTemplates) {
 		template
 	);
 	assert.equal(new Set(accepted.map((goal) => goal.eventName)).size, accepted.length, template);
+	for(const goal of accepted) {
+		assert.match(goal.formId,/^[a-z0-9_-]+$/);
+		assert.equal(formGoalForReceipt(template,goal.formId),goal.eventName);
+	}
+	assert.ok(definitions.filter(goal=>goal.type==='compound').every(goal=>!goal.formId));
 	assert.ok(accepted.every((goal) => goal.status === 'implemented'));
 	assert.ok(accepted.every((goal) => goal.condition.includes('антибота')));
 	assert.ok(
@@ -67,26 +69,7 @@ for (const template of goalTemplates) {
 			goal.eventName.startsWith(templateGoalName(template, 'form_accepted_'))
 		)
 	);
-	const goals = definitions.filter((goal) => goal.type === 'click');
-	assert.equal(new Set(goals.map((goal) => goal.name)).size, goals.length, template);
-	for (const goal of goals) {
-		const locations = goal.pages.flatMap((page) => {
-			const slug = page.scope === 'sitewide' ? 'весь сайт' : page.path.slice(1) || 'home';
-			return (page.articles?.length ? page.articles : ['без артикула']).map((article) => ({
-				prefix: `${slug}-`,
-				suffix: `-${article}`
-			}));
-		});
-		assert.ok(goal.name.length <= 255, goal.name);
-		assert.ok(
-			locations.some(({ prefix, suffix }) => {
-				if (!goal.name.startsWith(prefix) || !goal.name.endsWith(suffix)) return false;
-				const action = goal.name.slice(prefix.length, -suffix.length);
-				return /\p{Script=Cyrillic}/u.test(action) && !/\p{Script=Latin}/u.test(action);
-			}),
-			goal.name
-		);
-	}
+	assert.ok(definitions.every(({type}) => type === 'form_accepted' || type === 'compound'));
 }
 assert.equal(
 	new Set(formGoals.map(({ template, formId }) => `${template}:${formId}`)).size,
@@ -164,16 +147,6 @@ for (const source of new Set(formGoals.map(({ button }) => button.source))) {
 	inspect(fragment);
 	assert.deepEqual([...controls], [], source);
 }
-const aboutGoals = new Map(goalsForTemplate('Promo-2').map((goal) => [goal.eventName, goal.name]));
-assert.equal(
-	aboutGoals.get('promo_2_request_modal_close_design_project'),
-	'about-закрытие формы-2.2.7.1'
-);
-assert.equal(
-	aboutGoals.get('promo_2_request_modal_success_close_design_project'),
-	'about-закрытие подтверждения заявки-2.2.7.1'
-);
-
 class TestElement {
 	constructor(goal, parent = null) {
 		this.dataset = goal ? { metrikaGoal: goal } : {};
@@ -199,10 +172,10 @@ const doc = {
 };
 let config = { counterId: '123', template: 'Promo-1', enabled: true };
 const calls = [];
-const remove = installGoalTracking(
+const remove = observeScenarioButtons(
 	doc,
 	() => config,
-	(...args) => calls.push(args)
+	(_event, key) => calls.push(key)
 );
 const shared = registry.find(
 	(goal) => goal.templates.includes('Promo-2') && goal.templates.includes('Promo-1')
@@ -211,10 +184,10 @@ const button = new TestElement(shared.id);
 const svg = new TestElement(null, button);
 const click = (target = svg) => [...listeners].forEach((listener) => listener({ target }));
 click();
-assert.deepEqual(calls.pop(), [123, 'reachGoal', templateGoalName('Promo-1', shared.id)]);
+assert.deepEqual(calls.pop(), templateGoalName('Promo-1', shared.id));
 config = { ...config, counterId: '456', template: 'Promo-2' };
 click();
-assert.deepEqual(calls.pop(), [456, 'reachGoal', templateGoalName('Promo-2', shared.id)]);
+assert.deepEqual(calls.pop(), templateGoalName('Promo-2', shared.id));
 button.disabled = true;
 click();
 button.disabled = false;
@@ -239,7 +212,7 @@ remove();
 click();
 assert.equal(calls.length, 0);
 assert.equal(listeners.size, 0);
-const removeThrowing = installGoalTracking(
+const removeThrowing = observeScenarioButtons(
 	doc,
 	() => config,
 	() => {
@@ -255,10 +228,10 @@ assert.equal(new Set(ids).size, ids.length);
 assert.ok(ids.every((id) => /^[a-z0-9_]+$/.test(id) && id.length < 255));
 
 config = { counterId: '123', template: 'Promo-1', enabled: true };
-const removeVariants = installGoalTracking(
+const removeVariants = observeScenarioButtons(
 	doc,
 	() => config,
-	(...args) => calls.push(args)
+	(_event, key) => calls.push(key)
 );
 for (const goal of registry.filter((goal) => goal.baseId)) {
 	config.template = goal.templates[0];
@@ -267,7 +240,7 @@ for (const goal of registry.filter((goal) => goal.baseId)) {
 	click(new TestElement(null, variantButton));
 	assert.deepEqual(
 		calls.splice(0),
-		[[123, 'reachGoal', templateGoalName(config.template, goal.id)]],
+		[templateGoalName(config.template, goal.id)],
 		'one event per variant click'
 	);
 	variantButton.dataset.goalVariant = 'unregistered-sensitive-value';
@@ -290,7 +263,7 @@ for (const id of ['mebel_project_model_open', 'mebel_project_model_close']) {
 	click(modelButton);
 	assert.deepEqual(
 		calls.splice(0),
-		[[123, 'reachGoal', templateGoalName('Promo-1', id)]],
+		[templateGoalName('Promo-1', id)],
 		'one event per 3D control click'
 	);
 	modelButton.disabled = true;
@@ -340,7 +313,7 @@ const behavior = (template, domain) =>
 		(goal) => goal.type === 'compound' && goal.status === 'implemented'
 	);
 const promo2Behavior = behavior('Promo-2', 'other.test');
-assert.equal(promo2Behavior.length, 5);
+assert.equal(promo2Behavior.length, 9);
 const [navigationGallery] = promo2Behavior;
 assert.equal(navigationGallery.eventName, 'promo_2_behavior_gallery_after_navigation');
 assert.deepEqual(
@@ -350,7 +323,7 @@ assert.deepEqual(
 		['/wardrobes', ['2.10.2.1']]
 	]
 );
-assert.match(navigationGallery.dependsOn[2], /или открытие фотографии/);
+assert.match(navigationGallery.dependsOn[2], /Ручное листание/);
 assert.deepEqual(behavior('Promo-1', 'mebelzov.com'), promo1Behavior);
 const zov = behavior('Promo-2', 'mebelzov.com');
 assert.deepEqual(zov.slice(5), promo2Behavior);

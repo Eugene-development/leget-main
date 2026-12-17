@@ -85,7 +85,11 @@ const server = await createServer({
 	]
 });
 try {
-	const { render } = await server.ssrLoadModule('svelte/server');
+	const { render: renderServer } = await server.ssrLoadModule('svelte/server');
+	const render = (component, options) => renderServer(component, {
+		...options,
+		context: new Map([['__request__', { page: { data: {}, url: new URL('https://example.test/') } }]])
+	});
 	const { default: ContentText } = await server.ssrLoadModule(
 		'/src/lib/components/templates/Promo-2/ContentText.svelte'
 	);
@@ -158,11 +162,18 @@ try {
 		// Field adapters and version wrappers require their own dedicated child props.
 		if (/\/(?:HeroField|HeroLink|HeroStats|FacadeField|CatalogLayout)\.svelte$/.test(name))
 			continue;
-		const component = await server.ssrLoadModule('/' + relative(root, file));
-		const visitor = render(component.default, { props: { data: {}, isEditable: false } }).body;
+		// These layouts receive snippets from their version wrapper.
+		const variant = name.match(/^pages\/home\/(Advantages|Styles)\/(v\d+)\//);
+		const entry = variant ? resolve(template, 'pages/home', variant[1], 'index.svelte') : file;
+		const data = variant ? { [variant[1].toLowerCase() + 'Version']: variant[2] } : {};
+		const component = await server.ssrLoadModule('/' + relative(root, entry));
+		const extra = name === 'pages/actions/PromotionCardEditor.svelte'
+			? { categories: [], mode: 'add' } : {};
+		const visitor = render(component.default, { props: { ...extra, data, isEditable: false } }).body;
 		const editor = render(component.default, {
 			props: {
-				data: {},
+				...extra,
+				data,
 				isEditable: true,
 				editContext: { pageId: 'preview', licenseId: 'preview' }
 			}

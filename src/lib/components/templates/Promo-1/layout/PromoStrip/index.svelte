@@ -1,4 +1,5 @@
 <script lang="ts">
+	import DeviceChoice from '$lib/components/DeviceChoice.svelte';
 	import { mobileHeaderAction } from '$lib/utils/mobile-header-actions.svelte';
 	import PromoStripV1 from './v1/PromoStrip.svelte';
 	import PromoStripV2 from './v2/PromoStrip.svelte';
@@ -74,7 +75,13 @@
 		save: (context, _type, next) => saveLayoutData(context, 'Header', next)
 	});
 
+	let previousTarget: string | undefined;
 	$effect(() => {
+		const target = editContext?.device?.target;
+		if (previousTarget !== target) {
+			previousTarget = target;
+			hasManuallySelected = false;
+		}
 		const ver = (data?.promoVersion as 'v1' | 'v2' | 'disabled') ?? 'v1';
 		if (!hasManuallySelected && ver !== selectedVersion) {
 			selectedVersion = ver;
@@ -184,6 +191,7 @@
 {#if isEditable && editContext}
 	<SideDrawer bind:open={drawerOpen} title="Информационная полоса">
 		<div class="flex flex-col gap-6">
+			<DeviceChoice />
 			<!-- Артикул выбранной версии -->
 			{#if promoArticle}
 				<div class="flex items-center gap-2">

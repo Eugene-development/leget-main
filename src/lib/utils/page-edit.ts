@@ -32,6 +32,7 @@ const UPDATE_LICENSE_MUTATION = `
 `;
 
 export interface EditContext {
+	device?: import('./device-content').DeviceEditor;
 	pageId: string;
 	licenseId: string;
 	templateId?: number | null;
@@ -175,6 +176,13 @@ export async function saveComponentData(
 	type: string,
 	data: Record<string, unknown>
 ): Promise<string | null> {
+	const device = context.device;
+	const content = device?.content(type, false);
+	if (device && content) {
+		return content.save(device.target, device.text(), data, (payload) =>
+			saveComponentData({ ...context, device: undefined }, type, payload)
+		);
+	}
 	if (usesDraft(context)) {
 		const result = await saveDraftOperation<PageDraft & { componentId: string }>(context, {
 			kind: 'component',
@@ -291,6 +299,13 @@ export async function saveLayoutData(
 	type: 'Header' | 'Footer',
 	data: Record<string, unknown>
 ): Promise<void> {
+	const device = context.device;
+	const content = device?.content(type, true);
+	if (device && content) {
+		return content.save(device.target, device.text(), data, (payload) =>
+			saveLayoutData({ ...context, device: undefined }, type, payload)
+		);
+	}
 	if (usesDraft(context)) {
 		await saveDraftOperation(context, { kind: 'layout', type, data });
 		return;

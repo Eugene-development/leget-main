@@ -120,7 +120,7 @@ function mount({
 		clear: (id) => timers.delete(id)
 	});
 	const site = { templateId };
-	const renderedPage = { licenseId: 'site-1', requestedSlug: path };
+	const renderedPage = { licenseId: 'site-1', requestedSlug: path.split("?")[0] };
 	const page = {
 		status: 200,
 		data: directSite ? { site } : { pageData: { site, page: renderedPage } },
@@ -188,6 +188,7 @@ function mount({
 			afterNavigate: (fn) => navigations.push(fn),
 			beforeNavigate: (fn) => before.push(fn)
 		},
+		'$lib/growth/lead-id': { startLead() {}, stopLead() {} },
 		'$lib/utils/favorites': favorites,
 		'$lib/site-settings/analytics': analytics,
 		'$lib/growth/analytics-lifecycle': lifecycle,
@@ -223,7 +224,7 @@ function mount({
 			const from = { url: page.url };
 			const to = { url: new URL(path, page.url) };
 			let cancelled = false;
-			if (event.target?.dataset?.catalogLink)
+			if (event.target?.dataset?.catalogLink || event.target?.dataset?.galleryDestination !== undefined)
 				before.forEach((fn) => fn({ type, event, from, to, cancel: () => (cancelled = true) }));
 			if (cancelled) return;
 			page.url = to.url;
@@ -244,9 +245,9 @@ function mount({
 			listeners
 				.get(type)
 				?.forEach((fn) => fn({ type, isTrusted, timeStamp: time, target: doc, ...extra })),
-		interest(action, savedAt, isTrusted = true) {
+		interest(action, id, isTrusted = true) {
 			const target = Object.assign(new Button(), { ownerDocument: doc, isConnected: true });
-			zov.reportPromo2Interest({ type: 'click', isTrusted, target }, action, savedAt);
+			zov.reportPromo2Interest({ type: 'click', isTrusted, target }, action, id);
 		},
 		catalogAction(event, action) { zov.reportCatalogAction(event, action); },
 		favorites,
@@ -326,13 +327,18 @@ function mount({
 				rail: galleryRail,
 				photo,
 				arrow,
-				open(isTrusted = true) {
+				open(isTrusted = true, id = 'a', savedAt) {
 					zov.reportZovGalleryPhotoOpen({
 						type: 'click',
 						isTrusted,
 						timeStamp: time,
 						currentTarget: photo
-					});
+					}, id, savedAt);
+				},
+				close(id = 'a', isTrusted = true) {
+					const dialog = new Button();
+					dialog.getAttribute = key => key === 'data-project-photo' ? id : null;
+					listeners.get('close')?.forEach(fn => fn({ type: 'close', isTrusted, target: dialog }));
 				}
 			};
 		},
@@ -382,7 +388,7 @@ test('each domain queues Google commands in the Arguments format accepted by gta
 });
 
 for (const templateId of [1, 2, 3]) {
-	test(`Promo-${templateId} goals use the template from the renderPage response`, () => {
+	test(`Promo-${templateId} standalone clicks never send a goal`, () => {
 		const counterId = String(10000000 + templateId);
 		const app = mount({ templateId, data: { yandexMetrica: counterId } });
 		const goal = goals.find(
@@ -390,12 +396,8 @@ for (const templateId of [1, 2, 3]) {
 		);
 		app.click(goal.id);
 		const sent = app.target.ym.a.filter((args) => args[1] === 'reachGoal');
-		assert.equal(sent.length, 1);
-		assert.deepEqual(Array.from(sent[0]), [
-			Number(counterId),
-			'reachGoal',
-			`promo_${templateId}_${goal.id}`
-		]);
+		assert.equal(sent.length, 0);
+		assert.equal(app.target.ym.a[0][0], Number(counterId));
 	});
 }
 
@@ -427,6 +429,37 @@ test('form acceptance uses the site template and the engagement gate', async () 
 		app.target.ym.a.some((args) => args[1] === 'reachGoal'),
 		false
 	);
+});
+
+test('paused form is silent only on the configured counter, other receipts still count', async () => {
+	for (const antibot of [true,false]) {
+		for (const counter of ['123','456']) {
+			const data = {yandexMetrica:counter,[analytics.goalPauseKey('123','promo_2_form_accepted_contact')]:true};
+			const app = mount({templateId:2,antibot,data});
+			app.advance(8000);
+			for (const formId of ['promo2-contact','promo2-modal-estimate']) {
+				app.event('form_accepted', false, {detail:{formId,goalEligible:true,event:{isTrusted:true}}});
+			}
+			await Promise.resolve();
+			assert.deepEqual(Array.from(app.target.ym.a.filter(a=>a[1]==='reachGoal'),a=>a[2]),
+				counter==='123' ? ['promo_2_form_accepted_modal_estimate'] : ['promo_2_form_accepted_contact','promo_2_form_accepted_modal_estimate']);
+			app.destroy();
+		}
+	}
+});
+
+test('paused compound scenario remains silent after all steps', async () => {
+	const data = {yandexMetrica:'123',[analytics.goalPauseKey('123','promo_3_behavior_service_interest')]:true};
+	const app = mount({templateId:3,path:'/services',data,antibot:true});
+	app.advance(8000);
+	app.event('wheel');
+	app.doc.scrollingElement.scrollTop = 400;
+	app.event('scroll');
+	app.advance(1000);
+	app.click('service_cta');
+	await new Promise(setImmediate);
+	assert.equal(app.target.ym.a.some(a=>a[1]==='reachGoal'),false);
+	app.destroy();
 });
 
 test('form goals need an eligible receipt and a trusted submit even after the timer', async () => {
@@ -464,7 +497,7 @@ test('calculator and university retain the direct site data contract', () => {
 	const app = mount({ templateId: 2, directSite: true });
 	const goal = goals.find((goal) => !goal.baseId && goal.templates.includes('Promo-2'));
 	app.click(goal.id);
-	assert.equal(app.target.ym.a.at(-1)[2], `promo_2_${goal.id}`);
+	assert.equal(app.target.ym.a.at(-1)[1], 'hit');
 });
 
 test('disabled, private and unconfigured sites do not load analytics scripts', () => {
@@ -533,19 +566,19 @@ for (const type of [
 	});
 }
 
-test('first real CTA is counted once; synthetic clicks never send a protected goal', async () => {
+test('a real click activates the visit without sending a standalone goal', async () => {
 	const app = mount({ antibot: true, path: '/?yclid=123&utm_source=direct' });
 	const goal = goals.find((g) => !g.baseId && g.templates.includes('Promo-1'));
 	app.click(goal.id, false);
 	assert.equal(app.target.ym, undefined);
 	app.click(goal.id);
 	await new Promise(setImmediate);
-	assert.deepEqual(Array.from(app.target.ym.a.map((a) => a[1])), ['init', 'hit', 'reachGoal']);
+	assert.deepEqual(Array.from(app.target.ym.a.map((a) => a[1])), ['init', 'hit']);
 	assert.equal(app.target.ym.a[1][2], 'https://one.example/?yclid=123&utm_source=direct');
 	assert.equal(app.target.ym.a[1][3].referer, 'https://search.example/');
 	app.click(goal.id);
 	await new Promise(setImmediate);
-	assert.equal(app.target.ym.a.filter((a) => a[1] === 'reachGoal').length, 1);
+	assert.equal(app.target.ym.a.filter((a) => a[1] === 'reachGoal').length, 0);
 	app.destroy();
 });
 
@@ -574,7 +607,9 @@ test('leaving for a private page cancels delayed goals and the activation timer'
 				})
 		}
 	});
-	app.click(goals.find((g) => !g.baseId && g.templates.includes('Promo-1')).id);
+	app.event('form_accepted', false, {
+		detail: { formId: 'promo1-contact', goalEligible: true, event: { isTrusted: true } }
+	});
 	app.leave('/crm');
 	finish(true);
 	await new Promise(setImmediate);
@@ -608,12 +643,18 @@ test('ZOV requires trusted scrolling and a later CTA for the same landing', asyn
 	await new Promise(setImmediate);
 	assert.deepEqual(behaviorEvents(), []);
 	app.event('wheel');
+	app.doc.scrollingElement.scrollTop = 0;
+	app.event('scroll');
 	app.doc.scrollingElement.scrollTop = 399;
 	app.event('scroll');
 	await new Promise(setImmediate);
 	assert.deepEqual(behaviorEvents(), []);
+	app.advance(1200);
+	app.event('wheel');
 	app.doc.scrollingElement.scrollTop = 400;
 	app.event('scroll');
+	app.click(cta);
+	app.advance(3000);
 	app.click('pages_home_cta_open');
 	app.click(cta, false);
 	await new Promise(setImmediate);
@@ -642,9 +683,14 @@ test('ZOV cancels a completed scenario when navigating while approval is pending
 					: Promise.resolve(true)
 		}
 	});
-	app.doc.scrollingElement.scrollTop = 500;
 	app.event('wheel');
+	app.doc.scrollingElement.scrollTop = 100;
 	app.event('scroll');
+	app.advance(1100);
+	app.event('wheel');
+	app.doc.scrollingElement.scrollTop = 500;
+	app.event('scroll');
+	app.advance(3000);
 	assert.equal(finish, undefined);
 	app.click('pages_wardrobes_wardrobescta_open');
 	app.leave('/goals');
@@ -667,7 +713,7 @@ for (const [path, input, referrer] of [
 			path: `/${path}?yclid=42`,
 			referrer
 		});
-		const { rail, photo, arrow, open } = app.mountGallery();
+		const { rail, photo, arrow, open, close } = app.mountGallery();
 		const names = () =>
 			Array.from(
 				app.target.ym.a
@@ -707,7 +753,12 @@ for (const [path, input, referrer] of [
 		await new Promise(setImmediate);
 		assert.deepEqual(names(), []);
 		open();
+		app.advance(2999);
+		close();
+		assert.deepEqual(names(), []);
 		open();
+		app.advance(3000);
+		close();
 		await new Promise(setImmediate);
 		assert.deepEqual(names(), [`promo_2_zov_${path}_gallery`]);
 		app.destroy();
@@ -725,7 +776,7 @@ for (const [landing, action, referrer] of [
 	['/kitchens', 'photo', 'https://mebelzov.com/contacts']
 ]) {
 	const navigation = referrer ? 'document navigation' : 'client navigation';
-	test(`Promo-2 gallery after ${navigation} accepts ${action} once on ${landing}`, async () => {
+	test(`Promo-2 gallery after ${navigation} requires more than ${action} alone on ${landing}`, async () => {
 		const app = mount({
 			hostname: 'mebelzov.com',
 			templateId: 2,
@@ -734,7 +785,7 @@ for (const [landing, action, referrer] of [
 			referrer
 		});
 		if (!referrer) app.navigate(landing);
-		const { rail, arrow, open } = app.mountGallery();
+		const { rail, arrow, open, close } = app.mountGallery();
 		open();
 		app.event('wheel');
 		app.doc.scrollingElement.scrollTop = 20;
@@ -759,14 +810,16 @@ for (const [landing, action, referrer] of [
 		} else {
 			open();
 			await new Promise(setImmediate);
-			assert.equal(navigationGalleryHits(app), 1);
+			assert.equal(navigationGalleryHits(app), 0);
 			app.event('click', true, { target: arrow });
 			rail.scrollLeft = 200;
 			app.event('scroll', true, { target: rail });
 		}
 		await new Promise(setImmediate);
-		assert.equal(navigationGalleryHits(app), 1);
+		assert.equal(navigationGalleryHits(app), 0);
 		open();
+		app.advance(3000);
+		close();
 		await new Promise(setImmediate);
 		assert.equal(navigationGalleryHits(app), 1);
 		assert.equal(
@@ -786,7 +839,7 @@ test('Promo-2 gallery requires a different same-site page and downward scrolling
 		['https://one.example/favorites', 'navigate', 1]
 	]) {
 		const app = mount({ templateId: 2, path: '/kitchens', referrer, navigationType });
-		const { rail, open } = app.mountGallery();
+		const { rail, open, close } = app.mountGallery();
 		rail.rect = { top: 500, bottom: 900, height: 400 };
 		rail.scrollWidth = rail.clientWidth; // Opening a single image also qualifies.
 		app.doc.scrollingElement.scrollTop = 200;
@@ -799,6 +852,8 @@ test('Promo-2 gallery requires a different same-site page and downward scrolling
 		app.doc.scrollingElement.scrollTop = 300;
 		app.event('scroll');
 		open();
+		app.advance(3000);
+		close();
 		await new Promise(setImmediate);
 		assert.equal(navigationGalleryHits(app), expected, referrer);
 		app.destroy();
@@ -817,18 +872,18 @@ test('Promo-3 separates CTA clicks from interest after a manual scroll on the sa
 		app.advance(8000);
 		app.click(button);
 		await new Promise(setImmediate);
-		assert.deepEqual(hits(), ['promo_3_' + button]);
+		assert.deepEqual(hits(), []);
 		app.event('wheel');
 		app.doc.scrollingElement.scrollTop = 400;
 		app.event('scroll');
 		app.advance(1000);
 		app.click(button, false);
 		await new Promise(setImmediate);
-		assert.equal(hits().length, 1);
+		assert.equal(hits().length, 0);
 		app.click(button);
 		app.click(button);
 		await new Promise(setImmediate);
-		assert.equal(hits().filter((goal) => goal === 'promo_3_' + behavior).length, 1);
+		assert.deepEqual(hits(), ['promo_3_' + behavior]);
 		app.destroy();
 	}
 });
@@ -1003,19 +1058,24 @@ test('Promo-2 interest goals distinguish saved, copied, selected and returning v
 	app.navigate('/facades');
 	assert.deepEqual(names(), []);
 	app.navigate('/kitchens');
-	app.mountGallery().open();
-	app.interest('favorite');
-	app.interest('copy');
-	await new Promise((resolve) => setImmediate(resolve));
-	app.navigate('/favorites');
-	app.interest('favorite');
-	app.interest('revisit', 10000000);
+	const gallery = app.mountGallery();
+	gallery.open();
+	app.interest('favorite', 'a');
+	app.interest('copy', 'a');
+	app.advance(3000);
+	app.interest('favorite', 'b');
+	app.interest('copy', 'b');
+	assert.deepEqual(names(), []);
+	app.interest('favorite', 'a');
+	app.interest('copy', 'a');
+	gallery.close();
+	await new Promise(setImmediate);
 	app.navigate('/facades');
-	await new Promise((resolve) => setImmediate(resolve));
 	app.advance(30 * 60_000);
-	app.navigate('/favorites');
-	app.interest('revisit', undefined);
-	app.interest('revisit', 10000000);
+	app.navigate('/kitchens');
+	gallery.open(true, 'a', 10000000);
+	app.advance(3000);
+	gallery.close();
 	assert.deepEqual(names(), [
 		'promo_2_behavior_favorite_added',
 		'promo_2_behavior_photo_link_copied',
@@ -1028,6 +1088,7 @@ for (const from of ['/kitchens', '/wardrobes']) {
 		test(`Promo-2 counts arrival from ${from} at ${to} via gallery link`, () => {
 			const app = mount({ templateId: 2, path: from });
 			const anchor = new Button();
+			anchor.dataset.galleryDestination = '';
 			anchor.href = new URL(to, app.page.url).href;
 			anchor.closest = (selector) => (selector === 'a[data-gallery-destination]' ? anchor : null);
 			const event = { type: 'click', target: anchor, isTrusted: true };
@@ -1043,6 +1104,13 @@ for (const from of ['/kitchens', '/wardrobes']) {
 			app.navigate(from);
 			assert.equal(hits(), 0);
 			app.navigate(to, event);
+			assert.equal(hits(), 0);
+			app.navigate(from);
+			const gallery = app.mountGallery();
+			gallery.open();
+			app.advance(3000);
+			gallery.close();
+			app.navigate(to, { ...event });
 			assert.equal(hits(), 1);
 			app.destroy();
 		});
@@ -1180,4 +1248,189 @@ test('favorites preserve old IDs and require an earlier visit and same saved pro
 	assert.deepEqual(catalogHits(app),['promo_1_behavior_project_favorited','promo_1_behavior_favorite_project_revisited']);
 	assert.equal(app.favorites.toggleFavoriteProject('42'),false);
 	assert.equal(app.favorites.favoriteProjectSavedAt('42'),undefined);
+});
+
+test('form delivery waits for the Yandex callback, handles late confirmation and never includes receipt data', () => {
+	let expire;
+	const target = {
+		setTimeout(fn) { expire = fn; return 1; },
+		clearTimeout() {},
+		addEventListener() {},
+		removeEventListener() {}
+	};
+	const app = mount({templateId:2,target});
+	const reported = [];
+	const report = (...args) => reported.push(args);
+	app.event('form_accepted', false, {detail:{
+		formId:'promo2-contact',event:{isTrusted:true},goalEligible:true,claimDelivery:()=>report
+	}});
+	const hits = app.target.ym.a.filter(a=>a[1]==='reachGoal');
+	assert.equal(hits.length,1);
+	assert.deepEqual(Array.from(hits[0].slice(0,3)),[12345678,'reachGoal','promo_2_form_accepted_contact']);
+	assert.equal(JSON.stringify(hits[0][3]),'{}');
+	assert.deepEqual(reported,[]);
+	expire();
+	assert.deepEqual(reported,[['unconfirmed','12345678']]);
+	hits[0][4]();
+	hits[0][4]();
+	assert.deepEqual(reported,[['unconfirmed','12345678'],['sent','12345678']]);
+	app.destroy();
+});
+
+test('suppressed form events record a reason without sending reachGoal',async()=>{
+	for (const [options,reason] of [
+		[{data:{}},'no_counter'],
+		[{enabled:false},'disabled'],
+		[{data:{yandexMetrica:'123',[analytics.goalPauseKey('123','promo_2_form_accepted_contact')]:true}},'paused'],
+		[{antibot:true,target:{checkEngagement:()=>Promise.resolve(false)}},'engagement'],
+		[{},'untrusted']
+	]){
+		const app=mount({templateId:2,...options});
+		const reasons=[];
+		app.event('form_accepted',false,{detail:{formId:'promo2-contact',event:{isTrusted:reason!=='untrusted'},goalEligible:true,claimDelivery:()=>code=>reasons.push(code)}});
+		await new Promise(setImmediate);
+		assert.deepEqual(reasons,[reason]);
+		assert.equal(app.target.ym?.a?.some(args=>args[1]==='reachGoal')??false,false);
+		app.destroy();
+	}
+});
+
+for (const category of ['kitchens', 'wardrobes']) {
+	test(`Promo-2: deliberate comparison, return and contact in ${category}`, async () => {
+		const app = mount({ templateId: 2, path: '/' + category, antibot: true });
+		const { open, close } = app.mountGallery();
+		const names = () => Array.from(
+			app.target.ym.a.filter(args => args[1] === 'reachGoal'), args => args[2]
+		);
+		const view = (id, duration = 3000) => {
+			open(true, id);
+			app.advance(duration);
+			close(id);
+		};
+		app.advance(8000);
+		app.event('wheel');
+		const button = 'pages_' + category + '_hero_open';
+		app.click(button);
+		view('a');
+		app.advance(4999);
+		view('b');
+		app.visibility('hidden');
+		app.advance(10000);
+		app.visibility('visible');
+		view('c');
+		app.advance(5000);
+		open(false, 'd');
+		view('d', 2999);
+		view('c');
+		app.click(button);
+		await new Promise(setImmediate);
+		assert.deepEqual(names(), []);
+		view('d');
+		app.advance(1999);
+		view('c');
+		await new Promise(setImmediate);
+		const compared = 'promo_2_behavior_' + category + '_compared';
+		assert.deepEqual(names(), [compared]);
+		view('d');
+		app.advance(5000);
+		view('c');
+		app.click(button);
+		await new Promise(setImmediate);
+		app.advance(2000);
+		app.click(button);
+		await new Promise(setImmediate);
+		assert.deepEqual(names(), [
+			compared,
+			'promo_2_behavior_project_reconsidered',
+			'promo_2_behavior_contact_after_comparison'
+		]);
+		app.destroy();
+	});
+}
+
+test('Promo-2 comparison does not cross a navigation or an expired visit', async () => {
+	const app = mount({ templateId: 2, path: '/kitchens' });
+	const first = app.mountGallery();
+	first.open(true, 'a');
+	app.advance(9000);
+	first.close('a');
+	app.navigate('/wardrobes');
+	const { open, close } = app.mountGallery();
+	open(true, 'b');
+	app.advance(3000);
+	close('b');
+	app.advance(30 * 60_000);
+	open(true, 'c');
+	app.advance(3000);
+	close('c');
+	app.click('pages_wardrobes_hero_open');
+	await new Promise(setImmediate);
+	assert.equal(app.target.ym.a.filter(args => args[1] === 'reachGoal').length, 0);
+	app.destroy();
+});
+
+test('Promo-2 ignores automated behavior without interfering with confirmed receipts', async () => {
+	const app = mount({ templateId: 2, path: '/kitchens', target: { navigator: { webdriver: true } } });
+	const gallery = app.mountGallery();
+	for (const id of ['a', 'b']) {
+		gallery.open(true, id);
+		app.advance(9000);
+		app.interest('favorite', id);
+		gallery.close(id);
+	}
+	app.click('pages_kitchens_hero_open');
+	assert.deepEqual(catalogHits(app), []);
+	app.event('form_accepted', false, {
+		detail: { formId: 'promo2-modal-estimate', event: { isTrusted: true }, goalEligible: true }
+	});
+	await new Promise(setImmediate);
+	assert.deepEqual(catalogHits(app), ['promo_2_form_accepted_modal_estimate']);
+	app.destroy();
+});
+
+test('Webmaster saves only a verification code on the selected license, independently of Metrica', async () => {
+	const code = 'abcdef0123456789';
+	const tag = `<meta name="yandex-verification" content="${code}" />`;
+	const licenses = ['other.example', 'site.example'].map((domain, id) => ({
+		id, domain, templateId: null, headerData: {}
+	}));
+	const patches = [];
+	const settings = loadServerModule(new URL('../src/routes/site-settings/+page.server.ts', import.meta.url), {
+		'@sveltejs/kit': { fail: (status, data) => ({ status, ...data }) },
+		'$lib/server/admin-api': { adminAuthApi: async () => ({ ok: true }) },
+		'$lib/utils/graphql-client': {
+			createGraphQLClient: () => ({
+				async request(query, variables) {
+					if (query.includes('myLicenses')) return { myLicenses: licenses };
+					assert.match(query, /updateLicense/);
+					assert.equal(variables.id, 1);
+					patches.push(variables.headerDataPatch);
+					Object.assign(licenses[1].headerData, variables.headerDataPatch);
+				}
+			})
+		}
+	});
+	const form = new FormData();
+	form.set('designSystem', 'base');
+	const event = {
+		url: new URL('https://site.example/site-settings'),
+		cookies: { get: () => 'session' },
+		request: { formData: async () => form }
+	};
+	for (const value of [tag, ` ${code} `]) {
+		form.set('yandexVerification', value);
+		assert.equal((await settings.actions.save(event)).success, true);
+		assert.equal(patches.at(-1).yandexVerification, code);
+		assert.equal((await settings.load(event)).site.yandexVerification, code);
+	}
+	for (const value of [tag + '<script>', 'invalid', tag.replace('yandex-verification', 'other')]) {
+		form.set('yandexVerification', value);
+		assert.equal((await settings.actions.save(event)).status, 400);
+	}
+	assert.equal(patches.length, 2);
+	form.set('yandexVerification', '');
+	form.set('yandexMetrica', '12345678');
+	await settings.actions.save(event);
+	assert.equal(patches.at(-1).yandexVerification, null);
+	assert.equal(patches.at(-1).yandexMetrica, '12345678');
 });

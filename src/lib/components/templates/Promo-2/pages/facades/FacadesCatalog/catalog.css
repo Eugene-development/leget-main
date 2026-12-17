@@ -45,7 +45,7 @@
 	margin-top: 20px;
 }
 .facades-collection h3 {
-	font-size: var(--ds-font-card-title-size);
+	font-size: var(--ds-font-subsection-title-size);
 	margin: 0;
 	text-wrap: balance;
 }

@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { startLead, stopLead } from '$lib/growth/lead-id';
 	import { favoriteProjectSavedAt } from '$lib/utils/favorites';
 	import { onMount, onDestroy } from 'svelte';
 	import { browser } from '$app/environment';
@@ -6,12 +7,16 @@
 	import { documentVisitGate } from '$lib/antibot/visit-gate';
 	import { documentEngagementBudget, checkEngagement } from '$lib/antibot/engagement';
 	import { page } from '$app/state';
-	import { installGoalTracking } from '$lib/yandex-direct/tracking';
+	import { observeScenarioButtons } from '$lib/yandex-direct/tracking';
 	import { formGoalForReceipt } from '$lib/yandex-direct/form-goals';
 	import { onFormAccepted } from '$lib/utils/form-submission';
 	import { installSiteBehavior } from '$lib/yandex-direct/site-behavior';
 	import { afterNavigate, beforeNavigate } from '$app/navigation';
-	import { normalizeGoogleTagId, normalizeYandexCounterId } from '$lib/site-settings/analytics';
+	import {
+		goalPauseKey,
+		normalizeGoogleTagId,
+		normalizeYandexCounterId
+	} from '$lib/site-settings/analytics';
 
 	import {
 		isPrivateAnalyticsUrl,
@@ -75,29 +80,29 @@
 			goalTemplate: string,
 			goal: string,
 			deliver: () => void,
-			signal = pendingGoals.signal
+			signal = pendingGoals.signal,
+			skip?: (reason: string) => void
 		) {
+			if (data?.[goalPauseKey(yandexId, goal)] === true) return skip?.('paused');
 			if (!protectedAnalytics()) {
 				deliver();
 				return;
 			}
-			if (!visitGate?.activate(event)) return;
+			if (!visitGate?.activate(event)) return skip?.('visit');
 			// Activate/init synchronously so the first interaction follows the page hit.
 			syncTracking();
-			if (!takeBudget(`${page.url.host}:${yandexId}`, goal)) return;
+			if (!takeBudget(`${page.url.host}:${yandexId}`, goal)) return skip?.('budget');
 			const context = `${page.url.host}:${yandexId}:${template}`;
 			return checkEngagement(goalTemplate, goal, signal).then((allowed) => {
-				if (
-					allowed &&
-					!signal.aborted &&
-					trackingEnabled &&
-					context === `${page.url.host}:${yandexId}:${template}`
-				) {
-					try {
-						deliver();
-					} catch {
-						/* Analytics never blocks the UI. */
-					}
+				if (signal.aborted || context !== `${page.url.host}:${yandexId}:${template}`)
+					return skip?.('navigation');
+				if (!trackingEnabled || data?.[goalPauseKey(yandexId, goal)] === true)
+					return skip?.('disabled');
+				if (!allowed) return skip?.('engagement');
+				try {
+					deliver();
+				} catch {
+					skip?.('error');
 				}
 			});
 		}
@@ -108,18 +113,18 @@
 			document,
 			() =>
 				(trackingEnabled || catalogFavorites) && yandexId
-				? {
-						counterId: yandexId,
-						template: goalTemplate(),
-						url: page.url,
-						from: navigationFrom,
-						disabledRubrics: siteData.pageData?.site?.header?.data?.disabledRubrics,
-						licenseId: siteData.pageData?.page?.licenseId,
-						publicPage:
-							page.status === 200 &&
-							!siteData.backendUnavailable &&
-							siteData.pageData?.page?.requestedSlug === page.url.pathname
-					}
+					? {
+							counterId: yandexId,
+							template: goalTemplate(),
+							url: page.url,
+							from: navigationFrom,
+							disabledRubrics: siteData.pageData?.site?.header?.data?.disabledRubrics,
+							licenseId: siteData.pageData?.page?.licenseId,
+							publicPage:
+								page.status === 200 &&
+								!siteData.backendUnavailable &&
+								siteData.pageData?.page?.requestedSlug === page.url.pathname
+						}
 					: null,
 			async (event, goalTemplate, goal, signal) => {
 				if (!yandexId || !trackingEnabled || signal.aborted) return false;
@@ -144,25 +149,59 @@
 			},
 			favoriteProjectSavedAt
 		);
-		const remove = installGoalTracking(
+		const remove = observeScenarioButtons(
 			document,
 			() => ({ counterId: yandexId, template: goalTemplate(), enabled: trackingEnabled }),
-			send,
-			(event, goalTemplate, goal, deliver) => {
-				behavior?.click(event, goal);
-				void guard(event, goalTemplate, goal, deliver);
-			}
+			(event, key) => behavior?.click(event, key)
 		);
-		const removeFormListener = onFormAccepted((formId, { event, goalEligible }) => {
+		const removeFormListener = onFormAccepted((formId, { event, goalEligible, claimDelivery }) => {
+			if (!goalEligible) return;
+			const report = claimDelivery?.();
 			const counter = yandexId;
-			if (!trackingEnabled || !counter || !goalEligible || event?.isTrusted !== true) return;
+			const record = (outcome: string) => {
+				report?.(outcome, counter);
+			};
+			if (!trackingEnabled) return record('disabled');
+			if (!counter) return record('no_counter');
+			if (event?.isTrusted !== true) return record('untrusted');
 			const template = goalTemplate();
 			const goal = formGoalForReceipt(template, formId);
-			if (!goal) return;
+			if (!goal) return record('unmapped');
+			function deliver() {
+				const tag = (window as unknown as AnalyticsWindow).ym;
+				if (!tag) return record('no_tag');
+				if (!report) {
+					tag(Number(counter), 'reachGoal', goal);
+					return;
+				}
+				let confirmed = false;
+				const timeout = () => {
+					window.clearTimeout(timer);
+					window.removeEventListener('pagehide', timeout);
+					if (!confirmed) record('unconfirmed');
+				};
+				const timer = window.setTimeout(timeout, 10000);
+				window.addEventListener('pagehide', timeout, { once: true });
+				try {
+					tag(Number(counter), 'reachGoal', goal, {}, () => {
+						if (confirmed) return;
+						confirmed = true;
+						window.clearTimeout(timer);
+						window.removeEventListener('pagehide', timeout);
+						record('sent');
+					});
+				} catch {
+					window.clearTimeout(timer);
+					window.removeEventListener('pagehide', timeout);
+					if (!confirmed) record('error');
+				}
+			}
 			try {
-				void guard(event, template, goal, () => send(Number(counter), 'reachGoal', goal));
+				void guard(event, template, goal, deliver, pendingGoals.signal, record)?.catch(() =>
+					record('error')
+				);
 			} catch {
-				/* Analytics never blocks the UI. */
+				record('error');
 			}
 		});
 		return () => {
@@ -183,6 +222,7 @@
 
 	function stop(resetVisit = true) {
 		if (!browser) return;
+		stopLead();
 		behavior?.reset();
 		pendingGoals.abort();
 		pendingGoals = new AbortController();
@@ -295,6 +335,7 @@
 				if (!lastYandexHit) installYandex(yandexId, landing.url, landing.referrer);
 				if (lastYandexHit || landing.url !== page.url.href)
 					installYandex(yandexId, page.url.href, visitGate.lastHit || landing.url);
+				startLead(yandexId, !lastYandexHit && !page.url.searchParams.has('yclid') ? landing.url : page.url.href);
 				lastYandexHit = yandexHit;
 				visitGate.sent(page.url.href);
 			}

@@ -1,17 +1,19 @@
+import { templateGoalName } from './tracking';
 import { promo1Interest, catalogDrafts } from './promo1-interest';
 import buttons from './button-goals.json';
 import { formAcceptedEvent } from '../utils/form-submission';
 import { formGoals } from './form-goals';
-import { templateGoalName } from './tracking';
 import {
 	behaviorScenarios,
+	ctaStep,
+	photoStep,
 	promo2Interest,
 	scrollPercent,
 	type CtaScenario,
 	type GalleryScenario
 } from './site-behavior';
 
-export type GoalType = 'click' | 'compound' | typeof formAcceptedEvent;
+export type GoalType = 'compound' | typeof formAcceptedEvent;
 export type GoalPriority = 'high' | 'medium' | 'low';
 
 export interface RouteGoalPage {
@@ -28,6 +30,7 @@ export interface SitewideGoalPage {
 export type GoalPage = (RouteGoalPage | SitewideGoalPage) & { articles?: string[] };
 
 export interface GoalDefinition {
+	formId?: string;
 	id: string;
 	name: string;
 	type: GoalType;
@@ -37,8 +40,6 @@ export interface GoalDefinition {
 	eventName: string;
 	condition: string;
 	pages: GoalPage[];
-	buttonLabel?: string;
-	selector?: string;
 	dependsOn?: string[];
 }
 
@@ -47,80 +48,6 @@ export interface GoalDefinition {
  * цели в Яндекс Метрике/Директе пока не создают и события на сайте не отправляют.
  */
 export const goalDefinitions: GoalDefinition[] = [
-	{
-		id: 'click-phone',
-		name: 'Клик по номеру телефона',
-		type: 'click',
-		status: 'draft',
-		priority: 'high',
-		description: 'Фиксирует намерение позвонить из шапки, футера или контактного блока.',
-		eventName: 'click_phone',
-		condition: 'Клик по любой ссылке с протоколом tel:',
-		pages: [{ scope: 'sitewide', label: 'Весь сайт' }],
-		buttonLabel: 'Позвонить',
-		selector: 'a[href^="tel:"]'
-	},
-	{
-		id: 'click-calculation',
-		name: 'Запрос расчёта стоимости',
-		type: 'click',
-		status: 'draft',
-		priority: 'high',
-		description: 'Главный коммерческий CTA для посетителя, который уже выбирает решение.',
-		eventName: 'click_calculation',
-		condition: 'Клик по CTA с ролью расчёта стоимости',
-		pages: [
-			{ scope: 'route', label: 'Главная', path: '/' },
-			{ scope: 'route', label: 'Мебель', path: '/mebel' }
-		],
-		buttonLabel: 'Рассчитать стоимость',
-		selector: '[data-goal="calculation"]'
-	},
-	{
-		id: 'click-consultation',
-		name: 'Запрос консультации',
-		type: 'click',
-		status: 'draft',
-		priority: 'high',
-		description: 'Открытие формы или переход к контакту для разговора со специалистом.',
-		eventName: 'click_consultation',
-		condition: 'Клик по CTA консультации независимо от варианта компонента',
-		pages: [
-			{ scope: 'route', label: 'Контакты', path: '/contacts' },
-			{ scope: 'route', label: 'Главная', path: '/' }
-		],
-		buttonLabel: 'Получить консультацию',
-		selector: '[data-goal="consultation"]'
-	},
-	{
-		id: 'click-measurement',
-		name: 'Заявка на замер',
-		type: 'click',
-		status: 'draft',
-		priority: 'high',
-		description: 'Отделяет посетителей с предметным интересом от общего трафика.',
-		eventName: 'click_measurement',
-		condition: 'Клик по кнопке заказа замера',
-		pages: [
-			{ scope: 'route', label: 'Мебель', path: '/mebel' },
-			{ scope: 'route', label: 'Контакты', path: '/contacts' }
-		],
-		buttonLabel: 'Заказать замер',
-		selector: '[data-goal="measurement"]'
-	},
-	{
-		id: 'click-partnership',
-		name: 'Партнёрское обращение',
-		type: 'click',
-		status: 'draft',
-		priority: 'medium',
-		description: 'Отдельная конверсия для дизайнеров, бригад и производителей.',
-		eventName: 'click_partnership',
-		condition: 'Клик по основному CTA партнёрской страницы',
-		pages: [{ scope: 'route', label: 'Партнёрство', path: '/partnership' }],
-		buttonLabel: 'Стать партнёром',
-		selector: '[data-goal="partnership"]'
-	},
 	{
 		id: 'behavior-engaged',
 		name: 'Вовлечённый посетитель',
@@ -158,7 +85,7 @@ export const goalDefinitions: GoalDefinition[] = [
 		eventName: 'behavior_high_intent',
 		condition: 'Коммерческий CTA ИЛИ клик по телефону, после просмотра не менее 2 страниц',
 		pages: [{ scope: 'sitewide', label: 'Весь сайт' }],
-		dependsOn: ['click_phone ИЛИ любой коммерческий CTA', 'Глубина просмотра ≥ 2']
+		dependsOn: ['Нажатие на телефон или коммерческую кнопку', 'Глубина просмотра ≥ 2']
 	}
 ];
 
@@ -191,66 +118,6 @@ const pageNames: Record<string, string> = {
 
 type ButtonGoal = (typeof buttons)[number];
 
-const actions: Record<string, string> = {
-	open: 'открытие формы',
-	close: 'закрытие формы',
-	submit_click: 'нажатие отправки',
-	reset: 'повторное заполнение'
-};
-
-const specificActions: Record<string, string> = {
-	request_modal_success_close: 'закрытие подтверждения заявки',
-	lead_catcher_success_close: 'закрытие подтверждения заявки',
-	serviceorderisland_close_2: 'закрытие подтверждения заявки',
-	mebel_project_model_open: 'открытие объёмной модели',
-	mebel_project_model_close: 'закрытие объёмной модели',
-	mebel_project_ar_open: 'переход к размещению мебели в комнате',
-	mebel_project_ar_activate: 'запуск размещения мебели в комнате',
-	mebel_project_ar_close: 'возврат к объёмной модели'
-};
-
-function nameParts(button: ButtonGoal, template: string) {
-	const locations = button.locations.filter((location) => location.template === template);
-	// An event can have multiple callers. Only the title needs one representative location.
-	const primary =
-		locations.find((location) => location.article && location.page === button.route) ??
-		locations.find((location) => location.article) ??
-		locations[0];
-	const path = primary?.page ?? button.route ?? '(layout)';
-	return {
-		page: path === '/' ? 'home' : path === '(layout)' ? 'весь сайт' : path.slice(1),
-		action:
-			button.action === 'interact'
-				? button.label.toLowerCase()
-				: specificActions[button.baseId ?? button.id] ?? actions[button.action],
-		article: primary?.article || 'без артикула'
-	};
-}
-
-function buttonNames(templateButtons: ButtonGoal[], template: string): string[] {
-	const parts = templateButtons.map((button) => nameParts(button, template));
-	const format = ({ page, action, article }: (typeof parts)[number]) =>
-		`${page}-${action}-${article}`;
-	const counts = new Map<string, number>();
-	for (const part of parts) {
-		const name = format(part);
-		counts.set(name, (counts.get(name) ?? 0) + 1);
-	}
-	const used = new Set([...counts].filter(([, count]) => count === 1).map(([name]) => name));
-	return parts.map((part, index) => {
-		const baseName = format(part);
-		if (counts.get(baseName) === 1) return baseName;
-		const label = templateButtons[index].label.toLowerCase();
-		const action = /\p{Script=Latin}/u.test(label) ? part.action : `${part.action} (${label})`;
-		let name = format({ ...part, action });
-		for (let ordinal = 2; used.has(name); ordinal++) {
-			name = format({ ...part, action: `${action}, кнопка ${ordinal}` });
-		}
-		used.add(name);
-		return name;
-	});
-}
-
 function pagesForButton(button: ButtonGoal, template: string): GoalPage[] {
 	const groups = new Map<string, Set<string>>();
 	for (const location of button.locations) {
@@ -267,33 +134,22 @@ function pagesForButton(button: ButtonGoal, template: string): GoalPage[] {
 	);
 }
 
+// Only for locating previously published button events. Never add them to the creation queue.
+export function legacyButtonEvents(template: string) {
+	return new Set(buttons.filter((button) => button.templates.includes(template))
+		.map((button) => templateGoalName(template, button.id)));
+}
+
+export function creationQueue(goals: GoalDefinition[]) {
+	const rank = { [formAcceptedEvent]: 0, compound: 1 };
+	return goals.filter((goal) => goal.status === 'implemented').sort((a, b) => rank[a.type] - rank[b.type]);
+}
+
 export function goalsForTemplate(template: string, domain = ''): GoalDefinition[] {
-	const templateButtons = buttons.filter((button) => button.templates.includes(template));
-	const names = buttonNames(templateButtons, template);
-	const implemented: GoalDefinition[] = templateButtons.map((button, index) => ({
-		id: templateGoalName(template, button.id),
-		name: names[index],
-		type: 'click',
-		status: 'implemented',
-		priority: button.action === 'submit_click' ? 'high' : 'medium',
-		description: button.mock
-			? 'Демонстрационная форма. Серверная отправка не реализована.'
-			: undefined,
-		eventName: templateGoalName(template, button.id),
-		condition:
-			button.action === 'submit_click'
-				? 'Нажатие кнопки отправки. Не подтверждает валидацию или приём данных сервером.'
-				: 'Нажатие отмеченной кнопки.',
-		pages: pagesForButton(button, template),
-		buttonLabel: button.label,
-		selector:
-			'baseId' in button
-				? `[data-metrika-goal="${button.baseId}"][data-goal-variant="${button.variant}"]`
-				: `[data-metrika-goal="${button.id}"]`
-	}));
 	const acceptedForms: GoalDefinition[] = formGoals
 		.filter((form) => form.template === template)
-		.map(({ eventName, label, button }) => ({
+		.map(({ formId, eventName, label, button }) => ({
+			formId,
 			id: eventName,
 			eventName,
 			name: `Форма отправлена — ${label}`,
@@ -306,13 +162,12 @@ export function goalsForTemplate(template: string, domain = ''): GoalDefinition[
 		}));
 	const { ctas, galleries } = behaviorScenarios(template, domain);
 	return [
-		...implemented,
 		...acceptedForms,
 		...ctas.map(ctaBehaviorGoal),
 		...galleries.map(galleryBehaviorGoal),
 		...(template === 'Promo-2' ? Object.values(promo2Interest) : template === 'Promo-1' ? Object.values(promo1Interest) : []).map(scenario => interestGoal(scenario, 'implemented')),
 		...(template === 'Promo-1' ? catalogDrafts.map(scenario => interestGoal(scenario, 'draft')) : []),
-		...(template === 'Promo-1' ? goalDefinitions.filter((goal) => goal.type === 'compound') : [])
+		...(template === 'Promo-1' ? goalDefinitions : [])
 	];
 }
 
@@ -344,6 +199,7 @@ function interestGoal(
 }
 
 function ctaBehaviorGoal(scenario: CtaScenario): GoalDefinition {
+	const depth = scenario.id.startsWith('promo_2_zov_') ? ctaStep : `Прокрутка до ${scrollPercent}%`;
 	return {
 		id: scenario.id,
 		name: `${scenario.name} (JS)`,
@@ -351,7 +207,7 @@ function ctaBehaviorGoal(scenario: CtaScenario): GoalDefinition {
 		status: 'implemented',
 		priority: 'high',
 		eventName: scenario.id,
-		condition: `Просмотр страницы, прокрутка до ${scrollPercent}% доступной глубины и затем действие на этой же странице — ${scenario.action.toLowerCase()}.`,
+		condition: `${depth}. Затем действие на этой же странице — ${scenario.action.toLowerCase()}.`,
 		pages: scenario.pages.map(({ page, path, articles }) => ({
 			scope: 'route',
 			label: page,
@@ -362,13 +218,15 @@ function ctaBehaviorGoal(scenario: CtaScenario): GoalDefinition {
 			scenario.pages.length === 1
 				? `Просмотр страницы «${scenario.pages[0].page}»`
 				: 'Просмотр одной из указанных страниц',
-			`Прокрутка до ${scrollPercent}%`,
+			depth,
 			scenario.action
 		]
 	};
 }
 
 function galleryBehaviorGoal(scenario: GalleryScenario): GoalDefinition {
+	const viewed = photoStep + ' и закрыл его';
+	const manual = 'Ручное листание галереи от 32 пикселей';
 	const thumbnails = scenario.interaction === 'thumbnail';
 	const afterNavigation = scenario.interaction === 'rail-after-navigation';
 	return {
@@ -379,10 +237,10 @@ function galleryBehaviorGoal(scenario: GalleryScenario): GoalDefinition {
 		priority: 'medium',
 		eventName: scenario.id,
 		condition: afterNavigation
-			? 'Посетитель переходит с другой страницы сайта в раздел кухонь или шкафов и гардеробных, прокручивает страницу вниз до галереи и вручную листает её или открывает фотографию.'
+			? `Переход с другой страницы сайта → прокрутка вниз до галереи → ${manual} (если лента прокручивается) → ${viewed}.`
 			: thumbnails
 				? 'Посетитель прокручивает страницу до галереи, выбирает другую фотографию по миниатюре и открывает её.'
-				: 'Посетитель начинает просмотр с этой страницы, прокручивает её до галереи, вручную листает галерею и открывает фотографию. При переходе с другой страницы сайта действует отдельная цель.',
+				: `Прямой или внешний вход → прокрутка до галереи → ${manual} → ${viewed}.`,
 		pages: scenario.pages.map(({ page, path, articles }) => ({
 			scope: 'route',
 			label: page,
@@ -393,15 +251,16 @@ function galleryBehaviorGoal(scenario: GalleryScenario): GoalDefinition {
 			? [
 					'Переход с другой страницы сайта в раздел кухонь или шкафов и гардеробных',
 					'Прокрутка страницы вниз до галереи',
-					'Ручное листание галереи или открытие фотографии'
+					manual + ' (если лента прокручивается)',
+					viewed
 				]
 			: [
 					thumbnails
 						? `Просмотр страницы «${scenario.pages[0].page}»`
 						: `Прямой вход или переход с другого сайта на страницу «${scenario.pages[0].page}»`,
 					'Прокрутка страницы до галереи',
-					thumbnails ? 'Выбор другой фотографии' : 'Ручное листание галереи',
-					'Открытие фотографии'
+					thumbnails ? 'Выбор другой фотографии' : manual,
+					thumbnails ? 'Открытие фотографии' : viewed
 				]
 	};
 }

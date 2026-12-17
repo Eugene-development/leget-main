@@ -82,10 +82,10 @@
 			</EditableField>
 		</div>
 
-		<div class="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-4">
+		<div class="grid grid-cols-1 gap-6 sm:grid-cols-2 xl:grid-cols-4">
 			{#each advantages as adv}
 				<div
-					class="group rounded-2xl border border-surface-700/50 bg-surface-800/30 p-8 transition-all duration-500 hover:border-accent-500/20 hover:bg-surface-800/60"
+					class="group rounded-2xl border border-surface-700/50 bg-surface-800/30 p-8 wrap-anywhere transition-all duration-500 hover:border-accent-500/20 hover:bg-surface-800/60"
 				>
 					<div class="mb-5 text-4xl">{adv.icon}</div>
 					<h3 class="text-lg text-white">{adv.title}</h3>

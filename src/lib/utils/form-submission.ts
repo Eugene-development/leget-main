@@ -5,7 +5,32 @@ export const formAcceptedEvent = 'form_accepted';
 const formRejectedEvent = 'form_rejected';
 const formEvents = new EventTarget();
 
-type FormReceipt = { formId: string; event?: Event; goalEligible: boolean };
+type FormReceipt = {
+	formId: string;
+	event?: Event;
+	goalEligible: boolean;
+	claimDelivery?: () => (outcome: string, counter?: string) => void;
+};
+
+// The ticket stays inside the first-party receipt handler. Never pass it to ym.
+function deliveryReporter(ticket: string) {
+	return (outcome: string, counter?: string) => {
+		try {
+			const body = new FormData();
+			body.set('receipt', ticket);
+			body.set('outcome', outcome);
+			if (counter) body.set('counter', counter);
+			void fetch('/forms/goal-result', {
+				method: 'POST',
+				body,
+				keepalive: true,
+				credentials: 'omit'
+			}).catch(() => {});
+		} catch {
+			/* Diagnostics cannot change the successful form result. */
+		}
+	};
+}
 
 export function onFormAccepted(
 	listener: (formId: string, receipt: Omit<FormReceipt, 'formId'>) => void
@@ -35,7 +60,7 @@ export type FormResult = {
 	message: string;
 	goal_eligible?: boolean;
 };
-type Pending = { key: string; promise: Promise<FormResult> | null };
+type Pending = { key: string; lead?: string; promise: Promise<FormResult> | null };
 type FormVerification = {
 	formId: string;
 	signals: string;
@@ -50,6 +75,7 @@ export function recordFormVerification(event: SubmitEvent, evidence: FormVerific
 
 const transientFields = new Set([
 	'captcha_token',
+	'lead_ticket',
 	'submission_key',
 	'human_signals',
 	'form_ticket',
@@ -163,12 +189,13 @@ export function createFormSender(formId: string) {
 		const fingerprint = JSON.stringify(signature.sort((a, b) => a[0].localeCompare(b[0])));
 		let state = pending.get(fingerprint);
 		if (!state) {
-			state = { key: crypto.randomUUID(), promise: null };
+			state = { key: crypto.randomUUID(), promise: null, lead: typeof window === 'undefined' ? undefined : (window as Window & {__leadTicket?: string}).__leadTicket };
 			if (pending.size >= 20) pending.delete(pending.keys().next().value!);
 			pending.set(fingerprint, state);
 		}
 		if (state.promise) return state.promise;
 		body.set('submission_key', state.key);
+		if (state.lead && !endpoint.startsWith('crm-')) body.set('lead_ticket', state.lead);
 		const target = endpoint.startsWith('crm-')
 			? `${typeof window !== 'undefined' && window.location.pathname.startsWith('/admin/crm') ? '/admin/crm' : '/crm'}/api/intake/${endpoint === 'crm-offline' ? 'offline' : 'apply'}`
 			: `/forms/${endpoint}`;
@@ -202,13 +229,34 @@ export function createFormSender(formId: string) {
 					throw error;
 				}
 				pending.delete(fingerprint);
+				const report =
+					target.startsWith('/forms/') &&
+					result.goal_eligible === true &&
+					typeof result.goal_receipt === 'string'
+						? deliveryReporter(result.goal_receipt)
+						: undefined;
+				delete result.goal_receipt;
+				let claimed = false;
 				if (canNotify()) {
 					formEvents.dispatchEvent(
 						new CustomEvent<FormReceipt>(formAcceptedEvent, {
-							detail: { formId, event, goalEligible: result.goal_eligible === true }
+							detail: {
+								formId,
+								event,
+								goalEligible: result.goal_eligible === true,
+								...(report
+									? {
+											claimDelivery: () => {
+												claimed = true;
+												return report;
+											}
+										}
+									: {})
+							}
 						})
 					);
 				}
+				if (report && !claimed) report(canNotify() ? 'no_listener' : 'navigation');
 				return result as FormResult;
 			} catch (error) {
 				if (canNotify()) {

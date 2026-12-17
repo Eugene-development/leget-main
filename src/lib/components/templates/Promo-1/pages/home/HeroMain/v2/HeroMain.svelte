@@ -518,11 +518,11 @@
 				     колонки карточкам остаётся ~90px под текст — возвращаемся к двум,
 				     три включаем обратно на xl, где ширины снова хватает. -->
 				<div
-					class="hero-features grid w-full max-w-2xl grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-4 lg:grid-cols-2 xl:grid-cols-3"
+					class="hero-features grid w-full max-w-2xl grid-cols-2 gap-2 sm:grid-cols-3 sm:gap-4 lg:grid-cols-2 xl:grid-cols-3"
 				>
 					<!-- Карточка 1 -->
 					<div
-						class="flex items-center gap-2.5 rounded-xl border p-2.5 backdrop-blur-md transition-all duration-300 sm:p-3 {isLight
+						class="flex items-center gap-1.5 rounded-xl border p-2 sm:gap-2.5 backdrop-blur-md transition-all duration-300 sm:p-3 {isLight
 							? 'border-ink-200 bg-surface-raised/70 shadow-sm hover:border-ink-300 hover:bg-surface-raised'
 							: 'border-on-dark/5 bg-on-dark/5 hover:border-on-dark/10 hover:bg-on-dark/10'}"
 					>
@@ -564,7 +564,7 @@
 					</div>
 					<!-- Карточка 2 -->
 					<div
-						class="flex items-center gap-2.5 rounded-xl border p-2.5 backdrop-blur-md transition-all duration-300 sm:p-3 {isLight
+						class="flex items-center gap-1.5 rounded-xl border p-2 sm:gap-2.5 backdrop-blur-md transition-all duration-300 sm:p-3 {isLight
 							? 'border-ink-200 bg-surface-raised/70 shadow-sm hover:border-ink-300 hover:bg-surface-raised'
 							: 'border-on-dark/5 bg-on-dark/5 hover:border-on-dark/10 hover:bg-on-dark/10'}"
 					>
@@ -606,7 +606,7 @@
 					</div>
 					<!-- Карточка 3 -->
 					<div
-						class="flex items-center gap-2.5 rounded-xl border p-2.5 backdrop-blur-md transition-all duration-300 sm:p-3 {isLight
+						class="flex items-center gap-1.5 rounded-xl border p-2 sm:gap-2.5 backdrop-blur-md transition-all duration-300 sm:p-3 {isLight
 							? 'border-ink-200 bg-surface-raised/70 shadow-sm hover:border-ink-300 hover:bg-surface-raised'
 							: 'border-on-dark/5 bg-on-dark/5 hover:border-on-dark/10 hover:bg-on-dark/10'}"
 					>
@@ -648,7 +648,7 @@
 					</div>
 					<!-- Карточка 4 -->
 					<div
-						class="flex items-center gap-2.5 rounded-xl border p-2.5 backdrop-blur-md transition-all duration-300 sm:p-3 {isLight
+						class="flex items-center gap-1.5 rounded-xl border p-2 sm:gap-2.5 backdrop-blur-md transition-all duration-300 sm:p-3 {isLight
 							? 'border-ink-200 bg-surface-raised/70 shadow-sm hover:border-ink-300 hover:bg-surface-raised'
 							: 'border-on-dark/5 bg-on-dark/5 hover:border-on-dark/10 hover:bg-on-dark/10'}"
 					>
@@ -690,7 +690,7 @@
 					</div>
 					<!-- Карточка 5 -->
 					<div
-						class="flex items-center gap-2.5 rounded-xl border p-2.5 backdrop-blur-md transition-all duration-300 sm:p-3 {isLight
+						class="flex items-center gap-1.5 rounded-xl border p-2 sm:gap-2.5 backdrop-blur-md transition-all duration-300 sm:p-3 {isLight
 							? 'border-ink-200 bg-surface-raised/70 shadow-sm hover:border-ink-300 hover:bg-surface-raised'
 							: 'border-on-dark/5 bg-on-dark/5 hover:border-on-dark/10 hover:bg-on-dark/10'}"
 					>
@@ -738,7 +738,7 @@
 					</div>
 					<!-- Карточка 6 -->
 					<div
-						class="flex items-center gap-2.5 rounded-xl border p-2.5 backdrop-blur-md transition-all duration-300 sm:p-3 {isLight
+						class="flex items-center gap-1.5 rounded-xl border p-2 sm:gap-2.5 backdrop-blur-md transition-all duration-300 sm:p-3 {isLight
 							? 'border-ink-200 bg-surface-raised/70 shadow-sm hover:border-ink-300 hover:bg-surface-raised'
 							: 'border-on-dark/5 bg-on-dark/5 hover:border-on-dark/10 hover:bg-on-dark/10'}"
 					>
@@ -803,7 +803,7 @@
 
 					<!-- Заголовок карточки -->
 
-					<!-- Переключатель вкладок (2 ряда по 3 элемента) -->
+					<!-- Переключатель стилей -->
 					<div
 						class="style-tabs-grid rounded-2xl border p-2 transition-all duration-500 {isLight
 							? 'border-ink-200/60 bg-ink-100/60'
@@ -816,7 +816,7 @@
 									activeStyleIndex = idx;
 									activeHotspot = null;
 								}}
-								class="cursor-pointer rounded-xl px-3 py-3 text-center text-sm font-bold transition-all duration-300 sm:text-base {activeStyleIndex ===
+								class="cursor-pointer rounded-xl px-1 py-3 text-center text-sm font-bold transition-all duration-300 {activeStyleIndex ===
 								idx
 									? 'bg-link-500 text-on-accent shadow-md'
 									: isLight
@@ -1096,8 +1096,7 @@
 	/* Таблица стилей: сетка 2 ряда по 3 колонки */
 	.style-tabs-grid {
 		display: grid !important;
-		grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
-		grid-template-rows: repeat(2, minmax(0, 1fr)) !important;
+		grid-template-columns: repeat(auto-fit, minmax(min(100%, max(6.5rem, 30%)), 1fr)) !important;
 		gap: 8px !important;
 		width: 100% !important;
 	}

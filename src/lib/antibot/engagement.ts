@@ -40,13 +40,14 @@ export function documentEngagementBudget(doc: Document) {
 	return budget;
 }
 
-/** Only network/5xx failures fail open. Explicit server refusals suppress goals. */
+/** Promo-2 behavioral conversions require an affirmative response even during outages. */
 export async function checkEngagement(
 	template: string,
 	goal: string,
 	signal: AbortSignal,
 	request = fetch
 ) {
+	const strict = template === 'Promo-2' && /^promo_2_(behavior|zov)_/.test(goal);
 	try {
 		const response = await request('/antibot/engagement', {
 			method: 'POST',
@@ -54,13 +55,13 @@ export async function checkEngagement(
 			body: JSON.stringify({ template, goal }),
 			signal: AbortSignal.any([signal, AbortSignal.timeout(1500)])
 		});
-		if (response.status >= 500) return true;
+		if (response.status >= 500) return !strict;
 		if (!response.ok) return false;
 		return await response
 			.json()
 			.then((body) => body?.allowed === true)
 			.catch(() => false);
 	} catch {
-		return !signal.aborted;
+		return !strict && !signal.aborted;
 	}
 }

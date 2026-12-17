@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { CONTENT_DEVICE, type Device, type DevicePicker } from '$lib/utils/device-content';
 	import { setContext, type Component as SvelteComponent } from 'svelte';
 	import SingleVersionSettings from './SingleVersionSettings.svelte';
 	import { provideImageEditing } from '$lib/utils/image-editing.svelte';
@@ -19,7 +20,8 @@
 		component: Component,
 		componentType,
 		data = $bindable({}),
-		editContext = null,
+		editContext: sourceContext = null,
+		viewport = 'desktop',
 		isEditable = false,
 		componentId = null,
 		sitePhone = null,
@@ -31,6 +33,7 @@
 		componentType: string;
 		data: Record<string, unknown>;
 		editContext: EditContext | null;
+		viewport?: Device;
 		isEditable: boolean;
 		componentId?: string | null;
 		sitePhone?: string | null;
@@ -39,6 +42,25 @@
 		/** Only the page body of Promo-1 opts into motion. */
 		promoMotion?: boolean;
 	} = $props();
+
+	// Only the selected component changes when the pencil opens a device editor.
+	let target = $derived(viewport);
+	const editContext = $derived(
+		sourceContext?.device
+			? { ...sourceContext, device: { ...sourceContext.device, target } }
+			: sourceContext
+	);
+	setContext<DevicePicker>(CONTENT_DEVICE, {
+		get current() {
+			return target;
+		},
+		select(device) {
+			const content = sourceContext?.device?.content(componentType, false);
+			if (!content || target === device) return;
+			target = device;
+			data = content.read(device);
+		}
+	});
 
 	const visibility = createEditableVisibility({
 		getComponentType: () => componentType,

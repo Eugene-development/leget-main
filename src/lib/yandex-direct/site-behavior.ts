@@ -214,8 +214,9 @@ const promo2NavigationGallery: GalleryScenario = {
 };
 
 const furniturePages = promo2NavigationGallery.pages;
-const favoritesPage = { path: '/favorites', page: 'Избранное', articles: ['2.16.2.1'] };
-const photoPages = [...furniturePages, favoritesPage];
+const photoDelay = 3000;
+export const photoStep = `Держал фото проекта открытым от ${photoDelay / 1000} с в видимой вкладке`;
+export const ctaStep = `Две ручные прокрутки вниз с интервалом от 1 с до глубины ${scrollPercent}% или дальше, затем пауза от 3 с`;
 
 export const promo2GalleryDestinations = [
 	{ path: '/facades', page: 'Фасады', articles: [] },
@@ -223,12 +224,49 @@ export const promo2GalleryDestinations = [
 	{ path: '/equipment', page: 'Комплектация', articles: [] }
 ];
 
+const comparisonDelay = 8000;
+const returnDelay = 5000;
+const comparisonSteps = [
+	photoStep + ' и закрыл его',
+	`Через ${comparisonDelay / 1000} с или позже открыл другой проект в той же галерее и также просмотрел от 3 с до закрытия`
+];
+
 export const promo2Interest = {
+	kitchensCompared: {
+		id: 'promo_2_behavior_kitchens_compared',
+		name: 'Сравнил проекты кухонь',
+		pages: furniturePages.filter(({ path }) => path === '/kitchens'),
+		steps: comparisonSteps
+	},
+	wardrobesCompared: {
+		id: 'promo_2_behavior_wardrobes_compared',
+		name: 'Сравнил шкафы и гардеробные',
+		pages: furniturePages.filter(({ path }) => path === '/wardrobes'),
+		steps: comparisonSteps
+	},
+	reconsidered: {
+		id: 'promo_2_behavior_project_reconsidered',
+		name: 'Вернулся к проекту после сравнения',
+		pages: furniturePages,
+		steps: [
+			...comparisonSteps,
+			`Через ${returnDelay / 1000} с или позже снова просмотрел первое фото от 3 с до закрытия`
+		]
+	},
+	contactAfterComparison: {
+		id: 'promo_2_behavior_contact_after_comparison',
+		name: 'Перешёл к заказу проекта или записи в салон после сравнения',
+		pages: furniturePages.map(page => ({
+			...page,
+			articles: [...page.articles, ...zovScenarios.flatMap(s => s.path === page.path ? s.articles : [])]
+		})),
+		steps: [...comparisonSteps, 'На этой же странице нажал кнопку заказа проекта или записи в салон']
+	},
 	favorite: {
 		id: 'promo_2_behavior_favorite_added',
 		name: 'Сохранил фото кухни или шкафа',
-		pages: photoPages,
-		steps: ['Вручную добавил вариант в избранное', 'Вариант сохранён в браузере']
+		pages: furniturePages,
+		steps: [photoStep, 'Успешно сохранил этот же вариант в избранное']
 	},
 	sections: {
 		// Keep the event ID used by existing counters when updating this goal.
@@ -236,6 +274,7 @@ export const promo2Interest = {
 		name: 'Переход из галереи к фасадам, фурнитуре или комплектации',
 		pages: [...furniturePages, ...promo2GalleryDestinations],
 		steps: [
+			photoStep + ' и закрыл его',
 			'Нажал ссылку под галереей кухонь или шкафов и гардеробных',
 			'Открылась страница «Фасады», «Фурнитура» или «Комплектация»'
 		]
@@ -243,36 +282,29 @@ export const promo2Interest = {
 	revisit: {
 		id: 'promo_2_behavior_favorite_revisited',
 		name: 'Вернулся к сохранённому варианту',
-		pages: [favoritesPage],
+		pages: furniturePages,
 		steps: [
 			'Сохранил вариант в предыдущем визите',
-			'Открыл его фото в избранном после перерыва в активности от 30 минут'
+			'В новом визите открыл тот же проект в публичной галерее',
+			photoStep + ' и закрыл его'
 		]
 	},
 	copy: {
 		id: 'promo_2_behavior_photo_link_copied',
 		name: 'Скопировал ссылку на фото',
-		pages: photoPages,
-		steps: ['Открыл фотографию', 'Успешно скопировал ссылку кнопкой в окне фотографии']
+		pages: furniturePages,
+		steps: [photoStep, 'Успешно скопировал ссылку кнопкой в окне фотографии']
 	}
 };
 
-type InterestAction = keyof typeof promo2Interest;
-type InterestListener = (
-	event: MouseEvent,
-	action: Exclude<InterestAction, 'sections'>,
-	savedAt?: number
-) => void;
+type InterestAction = 'favorite' | 'copy';
+type InterestListener = (event: MouseEvent, action: InterestAction, id: string) => void;
 const interestListeners = new WeakMap<Document, InterestListener>();
 
-export function reportPromo2Interest(
-	event: MouseEvent,
-	action: Exclude<InterestAction, 'sections'>,
-	savedAt?: number
-) {
+export function reportPromo2Interest(event: MouseEvent, action: InterestAction, id: string) {
 	const target = event.target;
 	if (target instanceof Element && target.isConnected)
-		interestListeners.get(target.ownerDocument)?.(event, action, savedAt);
+		interestListeners.get(target.ownerDocument)?.(event, action, id);
 }
 
 type CatalogAction = 'favorite' | 'model' | 'glass';
@@ -325,13 +357,13 @@ function matchingPage<T extends BehaviorPage>(pages: T[], path: string) {
 	});
 }
 
-const photoListeners = new WeakMap<Document, (event: MouseEvent, rail: HTMLElement) => void>();
+const photoListeners = new WeakMap<Document, (event: MouseEvent, rail: HTMLElement, id: string, savedAt?: number) => void>();
 
-export function reportZovGalleryPhotoOpen(event: MouseEvent) {
+export function reportZovGalleryPhotoOpen(event: MouseEvent, id: string, savedAt?: number) {
 	const target = event.currentTarget;
 	if (!(target instanceof Element)) return;
 	const rail = target.closest<HTMLElement>(galleryRail);
-	if (rail) photoListeners.get(rail.ownerDocument)?.(event, rail);
+	if (rail) photoListeners.get(rail.ownerDocument)?.(event, rail, id, savedAt);
 }
 
 type BehaviorContext = {
@@ -405,28 +437,31 @@ export function installSiteBehavior(
 			: `leget:promo2:interest:${context.counterId}`;
 		if (!force && lastScope === scope && now - lastTouch < 1000) return;
 		const last = Number(visitStorage.getItem(scope + ':active'));
-		if (!last || now - last >= 30 * 60_000 || now < last)
+		if (!last || now - last >= 30 * 60_000 || now < last) {
+			clearProgress();
 			visitStorage.setItem(scope + ':start', String(now));
+		}
 		const start = Number(visitStorage.getItem(scope + ':start'));
 		visitStorage.setItem(scope + ':active', String(now));
 		lastScope = scope;
 		lastTouch = now;
 		return { storage: visitStorage, scope, start };
 	}
-	function interest(event: MouseEvent, action: InterestAction, savedAt?: number) {
+	function interest(event: MouseEvent, action: InterestAction, id: string) {
 		const page = current(event);
 		const context = getContext();
-		if (page?.template !== zovTemplate || !context) return;
-		const path = pagePath(context.url);
-		const scenario = promo2Interest[action];
-		if (!matchingPage(scenario.pages, path)) return;
-		finishVisitGoal(event, context, scenario.id, action === 'revisit', savedAt);
+		if (page?.template !== zovTemplate || !context?.publicPage || !id) return;
+		const viewed = activePhoto?.id === id && Date.now() - activePhoto.at >= photoDelay;
+		if (!viewed && !(action === 'favorite' && comparison?.last === id)) return;
+		finishVisitGoal(event, context, promo2Interest[action].id);
 	}
 	function finishVisitGoal(event: Event, context: BehaviorContext, goal: string, requiresOldFavorite = false, savedAt?: number) {
 		const state = visit(context, true);
 		if (requiresOldFavorite && (!state || !savedAt || savedAt >= state.start)) return;
+		if (requiresOldFavorite && context.template === zovTemplate && state && savedAt &&
+			state.start - savedAt < 30 * 60_000) return;
 		if (state && Number(state.storage.getItem(state.scope + ':' + goal)) === state.start) return;
-		if (context.template === 'Promo-1' && state && window.navigator?.locks) {
+		if (state && window.navigator?.locks) {
 			const goalKey = state.scope + ':' + goal;
 			const signal = controller.signal;
 			void window.navigator.locks.request(goalKey, async () => {
@@ -456,7 +491,24 @@ export function installSiteBehavior(
 	let manualScroll: { rail: HTMLElement; left: number; at: number } | undefined;
 	let startTouch: { rail: HTMLElement; x: number; y: number } | undefined;
 
+	// Project IDs stay in this document. Only goal IDs go to analytics.
+	let comparison: { first: string; firstAt: number; last: string; comparedAt?: number } | undefined;
+	let activePhoto: { id: string; at: number; savedAt?: number; galleryGoal?: string } | undefined;
+	let firstScroll: number | undefined;
+	let depthAt: number | undefined;
+	function clearProgress() {
+		comparison = undefined;
+		activePhoto = undefined;
+		firstScroll = depthAt = undefined;
+		if (landing?.template === zovTemplate) {
+			scrollIntentAt = -Infinity;
+			gallery = manualScroll = startTouch = undefined;
+		}
+	}
+	doc.addEventListener('visibilitychange', clearProgress);
+
 	function reset() {
+		clearProgress();
 		controller.abort();
 		controller = new AbortController();
 		key = '';
@@ -473,8 +525,10 @@ export function installSiteBehavior(
 	function current(event: Event) {
 		if (!event.isTrusted || doc.visibilityState !== 'visible') return;
 		const context = getContext();
-		if (context && (context.template === zovTemplate ||
-			(context.template === 'Promo-1' && context.publicPage && context.licenseId && event.type !== 'scroll')))
+		if (context?.template === zovTemplate && (!context.publicPage || window.navigator?.webdriver))
+			return;
+		if (context && event.type !== 'scroll' && (context.template === zovTemplate ||
+			(context.template === 'Promo-1' && context.publicPage && context.licenseId)))
 			visit(context);
 		const currentKey = context
 			? `${context.template}:${context.counterId}:${context.url.origin}${context.url.pathname}`
@@ -498,6 +552,8 @@ export function installSiteBehavior(
 				return;
 		}
 		const page = current(event);
+		if (page?.template === zovTemplate && (event.type === 'pointerdown' ||
+			(event.type === 'keydown' && (event as KeyboardEvent).repeat))) return;
 		if (page?.cta || page?.gallery) scrollIntentAt = event.timeStamp;
 	}
 
@@ -583,13 +639,11 @@ export function installSiteBehavior(
 				event.target !== state.element ||
 				manualScroll?.rail !== state.element ||
 				event.timeStamp - manualScroll.at > 1800 ||
-				Math.abs(state.element.scrollLeft - manualScroll.left) <= 1
+				Math.abs(state.element.scrollLeft - manualScroll.left) < 32
 			)
 				return;
 			manualScroll = undefined;
 			state.interacted = true;
-			if (galleryScenario.interaction === 'rail-after-navigation')
-				complete(event, page.template, galleryScenario.id);
 			return;
 		}
 
@@ -616,23 +670,81 @@ export function installSiteBehavior(
 
 		if (!page.cta || pageScrolled) return;
 		const distance = root.scrollHeight - root.clientHeight;
+		if (page.template === zovTemplate) {
+			if (!scrolledDown || distance <= 0) return;
+			firstScroll ??= scrollIntentAt;
+			if (scrollIntentAt - firstScroll >= 1000 && root.scrollTop / distance >= scrollPercent / 100)
+				depthAt ??= Date.now();
+			return;
+		}
 		pageScrolled = distance > 0 && root.scrollTop / distance >= scrollPercent / 100;
 	}
 
 	function click(event: MouseEvent, goal: string) {
 		const page = current(event);
+		if (page?.template === zovTemplate && comparison?.comparedAt) {
+			const context = getContext();
+			if (context?.publicPage && zovScenarios.some(s =>
+				s.path === pagePath(context.url) && s.buttons.includes(goal)
+			)) {
+				finishVisitGoal(event, context, promo2Interest.contactAfterComparison.id);
+			}
+		}
+		if (page?.template === zovTemplate && page.cta?.buttons.includes(goal) &&
+			depthAt !== undefined && Date.now() - depthAt >= 3000) {
+			const context = getContext();
+			if (context?.publicPage) finishVisitGoal(event, context, page.cta.id);
+		}
 		if (pageScrolled && page?.cta?.buttons.includes(goal))
 			complete(event, page.template, page.cta.id);
 	}
 
-	function photo(event: MouseEvent, rail: HTMLElement) {
-		const page = current(event);
-		const scenario = page?.gallery;
-		if (!page || !scenario || gallery?.element !== rail) return;
-		const { interaction } = scenario;
-		if (interaction === 'rail-after-navigation' || (interaction === 'rail' && gallery.interacted))
-			complete(event, page.template, scenario.id);
+	function comparePhoto(event: Event, id: string, now: number) {
+		const context = getContext();
+		if (!context?.publicPage || !id) return;
+		const path = pagePath(context.url);
+		if (!matchingPage(furniturePages, path)) return;
+		if (!comparison) {
+			comparison = { first: id, firstAt: now, last: id };
+			return;
+		}
+		if (comparison.last === id) return;
+		comparison.last = id;
+		if (id !== comparison.first && now - comparison.firstAt >= comparisonDelay) {
+			comparison.comparedAt ??= now;
+			const scenario = path === '/kitchens'
+				? promo2Interest.kitchensCompared
+				: promo2Interest.wardrobesCompared;
+			finishVisitGoal(event, context, scenario.id);
+		} else if (id === comparison.first && comparison.comparedAt &&
+			now - comparison.comparedAt >= returnDelay) {
+			finishVisitGoal(event, context, promo2Interest.reconsidered.id);
+		}
 	}
+
+	function photo(event: MouseEvent, rail: HTMLElement, id: string, savedAt?: number) {
+		const page = current(event);
+		if (page?.template !== zovTemplate || !getContext()?.publicPage || !id) return;
+		const ready = gallery?.element === rail &&
+			(gallery.interacted || (page.gallery?.interaction === 'rail-after-navigation' &&
+				rail.scrollWidth <= rail.clientWidth + 1));
+		activePhoto = { id, at: Date.now(), savedAt, galleryGoal: ready ? page.gallery?.id : undefined };
+	}
+
+	function photoClosed(event: Event) {
+		if (!activePhoto || !(event.target instanceof Element) ||
+			event.target.getAttribute('data-project-photo') !== activePhoto.id) return;
+		const page = current(event);
+		const context = getContext();
+		const view = activePhoto;
+		activePhoto = undefined;
+		if (!view || page?.template !== zovTemplate || !context?.publicPage ||
+			Date.now() - view.at < photoDelay) return;
+		comparePhoto(event, view.id, view.at);
+		if (view.galleryGoal) finishVisitGoal(event, context, view.galleryGoal);
+		if (view.savedAt) finishVisitGoal(event, context, promo2Interest.revisit.id, true, view.savedAt);
+	}
+	doc.addEventListener('close', photoClosed, true);
 
 	function projectPhoto(event: MouseEvent) {
 		const page = current(event);
@@ -679,8 +791,13 @@ export function installSiteBehavior(
 	doc.addEventListener('input', descriptionInput, true);
 	catalogListeners.set(doc, catalogAction);
 
+	const galleryDepartures = new WeakMap<MouseEvent, string>();
 	function catalogDeparture(event: MouseEvent, to: URL) {
 		const context = getContext();
+		if (context?.template === zovTemplate && context.publicPage && current(event) && comparison &&
+			to.origin === context.url.origin) {
+			galleryDepartures.set(event, key);
+		}
 		if (context?.template !== 'Promo-1' || !context.publicPage || !context.licenseId ||
 			!event.isTrusted || to.origin !== context.url.origin ||
 			disabled(context, pagePath(context.url)) || disabled(context, pagePath(to))) return;
@@ -730,7 +847,8 @@ export function installSiteBehavior(
 				? event.target.closest<HTMLAnchorElement>('a[data-gallery-destination]')
 				: null;
 		if (
-			!context ||
+			context?.template !== zovTemplate || !context.publicPage ||
+			galleryDepartures.get(event) !== `${context.template}:${context.counterId}:${from.origin}${from.pathname}` ||
 			!link ||
 			from.origin !== context.url.origin ||
 			!matchingPage(furniturePages, pagePath(from)) ||
@@ -738,12 +856,13 @@ export function installSiteBehavior(
 			link.href !== context.url.href
 		)
 			return;
-		interest(event, 'sections');
+		galleryDepartures.delete(event);
+		if (current(event)) finishVisitGoal(event, context, promo2Interest.sections.id);
 	}
 	function pageView() {
 		const context = getContext();
 		if (context && doc.visibilityState === 'visible' &&
-			(context.template === zovTemplate || (context.template === 'Promo-1' && context.publicPage && context.licenseId)))
+			((context.template === zovTemplate && context.publicPage && !window.navigator?.webdriver) || (context.template === 'Promo-1' && context.publicPage && context.licenseId)))
 			visit(context, true);
 	}
 	pageView();
@@ -758,6 +877,8 @@ export function installSiteBehavior(
 		reset,
 		destroy() {
 			reset();
+			doc.removeEventListener('visibilitychange', clearProgress);
+			doc.removeEventListener('close', photoClosed, true);
 			for (const type of inputEvents) doc.removeEventListener(type, intent, true);
 			for (const type of galleryInputEvents) doc.removeEventListener(type, galleryIntent, true);
 			doc.removeEventListener('click', projectPhoto, true);

@@ -6,7 +6,10 @@
 	import { enhance } from '$app/forms';
 	import type { ActionData, PageData, SubmitFunction } from './$types';
 	import { siteAppearanceStyle, type SiteAppearance } from '$lib/site-settings/appearance';
-	import { analyticsSettingsStatus } from '$lib/site-settings/analytics';
+	import {
+		analyticsSettingsStatus,
+		normalizeYandexVerification
+	} from '$lib/site-settings/analytics';
 
 	type Feedback = {
 		success?: boolean;
@@ -14,6 +17,7 @@
 		errors?: Record<string, string>;
 		values?: Partial<SiteAppearance> & {
 			yandexMetrica?: string;
+			yandexVerification?: string;
 			googleAnalytics?: string;
 			appearanceEnabled?: boolean;
 			designSystem?: string;
@@ -27,7 +31,7 @@
 	let { data, form }: { data: PageData; form: ActionData } = $props();
 	const sections = [
 		{ id: 'favicon', label: 'Логотип и фавиконка' },
-		{ id: 'analytics', label: 'Счётчики' },
+		{ id: 'analytics', label: 'Счётчики и Вебмастер' },
 		{ id: 'design-system', label: 'Дизайн-система' },
 		{ id: 'appearance', label: 'Базовый стиль' },
 		{ id: 'header-action', label: 'Кнопка в шапке' },
@@ -36,10 +40,24 @@
 	] as const;
 	type SectionId = (typeof sections)[number]['id'];
 	let activeSection = $state<SectionId>('favicon');
+	const icons: Record<SectionId, string> = {
+		favicon:
+			'M5 3h14a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2ZM3 17l5-5 4 4 4-5 5 5M14 8a1.5 1.5 0 1 0 3 0 1.5 1.5 0 1 0-3 0',
+		analytics: 'M4 4v16h17M9 15v-4m5 4V5m5 10V8',
+		'design-system': 'M12 3 2 8l10 5 10-5-10-5ZM2 12l10 5 10-5M2 16l10 5 10-5',
+		appearance:
+			'M4 7h3m4 0h9M4 17h9m4 0h3M7 7a2 2 0 1 0 4 0 2 2 0 1 0-4 0M13 17a2 2 0 1 0 4 0 2 2 0 1 0-4 0',
+		'header-action':
+			'M9 16H5a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v5M12 11l3 10 2-4 4-2-9-4Z',
+		'lead-catcher':
+			'M21 13a3 3 0 0 1-3 3h-7l-6 5v-5a3 3 0 0 1-2-3V7a3 3 0 0 1 3-3h12a3 3 0 0 1 3 3v6ZM8 10h8',
+		summary: 'M9 5h11M9 12h11M9 19h11M3 5l1 1 2-2M3 12l1 1 2-2M3 19l1 1 2-2'
+	};
 
 	function errorSection(errors: Feedback['errors']): SectionId | undefined {
 		if (!errors) return;
-		if (errors.yandexMetrica || errors.googleAnalytics) return 'analytics';
+		if (errors.yandexMetrica || errors.yandexVerification || errors.googleAnalytics)
+			return 'analytics';
 		if (errors.leadCatcherPolicyHref) return 'lead-catcher';
 		if (errors.headerButtonColor) return 'header-action';
 		if (errors.designSystem) return 'design-system';
@@ -59,6 +77,13 @@
 	}
 	const feedback = $derived((form as Feedback | null) ?? null);
 	const site = $derived(data.site);
+	const visibleSections = $derived(
+		sections.filter(
+			({ id }) =>
+				(id !== 'header-action' || site.templateId === 2) &&
+				(id !== 'lead-catcher' || site.leadCatcherAvailable)
+		)
+	);
 	const faviconUrl = $derived(
 		feedback && 'faviconUrl' in feedback ? feedback.faviconUrl : site.faviconUrl
 	);
@@ -66,6 +91,8 @@
 	// Начальный снимок нужен форме: после ввода поля живут независимо от обновлений load-data.
 	// svelte-ignore state_referenced_locally
 	let yandexMetrica = $state(data.site.yandexMetrica);
+	// svelte-ignore state_referenced_locally
+	let yandexVerification = $state(data.site.yandexVerification);
 	// svelte-ignore state_referenced_locally
 	let googleAnalytics = $state(data.site.googleAnalytics);
 	// svelte-ignore state_referenced_locally
@@ -119,6 +146,8 @@
 		const values = feedback?.values;
 		if (!values) return;
 		if (typeof values.yandexMetrica === 'string') yandexMetrica = values.yandexMetrica;
+		if (typeof values.yandexVerification === 'string')
+			yandexVerification = values.yandexVerification;
 		if (typeof values.googleAnalytics === 'string') googleAnalytics = values.googleAnalytics;
 		if (typeof values.primaryColor === 'string') primaryColor = values.primaryColor;
 		if (typeof values.accentColor === 'string') accentColor = values.accentColor;
@@ -191,38 +220,40 @@
 </svelte:head>
 
 {@html '<!-- THESIS: Общие настройки читаются как единый паспорт сайта, а не как россыпь несвязанных карточек. OWN-WORLD: Светло-серая инструментальная поверхность LEGET, белые рабочие листы, тонкие линии и один алый сигнал сохранения. STORY: Владелец проверяет домен, подключает favicon и аналитику, затем задаёт базовый визуальный характер всему сайту. FIRST VIEWPORT: Слева липкое оглавление и состояние, справа сразу видны favicon и последовательность настроек; сохранение завершает документ. FORM: Паспорт сайта с живым образцом, кандидат 7, seed 46fbd18f. FINISH: unreviewed and undocumented is unfinished; this build ends with the finish review, the verdict, and DESIGN.md -->'}
-<main class="min-h-screen bg-ink-50 text-text-primary">
-	<header class="border-b border-border-light bg-surface-card">
-		<div class="mx-auto max-w-[1440px] px-5 py-7 sm:px-8 lg:px-10">
-			<div class="flex flex-col gap-6 lg:flex-row lg:items-end lg:justify-between">
-				<div class="max-w-3xl">
-					<a
-						href="/"
-						class="mb-5 inline-flex min-h-11 items-center gap-2 text-sm text-text-secondary transition hover:text-link-600 focus-visible:ring-2 focus-visible:ring-link-600 focus-visible:ring-offset-2"
+<main class="settings min-h-screen bg-slate-50 text-slate-900">
+	<header class="bg-gradient-to-b from-teal-50 to-slate-50">
+		<div class="mx-auto max-w-[1440px] px-4 pt-5 sm:px-8 sm:pt-8">
+			<a
+				href="/"
+				class="inline-flex min-h-11 items-center gap-2 text-sm font-medium text-teal-800 hover:underline"
+			>
+				<svg
+					class="size-4"
+					viewBox="0 0 24 24"
+					fill="none"
+					stroke="currentColor"
+					stroke-width="2"
+					aria-hidden="true"
+				>
+					<path d="M19 12H5m6-6-6 6 6 6" stroke-linecap="round" stroke-linejoin="round" />
+				</svg>
+				На сайт
+			</a>
+			<div class="mt-2 flex flex-wrap items-center justify-between gap-4">
+				<h1 class="text-3xl text-balance sm:text-4xl">Общие настройки сайта</h1>
+				<div class="flex flex-wrap items-center gap-x-4 gap-y-2 text-sm">
+					<span class="wrap-anywhere text-slate-600">{site.domain}</span>
+					<span
+						class="inline-flex items-center gap-2 rounded-full bg-teal-100/60 px-3 py-1.5 font-medium text-teal-900"
 					>
 						<svg
-							class="h-4 w-4"
+							class="size-4"
 							viewBox="0 0 24 24"
 							fill="none"
 							stroke="currentColor"
-							aria-hidden="true"
+							stroke-width="2"
+							aria-hidden="true"><path d={icons.analytics} /></svg
 						>
-							<path
-								d="m15 18-6-6 6-6"
-								stroke-linecap="round"
-								stroke-linejoin="round"
-								style="stroke-width: var(--ds-icon-stroke-bold)"
-							/>
-						</svg>
-						На главную страницу сайта
-					</a>
-					<h1 class="text-4xl text-balance sm:text-5xl">Общие настройки сайта</h1>
-				</div>
-
-				<div class="flex flex-wrap items-center gap-x-5 gap-y-2 text-sm">
-					<span class="text-text-secondary">{site.domain}</span>
-					<span class="inline-flex items-center gap-2">
-						<span class="h-2 w-2 rounded-full bg-brand-500"></span>
 						{configuredCount} из 2 счётчиков
 					</span>
 				</div>
@@ -231,26 +262,51 @@
 	</header>
 
 	<div
-		class="mx-auto grid max-w-[1440px] grid-cols-1 gap-8 px-5 py-8 sm:px-8 lg:grid-cols-[240px_minmax(0,1fr)] lg:px-10 lg:py-10"
+		class="mx-auto grid max-w-[1440px] grid-cols-1 items-start gap-6 px-4 py-6 sm:px-8 sm:py-8 lg:grid-cols-[18rem_minmax(0,1fr)] xl:gap-8"
 	>
-		<aside class="lg:sticky lg:top-8 lg:self-start" aria-label="Разделы настроек">
-			<div class="border-b border-border-medium pb-5">
-				<p class="text-sm text-text-secondary">{site.name || 'Сайт без названия'}</p>
-				<p class="mt-1 text-xs text-text-secondary">Шаблон {site.templateId ?? 'не указан'}</p>
-			</div>
-			<nav
-				class="settings-nav flex gap-2 overflow-x-auto py-5 lg:flex-col"
-				aria-label="Разделы настроек"
+		<aside
+			class="panel min-w-0 p-4 lg:sticky lg:top-4 lg:max-h-[calc(100dvh-2rem)] lg:overflow-auto lg:p-5"
+			aria-label="Разделы настроек"
+		>
+			<div
+				class="flex flex-wrap items-center justify-between gap-1 px-1 lg:mb-4 lg:block lg:border-b lg:border-slate-100 lg:pb-5"
 			>
-				{#each sections.filter(({ id }) => (id !== 'header-action' || site.templateId === 2) && (id !== 'lead-catcher' || site.leadCatcherAvailable)) as section (section.id)}
+				<p class="font-semibold wrap-anywhere">{site.name || 'Сайт без названия'}</p>
+				<p class="text-sm text-slate-600 lg:mt-1">Шаблон {site.templateId ?? 'не указан'}</p>
+			</div>
+			<div class="mt-3 lg:hidden">
+				<select
+					aria-label="Раздел настроек"
+					class="settings-input font-medium"
+					bind:value={activeSection}
+				>
+					{#each visibleSections as section (section.id)}
+						<option value={section.id}>{section.label}</option>
+					{/each}
+				</select>
+			</div>
+			<nav class="hidden gap-1 lg:grid" aria-label="Разделы настроек">
+				{#each visibleSections as section (section.id)}
 					<button
 						type="button"
-						class="settings-nav-link"
+						class="flex min-h-12 items-center gap-3 rounded-xl border border-transparent px-3 py-2 text-left text-sm text-slate-700 transition-colors hover:bg-slate-50 aria-current:border-teal-200 aria-current:bg-teal-50 aria-current:font-semibold aria-current:text-teal-900"
 						aria-current={activeSection === section.id ? 'true' : undefined}
 						aria-controls={section.id}
 						data-goal-ignore="Переключение раздела настроек сайта"
 						onclick={() => (activeSection = section.id)}
 					>
+						<svg
+							class="size-5 shrink-0"
+							viewBox="0 0 24 24"
+							fill="none"
+							stroke="currentColor"
+							stroke-width="1.7"
+							stroke-linecap="round"
+							stroke-linejoin="round"
+							aria-hidden="true"
+						>
+							<path d={icons[section.id]} />
+						</svg>
 						{section.label}
 					</button>
 				{/each}
@@ -260,9 +316,9 @@
 		<div class="min-w-0">
 			{#if feedback?.message}
 				<div
-					class="mb-6 border px-4 py-3 text-sm {feedback.success
-						? 'border-ink-200 bg-surface-card text-text-primary'
-						: 'border-brand-500/30 bg-brand-50 text-brand-700'}"
+					class="mb-6 rounded-xl border px-4 py-3 text-sm {feedback.success
+						? 'border-teal-200 bg-teal-50 text-teal-900'
+						: 'border-rose-200 bg-rose-50 text-rose-800'}"
 					role={feedback.success ? 'status' : 'alert'}
 				>
 					{feedback.message}
@@ -270,11 +326,26 @@
 			{/if}
 
 			<section id="favicon" hidden={activeSection !== 'favicon'}>
-				<div class="grid gap-6 md:grid-cols-[minmax(0,1fr)_minmax(280px,0.7fr)] md:items-start">
+				<p
+					class="mb-5 flex items-start gap-3 rounded-2xl bg-teal-100/60 px-5 py-4 text-sm text-teal-950"
+				>
+					<svg
+						class="mt-0.5 size-5 shrink-0"
+						viewBox="0 0 24 24"
+						fill="none"
+						stroke="currentColor"
+						stroke-width="1.8"
+						aria-hidden="true"><circle cx="12" cy="12" r="9" /><path d="M12 11v6m0-10v2" /></svg
+					>
+					Логотип и фавиконка обновляются на сайте сразу после загрузки или удаления.
+				</p>
+				<div
+					class="panel grid items-center gap-6 p-5 sm:p-7 xl:grid-cols-[minmax(0,1fr)_minmax(17rem,0.65fr)]"
+				>
 					<div>
-						<h2 class="text-3xl">Фавиконка</h2>
-						<p class="mt-3 max-w-[65ch] text-sm text-text-secondary">
-							Загрузите файл с расширением .ico размером до 1 МБ.
+						<h2 class="text-xl sm:text-2xl">Фавиконка</h2>
+						<p class="mt-3 max-w-[65ch] text-sm text-slate-600">
+							Значок во вкладке браузера. Загрузите файл .ico размером до 1 МБ.
 						</p>
 
 						<form
@@ -285,27 +356,31 @@
 							class="mt-6 flex flex-col gap-3 sm:flex-row sm:items-end"
 						>
 							<label class="block min-w-0 flex-1 text-sm" for="favicon-file">
-								<span class="mb-2 block">Файл фавиконки</span>
+								<span class="mb-2 block font-medium">Файл фавиконки</span>
 								<input
 									id="favicon-file"
 									name="favicon"
 									type="file"
 									accept=".ico"
 									required
-									class="block w-full rounded-xl border-border-light bg-surface-card text-sm file:mr-4 file:min-h-11 file:border-0 file:bg-ink-100 file:px-4 file:text-text-primary hover:file:bg-ink-200 focus:ring-2 focus:ring-link-600"
+									class="block w-full min-w-0 cursor-pointer truncate rounded-xl border border-dashed border-slate-300 bg-white pr-2 text-sm text-slate-600 file:mr-3 file:min-h-11 file:cursor-pointer file:border-0 file:bg-slate-100 file:px-3 file:font-medium file:text-slate-800 hover:file:bg-teal-50"
 								/>
 							</label>
 							<button type="submit" class="settings-secondary-button">Загрузить</button>
 						</form>
 					</div>
 
-					<div class="border border-border-light bg-surface-card p-5">
+					<div class="min-w-0 rounded-2xl bg-slate-50 p-5">
 						<div class="flex items-center gap-4">
 							<div
-								class="flex h-16 w-16 shrink-0 items-center justify-center rounded-xl border border-border-light bg-ink-50"
+								class="flex size-14 shrink-0 items-center justify-center rounded-xl border border-slate-200 bg-white"
 							>
 								{#if faviconUrl}
-									<img src={publicMediaUrl(faviconUrl)} alt="Текущая фавиконка" class="h-8 w-8 object-contain" />
+									<img
+										src={publicMediaUrl(faviconUrl)}
+										alt="Текущая фавиконка"
+										class="h-8 w-8 object-contain"
+									/>
 								{:else}
 									<svg
 										class="h-7 w-7 text-text-secondary"
@@ -314,15 +389,18 @@
 										stroke="currentColor"
 										aria-hidden="true"
 									>
-										<path d="M5 19 19 5M8 5h11v11" style="stroke-width: var(--ds-icon-stroke)" />
+										<path
+											d="M3 12h18M12 3a9 9 0 1 0 0 18 9 9 0 1 0 0-18M12 3q-8 9 0 18 8-9 0-18"
+											style="stroke-width: var(--ds-icon-stroke)"
+										/>
 									</svg>
 								{/if}
 							</div>
 							<div class="min-w-0">
-								<p class="text-sm text-text-primary">
+								<p class="text-sm font-semibold text-slate-900">
 									{faviconUrl ? 'Фавиконка опубликована' : 'Используется иконка платформы'}
 								</p>
-								<p class="mt-1 text-xs break-words text-text-secondary">
+								<p class="mt-1 text-xs wrap-anywhere text-text-secondary">
 									{faviconUrl ?? 'Загрузите собственный файл'}
 								</p>
 							</div>
@@ -336,7 +414,7 @@
 							>
 								<button
 									type="submit"
-									class="min-h-11 text-sm text-brand-600 transition hover:text-brand-500 focus-visible:ring-2 focus-visible:ring-brand-500"
+									class="min-h-11 rounded-xl bg-rose-50 px-4 text-sm font-medium text-rose-800 transition hover:bg-rose-100"
 								>
 									Удалить фавиконку
 								</button>
@@ -344,10 +422,12 @@
 						{/if}
 					</div>
 				</div>
-				<div class="mt-8 grid gap-6 border-t border-border-light pt-8 md:grid-cols-[minmax(0,1fr)_minmax(280px,0.7fr)] md:items-start">
+				<div
+					class="panel mt-6 grid items-center gap-6 p-5 sm:p-7 xl:grid-cols-[minmax(0,1fr)_minmax(17rem,0.65fr)]"
+				>
 					<div>
-						<h2 class="text-3xl">Логотип сайта</h2>
-						<p class="mt-3 max-w-[65ch] text-sm text-text-secondary">
+						<h2 class="text-xl sm:text-2xl">Логотип сайта</h2>
+						<p class="mt-3 max-w-[65ch] text-sm text-slate-600">
 							Общий логотип для шапки и футера. Загрузите PNG, JPEG или WEBP размером до 2 МБ.
 						</p>
 						<form
@@ -358,31 +438,55 @@
 							class="mt-6 flex flex-col gap-3 sm:flex-row sm:items-end"
 						>
 							<label class="block min-w-0 flex-1 text-sm" for="logo-file">
-								<span class="mb-2 block">Файл логотипа</span>
+								<span class="mb-2 block font-medium">Файл логотипа</span>
 								<input
 									id="logo-file"
 									name="logo"
 									type="file"
 									accept="image/png,image/jpeg,image/webp"
 									required
-									class="block w-full rounded-xl border-border-light bg-surface-card text-sm file:mr-4 file:min-h-11 file:border-0 file:bg-ink-100 file:px-4 file:text-text-primary hover:file:bg-ink-200 focus:ring-2 focus:ring-link-600"
+									class="block w-full min-w-0 cursor-pointer truncate rounded-xl border border-dashed border-slate-300 bg-white pr-2 text-sm text-slate-600 file:mr-3 file:min-h-11 file:cursor-pointer file:border-0 file:bg-slate-100 file:px-3 file:font-medium file:text-slate-800 hover:file:bg-teal-50"
 								/>
 							</label>
-							<button type="submit" class="settings-secondary-button" data-goal-ignore="Настройки сайта: загрузка общего логотипа">Загрузить</button>
+							<button
+								type="submit"
+								class="settings-secondary-button"
+								data-goal-ignore="Настройки сайта: загрузка общего логотипа">Загрузить</button
+							>
 						</form>
 					</div>
-					<div class="border border-border-light bg-surface-card p-5">
+					<div class="min-w-0 rounded-2xl bg-slate-50 p-5">
 						{#if site.logoUrl}
-							<img src={publicMediaUrl(site.logoUrl)} alt="Текущий логотип сайта" class="h-16 max-w-full object-contain object-left" />
-							<form method="POST" action="?/deleteLogo" use:enhance={confirmLogoDelete} class="mt-5 border-t border-border-light pt-4">
+							<img
+								src={publicMediaUrl(site.logoUrl)}
+								alt="Текущий логотип сайта"
+								class="h-16 max-w-full object-contain object-left"
+							/>
+							<form
+								method="POST"
+								action="?/deleteLogo"
+								use:enhance={confirmLogoDelete}
+								class="mt-5 border-t border-border-light pt-4"
+							>
 								<button
 									type="submit"
-									class="min-h-11 text-sm text-brand-600 transition hover:text-brand-500 focus-visible:ring-2 focus-visible:ring-brand-500"
+									class="min-h-11 rounded-xl bg-rose-50 px-4 text-sm font-medium text-rose-800 transition hover:bg-rose-100"
 									data-goal-ignore="Настройки сайта: удаление общего логотипа"
-								>Удалить общий логотип</button>
+									>Удалить общий логотип</button
+								>
 							</form>
 						{:else}
-							<p class="text-sm text-text-secondary">Общий логотип не загружен</p>
+							<div class="flex items-center gap-4">
+								<svg
+									class="size-14 shrink-0 rounded-xl border border-slate-200 bg-white p-3 text-slate-500"
+									viewBox="0 0 24 24"
+									stroke="currentColor"
+									fill="none"
+									stroke-width="1.5"
+									aria-hidden="true"><path d={icons.favicon} /></svg
+								>
+								<p class="text-sm font-medium">Общий логотип не загружен</p>
+							</div>
 						{/if}
 					</div>
 				</div>
@@ -396,13 +500,17 @@
 				oninvalidcapture={revealInvalidField}
 			>
 				<section id="analytics" hidden={activeSection !== 'analytics'}>
-					<h2 class="text-3xl">Счётчики</h2>
+					<h2 class="text-xl sm:text-2xl">Счётчики и Вебмастер</h2>
 
-					<div class="mt-7 divide-y divide-border-light border-y border-border-light">
-						<div class="grid gap-4 py-6 md:grid-cols-[220px_minmax(0,1fr)] md:items-start">
+					<div class="mt-5 grid gap-5">
+						<div
+							class="panel grid gap-4 p-5 sm:p-6 md:grid-cols-[12rem_minmax(0,1fr)] md:items-start"
+						>
 							<div>
-								<label for="yandex-metrica" class="text-sm text-text-primary">Яндекс Метрика</label>
-								<p class="mt-1 text-xs text-text-secondary">Числовой ID счётчика</p>
+								<label for="yandex-metrica" class="text-sm font-semibold text-slate-900"
+									>Яндекс Метрика</label
+								>
+								<p class="mt-1 text-sm text-slate-600">Числовой ID счётчика</p>
 							</div>
 							<div>
 								<input
@@ -418,21 +526,60 @@
 									aria-invalid={feedback?.errors?.yandexMetrica ? 'true' : undefined}
 									class="settings-input"
 								/>
-								<p id="yandex-help" class="mt-2 text-xs text-text-secondary">
+								<p id="yandex-help" class="mt-2 text-sm text-slate-600">
 									Включаются карта кликов, точный показатель отказов и Вебвизор.
 								</p>
 								{#if feedback?.errors?.yandexMetrica}
-									<p id="yandex-error" class="mt-2 text-sm text-brand-700">
+									<p id="yandex-error" class="mt-2 text-sm text-rose-800">
 										{feedback.errors.yandexMetrica}
 									</p>
 								{/if}
 							</div>
 						</div>
 
-						<div class="grid gap-4 py-6 md:grid-cols-[220px_minmax(0,1fr)] md:items-start">
+						<div
+							class="panel grid gap-4 p-5 sm:p-6 md:grid-cols-[12rem_minmax(0,1fr)] md:items-start"
+						>
 							<div>
-								<label for="google-analytics" class="text-sm text-text-primary">Google tag</label>
-								<p class="mt-1 text-xs text-text-secondary">Analytics, Ads или единый тег</p>
+								<label for="yandex-verification" class="text-sm font-semibold text-slate-900"
+									>Яндекс Вебмастер</label
+								>
+								<p class="mt-1 text-sm text-slate-600">Подтверждение прав на сайт</p>
+							</div>
+							<div>
+								<input
+									id="yandex-verification"
+									name="yandexVerification"
+									bind:value={yandexVerification}
+									placeholder="Код или метатег yandex-verification"
+									autocomplete="off"
+									spellcheck="false"
+									aria-describedby={feedback?.errors?.yandexVerification
+										? 'verification-help verification-error'
+										: 'verification-help'}
+									aria-invalid={feedback?.errors?.yandexVerification ? 'true' : undefined}
+									class="settings-input"
+								/>
+								<p id="verification-help" class="mt-2 text-sm text-slate-600">
+									Вставьте метатег целиком или значение content. Сохраните настройки и запустите
+									проверку в Вебмастере. Чтобы удалить тег, очистите поле и сохраните настройки.
+								</p>
+								{#if feedback?.errors?.yandexVerification}
+									<p id="verification-error" class="mt-2 text-sm text-rose-800">
+										{feedback.errors.yandexVerification}
+									</p>
+								{/if}
+							</div>
+						</div>
+
+						<div
+							class="panel grid gap-4 p-5 sm:p-6 md:grid-cols-[12rem_minmax(0,1fr)] md:items-start"
+						>
+							<div>
+								<label for="google-analytics" class="text-sm font-semibold text-slate-900"
+									>Google tag</label
+								>
+								<p class="mt-1 text-sm text-slate-600">Analytics, Ads или единый тег</p>
 							</div>
 							<div>
 								<input
@@ -447,11 +594,11 @@
 									aria-invalid={feedback?.errors?.googleAnalytics ? 'true' : undefined}
 									class="settings-input uppercase"
 								/>
-								<p id="google-help" class="mt-2 text-xs text-text-secondary">
+								<p id="google-help" class="mt-2 text-sm text-slate-600">
 									Поддерживаются идентификаторы G-, GT-, AW- и DC-.
 								</p>
 								{#if feedback?.errors?.googleAnalytics}
-									<p id="google-error" class="mt-2 text-sm text-brand-700">
+									<p id="google-error" class="mt-2 text-sm text-rose-800">
 										{feedback.errors.googleAnalytics}
 									</p>
 								{/if}
@@ -460,15 +607,21 @@
 					</div>
 				</section>
 
-				<section id="design-system" hidden={activeSection !== 'design-system'}>
-					<h2 class="text-3xl">Дизайн-система</h2>
+				<section
+					class="panel p-5 sm:p-7"
+					id="design-system"
+					hidden={activeSection !== 'design-system'}
+				>
+					<h2 class="text-xl sm:text-2xl">Дизайн-система</h2>
 
-					<div class="mt-7 grid gap-4 py-2 md:grid-cols-[220px_minmax(0,1fr)] md:items-start">
+					<div
+						class="mt-6 grid gap-4 border-t border-slate-100 pt-6 md:grid-cols-[220px_minmax(0,1fr)] md:items-start"
+					>
 						<div>
-							<label for="design-system-select" class="text-sm text-text-primary"
+							<label for="design-system-select" class="text-sm font-semibold text-slate-900"
 								>Система сайта</label
 							>
-							<p class="mt-1 text-xs text-text-secondary">Применяется ко всем страницам</p>
+							<p class="mt-1 text-sm text-slate-600">Применяется ко всем страницам</p>
 						</div>
 						<div>
 							{#if hasSystemChoice}
@@ -492,9 +645,7 @@
 								<!-- Выбирать не из чего: держим значение скрытым полем, чтобы сохранение
 								     формы не стёрло текущую систему, и объясняем словами. -->
 								<input type="hidden" name="designSystem" value={designSystem} />
-								<p
-									class="border border-border-light bg-surface-card px-4 py-3 text-sm text-text-primary"
-								>
+								<p class="rounded-xl bg-slate-50 px-4 py-3 text-sm font-semibold text-slate-900">
 									{#if !designSystemsAvailable}
 										Список систем сейчас получить не удалось. Сайт остаётся на текущей системе «{selectedSystem?.name ??
 											designSystem}».
@@ -505,7 +656,7 @@
 									{/if}
 								</p>
 							{/if}
-							<p id="design-system-help" class="mt-2 text-xs text-text-secondary">
+							<p id="design-system-help" class="mt-2 text-sm text-slate-600">
 								{#if selectedSystem?.description}
 									{selectedSystem.description}
 								{:else}
@@ -513,7 +664,7 @@
 								{/if}
 							</p>
 							{#if feedback?.errors?.designSystem}
-								<p id="design-system-error" class="mt-2 text-sm text-brand-700">
+								<p id="design-system-error" class="mt-2 text-sm text-rose-800">
 									{feedback.errors.designSystem}
 								</p>
 							{/if}
@@ -522,11 +673,11 @@
 				</section>
 
 				<section id="appearance" hidden={activeSection !== 'appearance'}>
-					<div class="grid gap-8 xl:grid-cols-[minmax(0,1fr)_360px]">
-						<div>
-							<h2 class="text-3xl">Базовый стиль</h2>
+					<div class="grid items-start gap-6 xl:grid-cols-[minmax(0,1fr)_21rem]">
+						<div class="panel min-w-0 p-5 sm:p-6">
+							<h2 class="text-xl sm:text-2xl">Базовый стиль</h2>
 							<label
-								class="mt-6 flex cursor-pointer items-start gap-3 border-y border-border-light py-4 text-sm"
+								class="mt-5 flex cursor-pointer items-start gap-3 rounded-xl bg-slate-50 p-4 text-sm"
 							>
 								<input
 									type="checkbox"
@@ -539,9 +690,9 @@
 								/>
 								<span
 									aria-hidden="true"
-									class="relative mt-0.5 h-7 w-12 shrink-0 rounded-full border border-border-medium transition-colors peer-focus-visible:outline-2 peer-focus-visible:outline-offset-4 peer-focus-visible:outline-link-600 motion-reduce:transition-none"
-									class:bg-ink-900={appearanceEnabled}
-									class:bg-ink-200={!appearanceEnabled}
+									class="relative mt-0.5 h-7 w-12 shrink-0 rounded-full border border-border-medium transition-colors peer-focus-visible:outline-2 peer-focus-visible:outline-offset-4 peer-focus-visible:outline-teal-700 motion-reduce:transition-none"
+									class:bg-teal-700={appearanceEnabled}
+									class:bg-slate-300={!appearanceEnabled}
 								>
 									<span
 										class="absolute top-0.75 left-0.75 h-5 w-5 rounded-full bg-surface-card shadow-sm transition-transform motion-reduce:transition-none"
@@ -552,7 +703,7 @@
 									<span id="appearance-label" class="block text-text-primary"
 										>Применить базовый стиль ко всему сайту</span
 									>
-									<span id="appearance-help" class="mt-1 block text-xs text-text-secondary">
+									<span id="appearance-help" class="mt-1 block text-sm text-slate-600">
 										{#if appearanceEnabled}
 											Включён: настройки ниже применятся ко всему сайту после сохранения.
 										{:else}
@@ -568,7 +719,7 @@
 								disabled={!appearanceEnabled}
 								class:opacity-50={!appearanceEnabled}
 							>
-								<legend class="text-sm text-text-primary">Основные цвета</legend>
+								<legend class="text-sm font-semibold text-slate-900">Основные цвета</legend>
 								<div class="mt-4 divide-y divide-border-light border-y border-border-light">
 									{@render colorField(
 										'primaryColor',
@@ -608,7 +759,7 @@
 								aria-label="Шрифты и скругления"
 							>
 								<label class="block text-sm" for="font-preset">
-									<span class="mb-2 block text-text-primary">Пара шрифтов</span>
+									<span class="mb-2 block font-semibold text-slate-900">Пара шрифтов</span>
 									<select
 										id="font-preset"
 										name="fontPreset"
@@ -619,13 +770,13 @@
 										<option value="modern">Современная</option>
 										<option value="classic">Классическая</option>
 									</select>
-									<span class="mt-2 block text-xs text-text-secondary">
+									<span class="mt-2 block text-sm text-slate-600">
 										Заголовок и основной текст меняются согласованно.
 									</span>
 								</label>
 
 								<label class="block text-sm" for="radius-preset">
-									<span class="mb-2 block text-text-primary">Форма углов</span>
+									<span class="mb-2 block font-semibold text-slate-900">Форма углов</span>
 									<select
 										id="radius-preset"
 										name="radiusPreset"
@@ -636,18 +787,18 @@
 										<option value="balanced">Сбалансированная</option>
 										<option value="soft">Мягкая</option>
 									</select>
-									<span class="mt-2 block text-xs text-text-secondary">
+									<span class="mt-2 block text-sm text-slate-600">
 										Меняет единую шкалу скруглений компонентов.
 									</span>
 								</label>
 							</fieldset>
 						</div>
 
-						<div class="xl:sticky xl:top-8 xl:self-start" class:opacity-50={!appearanceEnabled}>
-							<p class="mb-3 text-xs text-text-secondary">
+						<div class="panel min-w-0 p-4 xl:sticky xl:top-4" class:opacity-50={!appearanceEnabled}>
+							<p class="mb-3 text-sm font-semibold text-slate-700">
 								{appearanceEnabled ? 'Живой образец' : 'Образец не применяется'}
 							</p>
-							<div class="overflow-hidden border border-border-light bg-surface-card shadow-sm">
+							<div class="overflow-hidden rounded-xl border border-slate-200">
 								<div class="space-y-4 p-4" style={previewStyle} data-ds-contrast-root>
 									{#each ['light', 'dark'] as theme}
 										<div
@@ -686,11 +837,22 @@
 				</section>
 
 				{#if site.templateId === 2}
-					<section id="header-action" hidden={activeSection !== 'header-action'}>
-						<h2 class="text-3xl">Кнопка в шапке</h2>
+					<section
+						class="panel p-5 sm:p-7"
+						id="header-action"
+						hidden={activeSection !== 'header-action'}
+					>
+						<h2 class="text-xl sm:text-2xl">Кнопка в шапке</h2>
 						<input type="hidden" name="headerButtonSettings" value="1" />
-						<label class="mt-6 flex min-h-11 items-center gap-3 text-sm">
-							<input type="checkbox" name="headerButtonCustom" bind:checked={headerButtonCustom} />
+						<label
+							class="mt-6 mb-4 flex min-h-11 cursor-pointer items-center gap-3 rounded-xl bg-teal-50 p-4 text-sm font-medium text-teal-950"
+						>
+							<input
+								type="checkbox"
+								class="size-5 shrink-0 rounded border-slate-300 text-teal-700 focus:ring-teal-600"
+								name="headerButtonCustom"
+								bind:checked={headerButtonCustom}
+							/>
 							Свой цвет
 						</label>
 						<fieldset
@@ -706,12 +868,13 @@
 								(value) => (headerButtonColor = value)
 							)}
 						</fieldset>
-						<p class="mt-4 text-sm text-text-secondary">
+						<p class="mt-4 text-sm text-slate-600">
 							{headerButtonCustom
 								? 'Индивидуальный цвет сайта'
 								: 'Используется цвет дизайн-системы'}
 						</p>
-						<div class="mt-6 border border-border-light bg-surface-card p-6">
+						<div class="mt-6 rounded-xl bg-slate-50 p-5">
+							<p class="mb-3 text-sm font-medium text-slate-600">Предпросмотр</p>
 							<button
 								type="button"
 								class="ds-header-action inline-flex min-h-11 items-center gap-2 overflow-hidden rounded-lg px-5 py-3 text-sm font-medium"
@@ -726,24 +889,33 @@
 				{/if}
 
 				{#if site.leadCatcherAvailable}
-					<section id="lead-catcher" hidden={activeSection !== 'lead-catcher'}>
-						<h2 class="text-3xl">Ловец лидов</h2>
+					<section
+						class="panel p-5 sm:p-7"
+						id="lead-catcher"
+						hidden={activeSection !== 'lead-catcher'}
+					>
+						<h2 class="text-xl sm:text-2xl">Ловец лидов</h2>
 						<input type="hidden" name="leadCatcherSettings" value="1" />
-						<label class="mt-6 flex min-h-11 items-center gap-3 text-sm">
+						<label
+							class="mt-6 mb-4 flex min-h-11 cursor-pointer items-center gap-3 rounded-xl bg-teal-50 p-4 text-sm font-medium text-teal-950"
+						>
 							<input
 								type="checkbox"
+								class="size-5 shrink-0 rounded border-slate-300 text-teal-700 focus:ring-teal-600"
 								name="leadCatcherEnabled"
 								bind:checked={leadCatcherEnabled}
 								aria-describedby="lead-catcher-help"
 							/>
 							Показывать форму при уходе со страницы
 						</label>
-						<p id="lead-catcher-help" class="max-w-prose text-sm text-text-secondary">
+						<p id="lead-catcher-help" class="max-w-prose text-sm text-slate-600">
 							Форма консультации появляется, когда посетитель уводит курсор за верхнюю границу
 							страницы. Показ возможен после 15 секунд на сайте и не чаще раза в сутки.
 						</p>
 						<label class="mt-6 block max-w-md text-sm" for="lead-catcher-policy">
-							<span class="mb-2 block text-text-primary">Путь к политике конфиденциальности</span>
+							<span class="mb-2 block font-semibold text-slate-900"
+								>Путь к политике конфиденциальности</span
+							>
 							<input
 								id="lead-catcher-policy"
 								name="leadCatcherPolicyHref"
@@ -756,11 +928,11 @@
 									: 'lead-catcher-policy-help'}
 								aria-invalid={feedback?.errors?.leadCatcherPolicyHref ? 'true' : undefined}
 							/>
-							<span id="lead-catcher-policy-help" class="mt-2 block text-xs text-text-secondary">
+							<span id="lead-catcher-policy-help" class="mt-2 block text-sm text-slate-600">
 								Укажите существующую страницу сайта. По умолчанию используется /privacy.
 							</span>
 							{#if feedback?.errors?.leadCatcherPolicyHref}
-								<span id="lead-catcher-policy-error" class="mt-2 block text-sm text-brand-700">
+								<span id="lead-catcher-policy-error" class="mt-2 block text-sm text-rose-800">
 									{feedback.errors.leadCatcherPolicyHref}
 								</span>
 							{/if}
@@ -768,9 +940,11 @@
 					</section>
 				{/if}
 
-				<section id="summary" hidden={activeSection !== 'summary'}>
-					<h2 class="text-3xl">Сводка</h2>
-					<dl class="mt-6 divide-y divide-border-light border-y border-border-light text-sm">
+				<section class="panel p-5 sm:p-7" id="summary" hidden={activeSection !== 'summary'}>
+					<h2 class="text-xl sm:text-2xl">Сводка</h2>
+					<dl
+						class="mt-5 divide-y divide-slate-200 rounded-xl bg-slate-50 px-5 text-sm [&_dd]:font-semibold [&_dd]:wrap-anywhere"
+					>
 						<div class="flex flex-wrap justify-between gap-3 py-4">
 							<dt class="text-text-secondary">Область применения</dt>
 							<dd>Все публичные страницы</dd>
@@ -778,6 +952,18 @@
 						<div class="flex flex-wrap justify-between gap-3 py-4">
 							<dt class="text-text-secondary">Яндекс Метрика</dt>
 							<dd>{analyticsSettingsStatus(yandexMetrica, site.yandexMetrica, 'yandex')}</dd>
+						</div>
+						<div class="flex flex-wrap justify-between gap-3 py-4">
+							<dt class="text-text-secondary">Яндекс Вебмастер</dt>
+							<dd>
+								{#if yandexVerification.trim() && !normalizeYandexVerification(yandexVerification)}
+									Некорректный код
+								{:else if normalizeYandexVerification(yandexVerification) !== site.yandexVerification}
+									{yandexVerification.trim() ? 'Тег будет сохранён' : 'Тег будет удалён'}
+								{:else}
+									{site.yandexVerification ? 'Тег сохранён' : 'Тег не задан'}
+								{/if}
+							</dd>
 						</div>
 						<div class="flex flex-wrap justify-between gap-3 py-4">
 							<dt class="text-text-secondary">Google tag</dt>
@@ -790,8 +976,11 @@
 					</dl>
 				</section>
 				<div
-					class="mt-8 flex flex-col gap-3 border-t border-border-medium pt-6 sm:flex-row sm:items-center sm:justify-end"
+					class="panel mt-6 flex flex-col gap-4 p-5 sm:flex-row sm:items-center sm:justify-between sm:px-6"
 				>
+					<p class="max-w-prose text-sm text-slate-600">
+						Сохранятся изменения во всех разделах настроек.
+					</p>
 					<button
 						type="submit"
 						class="settings-primary-button"
@@ -820,10 +1009,10 @@
 	value: string,
 	setValue: (value: string) => void
 )}
-	<div class="grid gap-3 py-4 sm:grid-cols-[180px_minmax(0,1fr)] sm:items-center">
+	<div class="grid gap-3 py-4 sm:grid-cols-[minmax(8rem,1fr)_minmax(0,1.15fr)] sm:items-center">
 		<div>
-			<label for={name} class="text-sm text-text-primary">{label}</label>
-			<p class="mt-1 text-xs text-text-secondary">{description}</p>
+			<label for={name} class="text-sm font-semibold text-slate-900">{label}</label>
+			<p class="mt-1 text-sm text-slate-600">{description}</p>
 		</div>
 		<div class="flex items-center gap-3">
 			<input
@@ -831,7 +1020,7 @@
 				type="color"
 				{value}
 				oninput={(event) => setValue(event.currentTarget.value)}
-				class="h-11 w-14 cursor-pointer rounded-lg border border-border-light bg-surface-card p-1"
+				class="h-11 w-14 shrink-0 cursor-pointer rounded-lg border border-border-light bg-surface-card p-1"
 				aria-label={`Выбрать цвет: ${label}`}
 			/>
 			<input
@@ -843,13 +1032,13 @@
 				pattern={'#[0-9A-Fa-f]{6}'}
 				maxlength="7"
 				required
-				class="settings-input max-w-44 font-mono uppercase"
+				class="settings-input max-w-44 min-w-0 font-mono uppercase"
 				aria-invalid={feedback?.errors?.[name] ? 'true' : undefined}
 				aria-describedby={feedback?.errors?.[name] ? `${name}-error` : undefined}
 			/>
 		</div>
 		{#if feedback?.errors?.[name]}
-			<p id={`${name}-error`} class="text-sm text-brand-700 sm:col-start-2">
+			<p id={`${name}-error`} class="text-sm text-rose-800 sm:col-start-2">
 				{feedback.errors[name]}
 			</p>
 		{/if}
@@ -857,103 +1046,76 @@
 {/snippet}
 
 <style>
-	:global(.settings-nav-link) {
-		display: inline-flex;
-		min-height: 44px;
-		align-items: center;
-		white-space: nowrap;
-		border-radius: var(--ds-radius-xl);
-		padding: 0 0.75rem;
-		font-size: var(--text-sm);
-		color: var(--ds-color-text-secondary);
-		transition:
-			color var(--ds-motion-duration-ui) var(--ds-motion-ease-ui),
-			background-color var(--ds-motion-duration-ui) var(--ds-motion-ease-ui);
+	.settings {
+		font-family: Inter, system-ui, sans-serif;
 	}
 
-	:global(.settings-nav) {
-		scrollbar-width: none;
+	.settings :is(h1, h2) {
+		font-family: inherit;
+		font-weight: 650;
+		line-height: 1.3;
+		letter-spacing: -0.02em;
 	}
 
-	:global(.settings-nav::-webkit-scrollbar) {
-		display: none;
+	.panel {
+		border: 1px solid var(--color-slate-200);
+		border-radius: 1.125rem;
+		background-color: var(--color-white);
+		box-shadow: 0 3px 12px rgb(15 23 42 / 4%);
 	}
 
-	:global(.settings-nav-link:hover) {
-		background: var(--ds-color-surface-card);
-		color: var(--ds-color-text-primary);
-	}
-
-	:global(.settings-nav-link[aria-current='true']) {
-		background: var(--ds-color-surface-card);
-		color: var(--ds-color-text-primary);
-		font-weight: 600;
-	}
-
-	:global(.settings-nav-link:focus-visible),
-	:global(.settings-input:focus-visible),
-	:global(.settings-primary-button:focus-visible),
-	:global(.settings-secondary-button:focus-visible) {
-		outline: 2px solid var(--color-link-600);
+	.settings :is(a, button, input, select):focus-visible {
+		outline: 2px solid var(--color-teal-700);
 		outline-offset: 2px;
 	}
 
-	:global(.settings-input) {
+	.settings-input {
 		display: block;
-		min-height: 44px;
+		min-height: 2.875rem;
 		width: 100%;
-		border: 1px solid var(--ds-color-border-light);
-		border-radius: var(--ds-radius-xl);
-		background: var(--ds-color-surface-card);
+		border: 1px solid var(--color-slate-300);
+		border-radius: 0.75rem;
+		background-color: var(--color-white);
 		padding: 0.625rem 0.875rem;
-		font-size: var(--text-sm);
-		color: var(--ds-color-text-primary);
+		font-size: 1rem;
+		color: var(--color-slate-900);
 	}
 
-	:global(.settings-input[aria-invalid='true']) {
-		border-color: var(--color-brand-500);
+	select.settings-input {
+		padding-right: 2.25rem;
 	}
 
-	:global(.settings-primary-button),
-	:global(.settings-secondary-button) {
+	.settings-input[aria-invalid='true'] {
+		border-color: var(--color-rose-600);
+	}
+
+	.settings-primary-button,
+	.settings-secondary-button {
 		display: inline-flex;
-		min-height: 44px;
+		min-height: 2.875rem;
 		align-items: center;
 		justify-content: center;
-		border-radius: var(--ds-radius-xl);
-		padding: 0.7rem 1.15rem;
-		font-size: var(--text-sm);
-		transition:
-			background-color var(--ds-motion-duration-ui) var(--ds-motion-ease-ui),
-			color var(--ds-motion-duration-ui) var(--ds-motion-ease-ui);
+		border-radius: 0.75rem;
+		padding: 0.625rem 1.125rem;
+		font-size: 0.875rem;
+		font-weight: 600;
+		background: var(--color-teal-700);
+		color: var(--color-white);
+		transition: background-color 150ms;
 	}
 
-	:global(.settings-primary-button) {
-		background: var(--color-ink-900);
-		color: var(--color-on-dark);
+	.settings-primary-button {
+		flex-shrink: 0;
 	}
 
-	:global(.settings-primary-button:hover) {
-		background: var(--color-ink-700);
+	.settings-primary-button:hover,
+	.settings-secondary-button:hover {
+		background: var(--color-teal-800);
 	}
 
-	:global(.settings-secondary-button) {
-		border: 1px solid var(--ds-color-border-light);
-		background: var(--ds-color-surface-card);
-		color: var(--ds-color-text-primary);
-	}
-
-	:global(.settings-secondary-button:hover) {
-		background: var(--color-ink-100);
-	}
-
-	:global(.settings-primary-button:disabled) {
+	.settings-primary-button:disabled {
 		cursor: progress;
 		opacity: 0.72;
-	}
-
-	:global(.settings-primary-button:disabled:hover) {
-		background: var(--color-ink-900);
 	}
 
 	.settings-button-spinner {

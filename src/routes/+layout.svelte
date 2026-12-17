@@ -2,6 +2,7 @@
 	import { version } from '$app/environment';
 	import { readDesignSystem } from '$lib/design-systems/registry';
 	import { hasSiteAppearance } from '$lib/site-settings/appearance';
+	import { normalizeYandexVerification } from '$lib/site-settings/analytics';
 	import { canonicalUrl } from '$lib/seo.js';
 	import { afterNavigate, onNavigate, replaceState } from '$app/navigation';
 	import { navigating, page } from '$app/state';
@@ -142,6 +143,9 @@
 	const activeSite = $derived(
 		page.data?.pageData?.site ?? page.error?.pageData?.site ?? page.data?.site ?? null
 	);
+	const yandexVerification = $derived(
+		normalizeYandexVerification(activeSite?.header?.data?.yandexVerification)
+	);
 	const activeTemplateId = $derived(activeSite?.templateId ?? null);
 	const activeDesignSystem = $derived(readDesignSystem(activeSite?.header?.data));
 	const activeHasSiteAppearance = $derived(
@@ -170,6 +174,9 @@
 		<meta name="robots" content="noindex, nofollow" />
 	{:else if page.status >= 200 && page.status < 300}
 		<link rel="canonical" href={seoCanonical} />
+		{#if yandexVerification}
+			<meta name="yandex-verification" content={yandexVerification} />
+		{/if}
 	{/if}
 <link rel="icon" href={favicon} /></svelte:head>
 

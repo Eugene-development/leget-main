@@ -124,8 +124,14 @@
 		}
 	}
 
-	// Синхронизация из внешних данных
+	// Switching devices also changes the saved visibility of this version.
+	let previousTarget: string | undefined;
 	$effect(() => {
+		const target = editContext?.device?.target;
+		if (previousTarget !== target) {
+			previousTarget = target;
+			hasManuallySelected = false;
+		}
 		const ver = (data?.[actualVersionKey] as 'v1' | 'v2' | 'v3' | 'v4' | 'v5' | 'disabled') ?? 'v1';
 		if (!hasManuallySelected && ver !== selectedVersion) {
 			selectedVersion = ver;

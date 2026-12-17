@@ -5,6 +5,8 @@ import { CLIENT_COOKIE } from '$lib/server/client-session';
 import type { RequestHandler } from './$types';
 
 const endpoints = new Map([
+	['lead-visit', { path: 'track/lead', authenticated: false }],
+	['goal-result', { path: 'track/form-goal', authenticated: false }],
 	['contact', { path: 'notify/contact', authenticated: false }],
 	['service-request', { path: 'notify/service-request', authenticated: false }],
 	['partner-application', { path: 'partner/apply', authenticated: true }],

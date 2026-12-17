@@ -1,3 +1,4 @@
+import { goalReasons } from '$lib/yandex-direct/goal-reasons';
 import { error } from '@sveltejs/kit';
 import type { Cookies } from '@sveltejs/kit';
 import { adminAuthApi } from '$lib/server/admin-api';
@@ -19,7 +20,8 @@ export function siteTemplate(site: GoalsSite): string {
 		: 'Test';
 }
 export async function requireGoalsSite(cookies: Cookies, hostname: string) {
-	const token = cookies.get(GOALS_COOKIE) || cookies.get('leget_client_jwt');
+	const editorToken = cookies.get(GOALS_COOKIE);
+	const token = editorToken || cookies.get('leget_client_jwt');
 	if (!token) error(401, 'Войдите в управление целями.');
 	let response: Response;
 	try {
@@ -52,5 +54,122 @@ export async function requireGoalsSite(cookies: Cookies, hostname: string) {
 	);
 	if (!site || !site.isActive || !Number.isSafeInteger(site.userId))
 		error(403, 'У вас нет доступа к целям этого сайта.');
-	return { site, client, counterId: normalizeYandexCounterId(site.headerData?.yandexMetrica) };
+	const siteId = site.id;
+	async function dayRequests(
+		form: string,
+		day: string,
+		page: number,
+		delivery = 'all',
+		reason?: string
+	) {
+		const response = await adminAuthApi(`/goals/${encodeURIComponent(siteId)}/requests`, {
+			method: 'POST',
+			headers: { Authorization: `Bearer ${token}` },
+			body: JSON.stringify({ form, day, page, delivery, reason }),
+			signal: AbortSignal.timeout(10000)
+		});
+		if (!response.ok)
+			error(
+				[401, 403, 429].includes(response.status) ? response.status : 502,
+				'Не удалось получить заявки за день.'
+			);
+		const { items, total, pages, counts, reasons } = await response.json();
+		const byReason = Object.entries<number>(reasons ?? {});
+		if (
+			!counts ||
+			!['all', 'sent', 'skipped', 'unknown'].every(
+				(key) => Number.isSafeInteger(counts[key]) && counts[key] >= 0
+			) ||
+			counts.sent + counts.skipped + counts.unknown !== counts.all ||
+			!byReason.every(
+				([key, n]) => Object.hasOwn(goalReasons, key) && Number.isSafeInteger(n) && n >= 0
+			) ||
+			byReason.reduce((sum, [, n]) => sum + n, 0) !== counts.skipped ||
+			(reason ? (reasons?.[reason] ?? 0) : counts[delivery]) !== total ||
+			!Array.isArray(items) ||
+			!Number.isSafeInteger(total) ||
+			total < 0 ||
+			!Number.isSafeInteger(pages) ||
+			pages < 1
+		)
+			error(502, 'Сервис заявок вернул неполные данные.');
+		const siteParam = encodeURIComponent(siteId);
+		return {
+			total,
+			reasons: Object.fromEntries(byReason),
+			counts: {
+				all: counts.all,
+				sent: counts.sent,
+				skipped: counts.skipped,
+				unknown: counts.unknown
+			},
+			pages,
+			items: items.map(({ id, created_at, status, goal_status, goal_counter }) => {
+				if (
+					typeof id !== 'string' ||
+					!/^[A-Z0-9]{26}$/i.test(id) ||
+					typeof created_at !== 'string' ||
+					!created_at.startsWith(day + ' ') ||
+					typeof status !== 'string'
+				)
+					error(502, 'Сервис заявок вернул некорректную запись.');
+				const href = editorToken
+					? `/crm-access?site=${siteParam}&incoming=${id}`
+					: `/crm/incoming/${id}?site=${siteParam}`;
+				return {
+					id,
+					time: created_at.slice(11, 19),
+					status,
+					href,
+					goalStatus: typeof goal_status === 'string' ? goal_status : 'unknown',
+					goalCounter:
+						typeof goal_counter === 'string' && /^\d{1,20}$/.test(goal_counter)
+							? goal_counter
+							: null
+				};
+			})
+		};
+	}
+	async function countRequests(start: string, end: string, forms: string[]) {
+		const response = await adminAuthApi(`/goals/${encodeURIComponent(siteId)}/request-counts`, {
+			method: 'POST',
+			headers: { Authorization: `Bearer ${token}` },
+			body: JSON.stringify({ start, end, forms }),
+			signal: AbortSignal.timeout(10000)
+		});
+		if (!response.ok) throw new Error('Не удалось получить количество заявок.');
+		const { counts, daily } = await response.json();
+		if (!counts || !forms.every((form) => Number.isSafeInteger(counts[form]) && counts[form] >= 0))
+			throw new Error('Сервис заявок вернул неполные данные.');
+		const days: Record<string, Record<string, number>> = {};
+		for (const form of forms) {
+			const entries = daily?.[form];
+			if (!entries || typeof entries !== 'object' || Array.isArray(entries)) continue;
+			let sum = 0;
+			const valid = Object.entries(entries).every(([date, value]) => {
+				if (
+					!/^\d{4}-\d{2}-\d{2}$/.test(date) ||
+					date < start ||
+					date > end ||
+					!Number.isFinite(Date.parse(date)) ||
+					new Date(date).toISOString().slice(0, 10) !== date ||
+					typeof value !== 'number' ||
+					!Number.isSafeInteger(value) ||
+					value < 0
+				)
+					return false;
+				sum += value;
+				return true;
+			});
+			if (valid && sum === counts[form]) days[form] = entries;
+		}
+		return { counts: counts as Record<string, number>, daily: days };
+	}
+	return {
+		site,
+		client,
+		countRequests,
+		dayRequests,
+		counterId: normalizeYandexCounterId(site.headerData?.yandexMetrica)
+	};
 }

@@ -91,10 +91,10 @@
 					</p>{/snippet}
 			</EditableField>
 		</div>
-		<div class="grid grid-cols-1 gap-6 sm:grid-cols-3">
+		<div class="grid grid-cols-1 gap-6 md:grid-cols-3">
 			{#each team as member}
 				<div
-					class="group rounded-2xl border border-surface-700/50 bg-surface-800/40 p-8 text-center transition-all duration-500 hover:border-accent-500/20 hover:bg-surface-800/70 hover:shadow-2xl hover:shadow-accent-500/5"
+					class="group rounded-2xl border border-surface-700/50 bg-surface-800/40 p-8 text-center wrap-anywhere md:p-5 lg:p-8 transition-all duration-500 hover:border-accent-500/20 hover:bg-surface-800/70 hover:shadow-2xl hover:shadow-accent-500/5"
 				>
 					<div
 						class="mx-auto mb-6 flex size-20 items-center justify-center rounded-full border border-accent-500/20 bg-gradient-to-br from-accent-500/20 to-accent-600/5 text-2xl font-bold text-accent-500 transition-all duration-300 group-hover:border-accent-500/40"

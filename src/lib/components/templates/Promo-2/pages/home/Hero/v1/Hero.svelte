@@ -8,10 +8,14 @@
 	import { onMount } from 'svelte';
 	import RichText from '$lib/components/RichText.svelte';
 	import EditableField from '$lib/components/EditableField.svelte';
-	import { editStore } from '$lib/stores/edit.svelte';
 	import { saveComponentData, type EditContext } from '$lib/utils/page-edit';
 	import { richTextToPlainText } from '$lib/utils/rich-text';
-	import { resolveHeroLogoWidth, resolveHeroMobileLogoWidth, resolveHeroVideos } from '../media';
+	import {
+		resolveHeroBackgroundImage,
+		resolveHeroLogoWidth,
+		resolveHeroMobileLogoWidth,
+		resolveHeroVideos
+	} from '../media';
 
 	let {
 		data = $bindable(),
@@ -30,13 +34,6 @@
 	const label = $derived(String(data?.label ?? ''));
 	const hasLabel = $derived(richTextToPlainText(label).trim().length > 0);
 	const desktopTitle = $derived(editableText(data?.title));
-	const mobileTitle = $derived(editableText(data?.mobileTitle));
-	const hasMobileTitle = $derived(richTextToPlainText(mobileTitle).trim().length > 0);
-	const phoneTitle = $derived(hasMobileTitle ? mobileTitle : desktopTitle);
-	const desktopTitleKey = 'HomeHero.title';
-	const mobileTitleKey = 'HomeHero.mobileTitle';
-	const desktopTitleLabel = 'Заголовок для компьютера';
-	const mobileTitleLabel = 'Заголовок для телефона';
 
 	const logoUrl = $derived(typeof data?.logoUrl === 'string' ? data.logoUrl.trim() : '');
 	const logoWidth = $derived(logoWidthPreview ?? resolveHeroLogoWidth(data));
@@ -52,35 +49,9 @@
 	let heroVisible = $state(false);
 	let videoEls = $state<HTMLVideoElement[]>([]);
 	let isDesktop = $state(false);
-	let titleElement = $state<HTMLHeadingElement | null>(null);
-	const activeTitleKey = $derived(editStore.activeField?.key);
-	const editingMobileTitle = $derived(
-		isEditable &&
-			(activeTitleKey === mobileTitleKey || (!isDesktop && activeTitleKey !== desktopTitleKey))
-	);
 
-	function saveDesktopTitle(value: string) {
-		return saveField('title', value);
-	}
-
-	function saveMobileTitle(value: string) {
-		return saveField('mobileTitle', value);
-	}
-
-	function openTitleEditor(field: 'title' | 'mobileTitle') {
-		const forPhone = field === 'mobileTitle';
-		editStore.open({
-			key: forPhone ? mobileTitleKey : desktopTitleKey,
-			kind: 'text',
-			label: forPhone ? mobileTitleLabel : desktopTitleLabel,
-			value: forPhone ? phoneTitle : desktopTitle,
-			multiline: false,
-			richText: true,
-			defaultFontSize: titleElement ? getComputedStyle(titleElement).fontSize : undefined,
-			onSave: forPhone ? saveMobileTitle : saveDesktopTitle
-		});
-	}
-
+	const VIDEO_LOAD_TIMEOUT_MS = 1000;
+	const backgroundImage = $derived(resolveHeroBackgroundImage(data));
 	const heroVideos = $derived(resolveHeroVideos(data));
 	const videoSourceKey = $derived(JSON.stringify(heroVideos));
 	let activeVideo = $derived.by(() => {
@@ -92,21 +63,78 @@
 		isDesktop;
 		return false;
 	});
+	let videoFallback = $derived.by(() => {
+		videoSourceKey;
+		isDesktop;
+		return false;
+	});
+	let switchingVideo = false;
+
+	$effect(() => {
+		videoSourceKey;
+		isDesktop;
+		switchingVideo = false;
+	});
+
+	$effect(() => {
+		if (!isDesktop || videoPlaying || videoFallback) return;
+		const timer = window.setTimeout(() => {
+			videoFallback = true;
+		}, VIDEO_LOAD_TIMEOUT_MS);
+		return () => window.clearTimeout(timer);
+	});
+
+	function advanceVideo(i: number) {
+		const el = videoEls[i];
+		if (!el || i !== activeVideo || switchingVideo) return;
+		const next = (i + 1) % heroVideos.length;
+		const nextEl = videoEls[next];
+		if (!nextEl || nextEl === el || nextEl.error) {
+			el.currentTime = 0;
+			void el.play().catch(() => {
+				if (!videoPlaying) videoFallback = true;
+			});
+			return;
+		}
+		switchingVideo = true;
+		nextEl.muted = true;
+		nextEl.currentTime = 0;
+		activeVideo = next;
+		void nextEl.play().then(
+			() => {
+				el.pause();
+				switchingVideo = false;
+			},
+			() => {
+				switchingVideo = false;
+				if (videoEls[next] === nextEl) {
+					activeVideo = i;
+					el.currentTime = 0;
+					void el.play().catch(() => {
+						if (!videoPlaying) videoFallback = true;
+					});
+				}
+			}
+		);
+	}
 
 	function onVideoTimeUpdate(i: number) {
 		const el = videoEls[i];
 		if (!el || i !== activeVideo) return;
 		if (el.duration && el.currentTime >= el.duration - 0.5) {
-			const next = (i + 1) % heroVideos.length;
-			const nextEl = videoEls[next];
-			if (!nextEl || nextEl.error) return;
-			el.pause();
-			nextEl.currentTime = 0;
-			activeVideo = next;
-			void nextEl.play().catch(() => {
-				if (videoEls[next] === nextEl) activeVideo = i;
-			});
+			advanceVideo(i);
 		}
+	}
+
+	function onVideoError(i: number) {
+		if (i !== activeVideo) return;
+		const next = (i + 1) % heroVideos.length;
+		const nextEl = videoEls[next];
+		if (next !== i && nextEl && !nextEl.error) {
+			advanceVideo(i);
+			return;
+		}
+		if (!videoPlaying) videoFallback = true;
 	}
 
 	onMount(() => {
@@ -127,8 +155,19 @@
 		poster={typeof data.mobileBackgroundPoster === 'string'
 			? data.mobileBackgroundPoster
 			: undefined}
+		{isEditable}
 	/>
 	<div class="absolute inset-0 hidden md:block">
+		{#if isDesktop && videoFallback && !videoPlaying}
+			<ImageFallback
+				imagePath={['backgroundImage']}
+				imageLabel="Фоновое изображение"
+				src={backgroundImage}
+				alt=""
+				loading="eager"
+				class="absolute inset-0 hidden h-full w-full object-cover md:block"
+			/>
+		{/if}
 		<!-- Desktop: crossfade videos -->
 		{#if isDesktop}
 			{#key videoSourceKey}
@@ -141,9 +180,14 @@
 						playsinline
 						bind:this={videoEls[i]}
 						onplaying={() => {
-							if (i === activeVideo) videoPlaying = true;
+							if (i === activeVideo) {
+								videoPlaying = true;
+								videoFallback = false;
+							}
 						}}
 						ontimeupdate={() => onVideoTimeUpdate(i)}
+						onended={() => advanceVideo(i)}
+						onerror={() => onVideoError(i)}
 						class={[
 							'absolute inset-0 hidden h-full w-full object-cover transition-opacity duration-[1500ms] ease-in-out md:block',
 							activeVideo === i && videoPlaying ? 'opacity-100' : 'opacity-0'
@@ -161,9 +205,7 @@
 	</div>
 
 	<!-- Content -->
-	<div
-		class="home-hero-content relative z-10 flex items-start pt-7 pb-20 md:items-center md:py-0"
-	>
+	<div class="home-hero-content relative z-10 flex items-start pt-7 pb-20 md:items-center md:py-0">
 		<div class="p2-container mx-auto w-full">
 			<div class="max-w-2xl">
 				<!-- Label -->
@@ -198,38 +240,17 @@
 
 				<!-- Heading -->
 				<EditableField
-					fieldKey={editingMobileTitle ? mobileTitleKey : desktopTitleKey}
+					fieldKey="HomeHero.title"
 					label="Заголовок"
-					value={editingMobileTitle ? phoneTitle : desktopTitle}
+					value={desktopTitle}
 					{isEditable}
-					onSave={editingMobileTitle ? saveMobileTitle : saveDesktopTitle}
+					onSave={(value) => saveField('title', value)}
 					visibilityKey="title"
 					visibilityLabel="заголовок"
 					class="block"
 				>
-					{#snippet editActions()}
-						<div class="grid min-w-0 gap-1">
-							<button
-								type="button"
-								onclick={() => openTitleEditor('mobileTitle')}
-								data-goal-ignore="Редактирование мобильного заголовка владельцем сайта"
-								class="cursor-pointer rounded-lg px-2 py-3.5 text-left text-sm leading-snug hover:bg-on-dark/10 focus-visible:outline-2 focus-visible:outline-link-400"
-							>
-								{mobileTitleLabel}
-							</button>
-							<button
-								type="button"
-								onclick={() => openTitleEditor('title')}
-								data-goal-ignore="Редактирование заголовка для компьютера владельцем сайта"
-								class="cursor-pointer rounded-lg px-2 py-3.5 text-left text-sm leading-snug hover:bg-on-dark/10 focus-visible:outline-2 focus-visible:outline-link-400"
-							>
-								{desktopTitleLabel}
-							</button>
-						</div>
-					{/snippet}
 					{#snippet children(displayValue)}
 						<h1
-							bind:this={titleElement}
 							class="home-hero-title text-page-title text-primary opacity-0"
 							class:has-logo={logoUrl}
 							style="font-family: var(--font-heading); animation-delay: 0.5s"
@@ -249,12 +270,7 @@
 									/>
 								</span>
 							{/if}
-							{#if !isEditable && hasMobileTitle}
-								<span class="md:hidden"><RichText value={mobileTitle} /></span>
-								<span class="hidden md:inline"><RichText value={displayValue} /></span>
-							{:else}
-								<RichText value={displayValue} />
-							{/if}
+							<RichText value={displayValue} />
 						</h1>
 					{/snippet}
 				</EditableField>

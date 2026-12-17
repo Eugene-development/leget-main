@@ -79,12 +79,15 @@ for (const path of svelteFiles()) {
 				(['phone', 'email', 'link.label'].includes(text) || text.includes('$auth.isAuthenticated'))
 			)
 				return;
-			if (file === 'layout/Footer.svelte' && text.includes('$auth.isAuthenticated')) return;
+			// Account actions belong to the authentication UI.
+			if (file === 'layout/Footer.svelte' && ['Выйти', 'Админ'].includes(text) &&
+				parents.some((p) => p.name === 'button') &&
+				parents.some((p) => p.type === 'IfBlock' && p.test?.property?.name === 'signedIn')) return;
 			// The promotion deadline is edited as a date, then formatted for display.
 			if (
 				file === 'pages/actions/ActionsCards.svelte' &&
 				node.type === 'ExpressionTag' &&
-				text === 'formatPromotionDeadline(deadline)' &&
+				text === 'formatCardDate(deadline)' &&
 				parents.some((p) => p.name === 'time')
 			)
 				return;

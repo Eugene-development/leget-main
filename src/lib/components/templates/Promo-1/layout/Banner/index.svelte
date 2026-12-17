@@ -1,4 +1,5 @@
 <script lang="ts">
+	import DeviceChoice from '$lib/components/DeviceChoice.svelte';
 	import { mobileHeaderAction } from '$lib/utils/mobile-header-actions.svelte';
 	import { notifyError } from '$lib/utils/notify-error';
 	import LeadCatcher from '$lib/components/LeadCatcher.svelte';
@@ -88,7 +89,13 @@
 		save: (context, _type, next) => saveLayoutData(context, 'Header', next)
 	});
 
+	let previousTarget: string | undefined;
 	$effect(() => {
+		const target = editContext?.device?.target;
+		if (previousTarget !== target) {
+			previousTarget = target;
+			hasManuallySelected = false;
+		}
 		const ver = (data?.bannerVersion as 'v1' | 'v2' | 'disabled') ?? 'v1';
 		if (!hasManuallySelected && ver !== selectedVersion) {
 			selectedVersion = ver;
@@ -212,6 +219,7 @@
 	<LeadCatcher bind:preview={leadPreview} {isLight} {policyHref} />
 	<SideDrawer bind:open={drawerOpen} title="Баннер">
 		<div class="flex flex-col gap-6">
+			<DeviceChoice />
 			<!-- Артикул выбранной версии -->
 			{#if bannerArticle}
 				<div class="flex items-center gap-2">

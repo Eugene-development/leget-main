@@ -109,7 +109,7 @@
 </script>
 
 <section class="relative py-24 lg:py-32">
-	<div class="px-10 lg:px-24 xl:px-32">
+	<div class="px-4 sm:px-10 lg:px-24 xl:px-32">
 		<div class="mb-16">
 			<span class="text-xs font-semibold tracking-[0.3em] text-accent-500 uppercase"
 				>Открытые позиции</span
@@ -128,12 +128,12 @@
 					class="group rounded-2xl border border-surface-700/50 bg-surface-800/40 transition-all duration-500 hover:border-accent-500/30 hover:bg-surface-800/70"
 				>
 					<button
-						class="flex w-full items-center gap-6 p-6 text-left lg:p-8"
+						class="flex w-full items-center gap-3 p-4 text-left sm:gap-6 sm:p-6 lg:p-8"
 						onclick={() => openVacancy(vacancy.id)}
 						aria-expanded={activeVacancy === vacancy.id}
 					>
 						<div
-							class="flex size-14 shrink-0 items-center justify-center rounded-xl border border-accent-500/20 bg-accent-500/10 transition-all duration-300 group-hover:border-accent-500/50 group-hover:bg-accent-500/15"
+							class="hidden size-14 shrink-0 sm:flex items-center justify-center rounded-xl border border-accent-500/20 bg-accent-500/10 transition-all duration-300 group-hover:border-accent-500/50 group-hover:bg-accent-500/15"
 						>
 							<svg
 								viewBox="0 0 24 24"
@@ -142,7 +142,7 @@
 								stroke-linejoin="round">{@html vacancy.icon}</svg
 							>
 						</div>
-						<div class="min-w-0 flex-1">
+						<div class="min-w-0 flex-1 wrap-anywhere">
 							<h3 class="text-xl text-white">{vacancy.title}</h3>
 							<div class="mt-2 flex flex-wrap items-center gap-x-5 gap-y-1.5">
 								<span class="text-sm text-surface-300">{vacancy.type}</span>
@@ -171,7 +171,7 @@
 					</button>
 
 					{#if activeVacancy === vacancy.id}
-						<div class="border-t border-surface-700/50 px-6 pt-6 pb-8 lg:px-8">
+						<div class="border-t border-surface-700/50 px-4 pt-6 pb-8 sm:px-6 lg:px-8">
 							<p class="mb-8 leading-relaxed text-surface-300">{vacancy.description}</p>
 							<div class="grid gap-8 lg:grid-cols-2">
 								<div>
@@ -210,7 +210,7 @@
 								</div>
 							</div>
 							<div
-								class="mt-10 flex flex-col gap-4 rounded-2xl border border-accent-500/15 bg-accent-500/5 p-6 sm:flex-row sm:items-center sm:justify-between"
+								class="mt-10 flex flex-col gap-4 rounded-2xl border border-accent-500/15 bg-accent-500/5 p-4 sm:p-6 sm:flex-row sm:items-center sm:justify-between"
 							>
 								<div>
 									<p class="font-semibold text-white">Хотите откликнуться?</p>

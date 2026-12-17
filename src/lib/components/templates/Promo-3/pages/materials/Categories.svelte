@@ -93,7 +93,7 @@
 </script>
 
 <section class="relative py-24 lg:py-32">
-	<div class="px-10 lg:px-24 xl:px-32">
+	<div class="px-4 sm:px-10 lg:px-24 xl:px-32">
 		<div class="mb-16">
 			<EditableField
 				fieldKey="Categories.heading"
@@ -128,12 +128,12 @@
 		<div class="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3">
 			{#each categories as cat}
 				<div
-					class="group relative flex flex-col rounded-2xl border border-surface-700/50 bg-surface-800/40 p-8 transition-all duration-500 hover:border-accent-500/30 hover:bg-surface-800/70 hover:shadow-2xl hover:shadow-accent-500/5"
+					class="group relative flex flex-col rounded-2xl border border-surface-700/50 bg-surface-800/40 p-5 sm:p-8 transition-all duration-500 hover:border-accent-500/30 hover:bg-surface-800/70 hover:shadow-2xl hover:shadow-accent-500/5"
 				>
 					<div class="mb-5 flex items-start gap-4">
 						<span class="text-3xl">{cat.icon}</span>
 						<h3
-							class="ds-title-sub text-xl text-white transition-colors duration-300 group-hover:text-accent-500"
+							class="ds-title-sub min-w-0 wrap-anywhere text-lg sm:text-xl text-white transition-colors duration-300 group-hover:text-accent-500"
 						>
 							{cat.name}
 						</h3>
@@ -148,7 +148,7 @@
 						{/each}
 					</div>
 					<div class="my-5 border-t border-surface-700/50"></div>
-					<div class="grid grid-cols-2 gap-4">
+					<div class="grid grid-cols-[repeat(auto-fit,minmax(min(100%,8rem),1fr))] gap-4">
 						<div>
 							<p class="mb-2 text-[10px] font-semibold tracking-wider text-surface-500 uppercase">
 								Особенности

@@ -43,6 +43,14 @@ for (const absolutePath of svelteFiles(promoRoot)) {
 		const attribute = source.slice(node.start, node.end).replace(/\s+/g, '');
 		if (!/tel:|phone/i.test(attribute) || allowedIndependentPhones.has(file)) return;
 
+		// В каталоге B2B показываем телефон самой компании из карточки партнёра.
+		if (
+			file === 'src/lib/components/templates/Promo-1/pages/b2b/B2BCompany.svelte' &&
+			attribute === 'href="tel:{phone}"' &&
+			source.includes('const phone = $derived(company?.phone?.replace(')
+		)
+			return;
+
 		if (attribute !== 'href={phoneHref}') {
 			const line = source.slice(0, node.start).split('\n').length;
 			errors.push(`${file}:${line} — телефонная ссылка должна использовать href={phoneHref}`);

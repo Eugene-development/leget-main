@@ -85,7 +85,7 @@ test('button colors save independently, reset to system defaults and preserve li
 							if (throwWrite) throw Error('unavailable');
 							writes++;
 							assert.equal(variables.id, 'one');
-							license.headerData = variables.headerData;
+							license.headerData = { ...license.headerData, ...variables.headerDataPatch };
 							return { updateLicense: license };
 						}
 						if (query.includes('SiteSettingsDesignSystems')) return { designSystems: [] };
